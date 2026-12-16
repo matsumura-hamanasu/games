@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>グミゲーム</title>
+<meta name="description" content="グミを使った5つのスマホゲーム。登録なしで、友だちとオンライン対戦・協力・ランキングが遊べます。">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ff5f8f;--ink:#2a1630;--card:#fff;--sub:#7a6280}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "M PLUS Rounded 1c",system-ui,"Hiragino Sans",sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{position:relative;padding:40px 20px 120px;text-align:center;color:#fff;overflow:hidden;background:radial-gradient(120% 80% at 50% 0,#ff8fb1 0,#ff5f8f 60%)}
+h1{margin:0;font-size:clamp(40px,11vw,64px);line-height:1.05;font-weight:800;letter-spacing:.02em;text-shadow:0 4px 0 #d93a6c}
+header p{margin:12px auto 0;max-width:30em;font-weight:500}
+.bears{position:absolute;inset:auto 0 -6px;display:flex;justify-content:center;gap:4px;pointer-events:none}
+.bears svg{width:64px;height:74px;animation:bob 2.4s ease-in-out infinite}
+.bears svg:nth-child(2){animation-delay:.3s}.bears svg:nth-child(3){animation-delay:.6s}.bears svg:nth-child(4){animation-delay:.9s}.bears svg:nth-child(5){animation-delay:1.2s}
+@keyframes bob{50%{transform:translateY(-8px) scaleY(1.04)}}
+@media (prefers-reduced-motion:reduce){.bears svg{animation:none}}
+main{background:#fff4f8;border-radius:28px 28px 0 0;margin-top:-28px;position:relative;padding:20px 16px 40px}
+.wrap{max-width:760px;margin:0 auto}
+.me{display:flex;align-items:center;gap:10px;background:#fff;border-radius:18px;padding:10px 12px;box-shadow:0 2px 0 #f2cfe0;flex-wrap:wrap}
+.me label{font-weight:800;white-space:nowrap}
+.me input{flex:1 1 140px;font:600 16px inherit;font-family:inherit;padding:10px 12px;border:2px solid #f0d4e4;border-radius:12px;background:#fff8fb;color:inherit}
+.me button,.g a{min-height:44px;border:0;border-radius:14px;background:#ff4f86;color:#fff;font:800 15px inherit;font-family:inherit;padding:0 16px;cursor:pointer}
+.me small{flex-basis:100%;color:var(--sub);font-size:13px}
+.list{display:grid;gap:14px;margin-top:18px}
+.g{display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;align-items:center;background:#fff;border-radius:22px;padding:14px;box-shadow:0 3px 0 #f2cfe0}
+.g .ic{width:84px;height:84px;border-radius:20px;display:grid;place-items:center}
+.g h2{margin:0;font-size:20px;line-height:1.2}
+.g p{margin:4px 0 8px;color:var(--sub);font-size:14px}
+.g .tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.g .tags span{font-size:13px;font-weight:800;padding:2px 10px;border-radius:99px;background:#ffe6ef;color:#c2185b}
+.g a{display:inline-flex;align-items:center;text-decoration:none}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #3d7bff;outline-offset:2px}
+.how{margin-top:24px;background:#fff;border-radius:22px;padding:16px 18px}
+.how h3{margin:0 0 6px;font-size:18px}.how ol{margin:0;padding-left:1.3em}.how li{margin:4px 0}
+footer{color:var(--sub);font-size:13px;text-align:center;margin-top:20px}
+#st{font-weight:800}
+</style>
+</head>
+<body>
+<header>
+  <h1>グミゲーム</h1>
+  <p>登録なしで、友だちとオンライン対戦・協力・ランキング。リンクを送ってあいことばを合わせるだけ。</p>
+  <div class="bears" aria-hidden="true" id="bears"></div>
+</header>
+<main><div class="wrap">
+  <form class="me" id="me">
+    <label for="nm">あなたの名前</label>
+    <input id="nm" maxlength="12" autocomplete="off" enterkeyhint="done">
+    <button type="submit">保存</button>
+    <small>オンラインで相手に見える名前です。本名は入れないでね。<span id="st"></span></small>
+  </form>
+  <div class="list" id="list"></div>
+  <section class="how">
+    <h3>友だちと遊ぶには</h3>
+    <ol>
+      <li>このページのリンクを友だちに送る</li>
+      <li>同じゲームを開いて、対戦メニューで同じあいことば（部屋番号）を入れる</li>
+      <li>そろったらスタート</li>
+    </ol>
+  </section>
+  <footer>通信には公開のリアルタイムサーバーを使います。送るのはゲームの進み具合と名前だけです。ランキングは予告なく消えることがあります。</footer>
+</div></main>
+<script>
+{
+const G=[
+ {p:'gummy-game',n:'グミ・ショット',d:'実在グミの能力で飛ばして、ブロックとおじゃまグミをくずす。',t:['部屋で同時対戦'],c:'#ff5f6d'},
+ {p:'gummy-fps',n:'グミファイト',d:'グミ武器で撃ち合うFPS。みんなで敵の波をしのぐ協力も。',t:['撃ち合い対戦','協力'],c:'#3d7bff'},
+ {p:'gumi-bridge',n:'グミのびーる橋',d:'グミを伸ばして橋をかけ、車をゴールへ。',t:['早解き対戦','協力','デイリーランキング'],c:'#ffb81c'},
+ {p:'gummy-color-puzzle',n:'グミ色かさねパズル',d:'グミを重ねて、お題の色をつくる。',t:['早解き対戦'],c:'#8a5cff'},
+ {p:'gummy-escape',n:'ぷるぷる脱出',d:'グミになってつぶれて伸びて、部屋から脱出。',t:['ランキング','ゴースト','同時プレイ'],c:'#1fb3c9'}];
+const bear=c=>`<svg viewBox="0 0 64 74"><g fill="${c}"><circle cx="16" cy="14" r="9"/><circle cx="48" cy="14" r="9"/><ellipse cx="32" cy="28" rx="20" ry="18"/><ellipse cx="32" cy="54" rx="22" ry="20"/><circle cx="10" cy="46" r="7"/><circle cx="54" cy="46" r="7"/></g><circle cx="25" cy="26" r="2.6" fill="#2a1630"/><circle cx="39" cy="26" r="2.6" fill="#2a1630"/><ellipse cx="32" cy="34" rx="5" ry="3.5" fill="#2a1630" opacity=".7"/><ellipse cx="22" cy="44" rx="6" ry="9" fill="#fff" opacity=".35"/></svg>`;
+document.getElementById('bears').innerHTML=G.map(g=>bear(g.c)).join('');
+document.getElementById('list').innerHTML=G.map(g=>`<article class="g"><div class="ic" style="background:${g.c}22">${bear(g.c)}</div><div><h2>${g.n}</h2><p>${g.d}</p><div class="tags">${g.t.map(x=>`<span>${x}</span>`).join('')}</div><a href="./${g.p}/">あそぶ</a></div></article>`).join('');
+const nm=document.getElementById('nm'),st=document.getElementById('st');
+let cur='';try{cur=localStorage.getItem('gg_name')||''}catch(e){}
+nm.value=cur;nm.placeholder='いちごグミ12';
+document.getElementById('me').addEventListener('submit',e=>{e.preventDefault();const v=nm.value.replace(/[\u0000-\u001f\u007f​-‏‪-‮⁦-⁩]/g,'').trim().slice(0,12);if(!v)return;try{localStorage.setItem('gg_name',v);localStorage.setItem('gg_name_ok','1')}catch(e){}nm.value=v;st.textContent=' 保存しました';setTimeout(()=>st.textContent='',2000)});
+}
+</script>
+</body>
+</html>

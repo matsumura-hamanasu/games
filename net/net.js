@@ -5,7 +5,7 @@
   'use strict';
   if (window.claude && typeof window.claude.use === 'function') return;
   var Q = new URLSearchParams(location.search);
-  var BROKERS = Q.get('broker') ? [Q.get('broker')] : [
+  var BROKERS = Q.get('broker') ? Q.get('broker').split(',') : [
     'wss://broker.hivemq.com:8884/mqtt',
     'wss://broker.emqx.io:8084/mqtt',
     'wss://test.mosquitto.org:8081/mqtt'
@@ -35,37 +35,55 @@
   function cleanName(s) { s = String(s || '').replace(/[\u0000-\u001f\u007f​-‏‪-‮⁦-⁩]/g, '').trim().slice(0, 12); return s; }
   var nameCache = {}; nameCache[UID] = NAME;
 
-  /* ---------- 接続 ---------- */
-  var client = null, isConn = false, connWaiters = [], connListeners = [];
+  /* ---------- 接続：複数の公開ブローカーに同時につなぎ、同じものを全部に送る（片方が落ちても、人によって別のサーバーに分かれても遊べる） ---------- */
+  var isConn = false, connWaiters = [], connListeners = [];
   var subs = {}; // topic -> Set of handlers
+  var conns = [];
+  var RATE = { 'broker.emqx.io': 8 }; // このサーバーは1接続あたり毎秒10件ほどで間引くので控えめに
   function setConn(v) { if (isConn === v) return; isConn = v; connListeners.slice().forEach(function (f) { try { f(v); } catch (e) {} }); if (v) { var w = connWaiters; connWaiters = []; w.forEach(function (f) { f(); }); } }
+  function anyOk() { return conns.some(function (x) { return x.ok; }); }
   function whenConn(ms) { return new Promise(function (res, rej) { if (isConn) return res(); var t = setTimeout(function () { var i = connWaiters.indexOf(ok); if (i >= 0) connWaiters.splice(i, 1); rej(err('upstream_error', 'not connected')); }, ms || 10000); function ok() { clearTimeout(t); res(); } connWaiters.push(ok); }); }
   function err(code, msg) { var e = new Error(msg || code); e.code = code; return e; }
-  var bi = 0;
+  function live() { return conns.filter(function (x) { return x.ok; }); }
+  function allDone(n, cb) { if (!cb) return function () {}; if (n <= 0) { cb(); return function () {}; } return function () { if (--n === 0) cb(); }; }
+  var client = {
+    subscribe: function (t, o, cb) { var L = live(), d = allDone(L.length, cb); L.forEach(function (x) { x.c.subscribe(t, o || { qos: 0 }, d); }); },
+    unsubscribe: function (t, cb) { var L = live(), d = allDone(L.length, cb); L.forEach(function (x) { x.c.unsubscribe(t, d); }); },
+    publish: function (t, payload, o, cb) {
+      o = o || { qos: 0 }; var L = live(), done = false, n = L.length, fails = 0;
+      if (!n) { cb && cb(new Error('offline')); return; }
+      L.forEach(function (x) {
+        if (o.lossy && x.rate) { var now = Date.now(); x.tok = Math.min(x.rate, x.tok + (now - x.at) / 1000 * x.rate); x.at = now; if (x.tok < 1) { if (--n === 0 && !done && cb) { done = true; cb(); } return; } x.tok -= 1; }
+        x.c.publish(t, payload, { qos: o.qos || 0, retain: !!o.retain }, function (e) { if (e) fails++; if (--n === 0 && !done && cb) { done = true; cb(fails === L.length ? e : null); } });
+      });
+    }
+  };
+  function dispatch(topic, buf, pkt) {
+    var hs = subs[topic]; var wild = [];
+    Object.keys(subs).forEach(function (k) { if (k !== topic && match(k, topic)) wild.push(k); });
+    if (!hs && !wild.length) return;
+    var s = buf.length ? buf.toString() : '';
+    var o = null; if (s) { try { o = JSON.parse(s); } catch (e) { return; } }
+    var call = function (set) { set.forEach(function (f) { try { f(topic, o, pkt && pkt.retain); } catch (e) { console.warn(e); } }); };
+    if (hs) call(hs); wild.forEach(function (k) { call(subs[k]); });
+  }
   function connect() {
     if (!window.mqtt) { console.warn('[gg] mqtt lib missing'); return; }
-    var url = BROKERS[bi % BROKERS.length], opened = false;
-    var c = window.mqtt.connect(url, { clientId: 'gg_' + PEER + '_' + rid(4), clean: true, keepalive: 30, connectTimeout: 6000, reconnectPeriod: 2500, protocolVersion: 4 });
-    client = c;
-    var failT = setTimeout(function () { if (!opened && client === c) { c.end(true); bi++; connect(); } }, 7000);
-    c.on('connect', function () {
-      opened = true; clearTimeout(failT);
-      var ts = Object.keys(subs); if (ts.length) c.subscribe(ts, { qos: 0 });
-      setConn(true);
-      Object.keys(rooms).forEach(function (k) { rooms[k]._hello(); });
-      pubProfile();
-    });
-    c.on('close', function () { setConn(false); });
-    c.on('offline', function () { setConn(false); });
-    c.on('error', function () {});
-    c.on('message', function (topic, buf, pkt) {
-      var hs = subs[topic]; var wild = [];
-      Object.keys(subs).forEach(function (k) { if (k !== topic && match(k, topic)) wild.push(k); });
-      if (!hs && !wild.length) return;
-      var s = buf.length ? buf.toString() : '';
-      var o = null; if (s) { try { o = JSON.parse(s); } catch (e) { return; } }
-      var call = function (set) { set.forEach(function (f) { try { f(topic, o, pkt && pkt.retain); } catch (e) { console.warn(e); } }); };
-      if (hs) call(hs); wild.forEach(function (k) { call(subs[k]); });
+    BROKERS.forEach(function (url) {
+      var host = url.split('/')[2].split(':')[0];
+      var x = { url: url, ok: false, rate: RATE[host] || 0, tok: RATE[host] || 0, at: Date.now() };
+      x.c = window.mqtt.connect(url, { clientId: 'gg_' + PEER + '_' + rid(4), clean: true, keepalive: 30, connectTimeout: 8000, reconnectPeriod: 3000, protocolVersion: 4 });
+      conns.push(x);
+      x.c.on('connect', function () {
+        x.ok = true;
+        var ts = Object.keys(subs); if (ts.length) x.c.subscribe(ts, { qos: 0 });
+        var was = isConn; setConn(true);
+        x.c.publish(NS + 'u/' + UID, JSON.stringify({ name: NAME }), { qos: 1, retain: true });
+        Object.keys(rooms).forEach(function (k) { rooms[k]._hello(); });
+      });
+      var down = function () { x.ok = false; setConn(anyOk()); };
+      x.c.on('close', down); x.c.on('offline', down); x.c.on('error', function () {});
+      x.c.on('message', dispatch);
     });
   }
   function match(pat, t) {
@@ -99,7 +117,7 @@
     var me = { presence: frozen({}), updatedAt: Date.now() };
     var others = {}; // peer -> {by, presence, updatedAt, seen, nm}
     var peerL = [], topicL = {}, connL = [], left = false, snap = frozen([]);
-    var pend = { joined: {}, left: {}, updated: {} }, flushT = 0, sendT = 0, lastSend = 0, dirty = false;
+    var pend = { joined: {}, left: {}, updated: {} }, flushT = 0, sendT = 0, lastSend = 0, dirty = false, seq = 0, lastSeq = {};
     function senderOf(peer, by) { return { peer: peer, by: by || null, isMe: by === UID, sameTab: peer === PEER, kind: 'viewer', guest: false }; }
     function mkPeer(peer, rec) { var s = senderOf(peer, rec.by); s.presence = rec.presence; s.updatedAt = rec.updatedAt; return frozen(s); }
     var peerObjs = {};
@@ -125,8 +143,9 @@
     function onMsg(t, o) {
       if (left || !o || typeof o !== 'object' || typeof o.peer !== 'string' || o.peer === PEER) return;
       var p = o.peer.slice(0, 40), by = typeof o.by === 'string' ? o.by.slice(0, 40) : null;
+      if (typeof o.q === 'number') { if (lastSeq[p] !== undefined && o.q <= lastSeq[p]) return; lastSeq[p] = o.q; } // 2つのサーバーから届く同じ物・古い物は捨てる
       if (typeof o.nm === 'string' && by) nameCache[by] = cleanName(o.nm);
-      if (o.k === 'b') { if (others[p]) { pend.left[p] = peerObjs[p] || mkPeer(p, others[p]); delete others[p]; delete pend.joined[p]; schedule(); } return; }
+      if (o.k === 'b') { if (others[p]) { pend.left[p] = peerObjs[p] || mkPeer(p, others[p]); delete others[p]; delete pend.joined[p]; schedule(); } delete lastSeq[p]; return; }
       if (o.k === 'e') { if (typeof o.topic !== 'string') return; var hs = topicL[o.topic]; if (hs) { var m = senderOf(p, by); m.topic = o.topic; m.data = o.data; frozen(m); hs.slice().forEach(function (f) { try { f(m); } catch (e) { console.warn(e); } }); } if (!others[p]) pingHello(); return; }
       if (o.k === 'p' || o.k === 'h') {
         var pres = o.presence && typeof o.presence === 'object' && !Array.isArray(o.presence) ? o.presence : {};
@@ -143,7 +162,8 @@
     }
     var helloAt = 0;
     function pingHello() { if (Date.now() - helloAt < 3000) return; helloAt = Date.now(); send('h'); }
-    function send(k) { lastSend = Date.now(); dirty = false; pub(topic, { k: k || 'p', peer: PEER, by: UID, nm: NAME, presence: me.presence }); }
+    function send(k) { lastSend = Date.now(); dirty = false; pub(topic, { k: k || 'p', q: ++seq, peer: PEER, by: UID, nm: NAME, presence: me.presence }, { qos: 0, lossy: k === 'p' && Date.now() - fullAt < 1500 ? true : false }); if (k !== 'p' || Date.now() - fullAt >= 1500) fullAt = Date.now(); }
+    var fullAt = 0;
     function beat(force) {
       if (left) return;
       var gap = Date.now() - lastSend;
@@ -162,7 +182,7 @@
         if (typeof tp !== 'string' || !/^[a-z][a-z0-9_.-]{0,47}$/.test(tp)) return Promise.reject(err('invalid_argument', 'topic'));
         var js; try { js = JSON.stringify(data === undefined ? null : data); } catch (e) { return Promise.reject(err('invalid_argument', 'json')); }
         if (js.length > 4096) return Promise.reject(err('invalid_argument', 'data over 4 KiB'));
-        if (pub(topic, { k: 'e', peer: PEER, by: UID, nm: NAME, topic: tp, data: data })) {
+        if (pub(topic, { k: 'e', q: ++seq, peer: PEER, by: UID, nm: NAME, topic: tp, data: data })) {
           var hs = topicL[tp]; if (hs) { var m = senderOf(PEER, UID); m.topic = tp; m.data = data; frozen(m); setTimeout(function () { hs.slice().forEach(function (f) { try { f(m); } catch (e) {} }); }, 0); }
         }
         return Promise.resolve();
@@ -190,12 +210,12 @@
       onConnection: function (fn) { connL.push(fn); setTimeout(function () { fn(isConn); }, 0); return function () { var i = connL.indexOf(fn); if (i >= 0) connL.splice(i, 1); }; },
       leave: function () {
         if (left) return Promise.resolve(); left = true; clearInterval(hb);
-        pub(topic, { k: 'b', peer: PEER, by: UID }); unsub(topic, onMsg); delete rooms[name];
+        pub(topic, { k: 'b', q: ++seq, peer: PEER, by: UID }); unsub(topic, onMsg); delete rooms[name];
         peerL = []; topicL = {}; return Promise.resolve();
       },
       _hello: function () { if (!left) { helloAt = Date.now(); send('h'); } },
       _beat: function (f) { beat(f); },
-      _bye: function () { if (!left) pub(topic, { k: 'b', peer: PEER, by: UID }); },
+      _bye: function () { if (!left) pub(topic, { k: 'b', q: ++seq, peer: PEER, by: UID }); },
       _sub: function () { return sub(topic, onMsg); }
     };
     connListeners.push(function (v) { connL.slice().forEach(function (f) { try { f(v); } catch (e) {} }); });
@@ -236,7 +256,8 @@
     return whenConn(8000).then(function () {
       return new Promise(function (res) {
         var got = {}, done = false;
-        function h(topic, o, ret) { var rel = topic.slice((NS + 'db/').length); if (o && typeof o === 'object' && 'v' in o) got[rel] = o.v; else delete got[rel]; if (!wild && ret !== undefined) fin(); }
+        var at = {};
+        function h(topic, o, ret) { var rel = topic.slice((NS + 'db/').length), t = o && +o.at || 0; if (at[rel] !== undefined && t < at[rel]) return; at[rel] = t; if (o && typeof o === 'object' && 'v' in o) got[rel] = o.v; else delete got[rel]; }
         function fin() { if (done) return; done = true; unsub(t, h); res(got); }
         subs[t] = subs[t] || new Set(); var first = subs[t].size === 0; subs[t].add(h);
         var after = function () { setTimeout(fin, wild ? 900 : 600); };

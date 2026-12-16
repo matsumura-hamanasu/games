@@ -4,7 +4,7 @@
 <meta charset="utf-8"><script>window.GG_APP="gummy-color-puzzle"</script><script src="../net/mqtt.min.js"></script><script src="../net/net.js"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>グミ色かさねパズル</title>
-<meta name="claude:search" content="半透明のグミをお皿に重ねて色を混ぜ、お題の色と形を作るスマホ向けパズルゲームの試作版。いちばん下のグミの形ができあがりの形になり、上に重ねたグミの色が透けて混ざる。7つのワールド56ステージ（こおったグミ、数の限られたグミ、順番で色が変わるミルク、かくれた色を推理するなぞの色）の曲がりくねったマップ、手数制限、毎日のおだい、集めた色のずかん、あいことばで集まって同じおだいを早解きする対戦、ばねのように動く投げ入れ操作。色混ぜパズル、カラーミキシングゲーム。">
+<meta name="claude:search" content="半透明のグミをお皿に重ねて色を混ぜ、お題の色と形を作るスマホ向けパズルゲームの試作版。いちばん下のグミの形ができあがりの形になり、上に重ねたグミの色が透けて混ざる。7つのワールド56ステージ（こおったグミ、数の限られたグミ、順番で色が変わるミルク、かくれた色を推理するなぞの色）の曲がりくねったマップ、手数制限、毎日のおだい、集めた色のずかん、あいことばで集まって同じおだいを早解きする対戦、グミを手分けして1枚のお皿で色を作る協力プレイ、ばねのように動く投げ入れ操作。色混ぜパズル、カラーミキシングゲーム。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -134,7 +134,7 @@ h1{font-size:1.15rem;line-height:1.05;letter-spacing:-.02em;margin:0;font-weight
 .gm:active svg{transform:scale(.92)}
 .gm.out svg{opacity:.22}
 .gm{position:relative}.gm .cnt{position:absolute;top:0;right:4px;min-width:22px;height:20px;border-radius:10px;background:var(--ink);color:var(--surf);font-size:.68rem;line-height:20px;padding:0 5px}
-.gm.none svg{opacity:.2;filter:grayscale(1)}.gm.none .cnt{background:var(--sub)}
+.gm.none svg{opacity:.2;filter:grayscale(1)}.gm.theirs svg{opacity:.55;filter:none}.gm.none .cnt{background:var(--sub)}
 .gm.hint svg{animation:hop .9s var(--ease) infinite}
 @keyframes hop{50%{translate:0 -8px}}
 .acts{display:flex;gap:8px;margin-top:8px;flex:none}
@@ -531,7 +531,7 @@ let stockLeft={};
 const pctOf=a=>a.length?Math.max(0,Math.round(100*(1-dist(a)/170))):0;
 const movesLeft=()=>C.moves+extra-used;
 const winNow=()=>stack.length&&dist(stack)<8&&shp(stack[0])===tShape();
-const label=()=>lvl===-2?`たいせん ${V.round}かいせん`:lvl<0?'まいにち':`ステージ ${lvl+1}`;
+const label=()=>lvl===-2?(V.coop?`きょうりょく ${V.round}もんめ`:`たいせん ${V.round}かいせん`):lvl<0?'まいにち':`ステージ ${lvl+1}`;
 
 function startLevel(i,origin){load(i);go(1,origin)}
 function load(i){
@@ -554,7 +554,7 @@ function load(i){
   else if(i===0&&!S.tut)setTimeout(()=>hand(true),650);
 }
 function drawTray(){
-  $('tray').innerHTML=C.tray.map(k=>{const st=C.stock&&k in C.stock?stockLeft[k]:null;return `<button class="gm${st===0?' none':''}" data-k="${k}" aria-label="${F[fl(k)].n}の${SH[shp(k)].n}グミ${st!=null?' のこり'+st+'こ':''}">${gum(F[fl(k)].c,shp(k))}${F[fl(k)].n}${st!=null?`<span class="cnt num">×${st}</span>`:''}</button>`}).join('');
+  $('tray').innerHTML=C.tray.map(k=>{const st=C.stock&&k in C.stock?stockLeft[k]:null;const mine=!(lvl===-2&&V.coop)||V.hand.includes(k);return `<button class="gm${st===0||!mine?' none':''}${!mine?' theirs':''}" data-k="${k}" aria-label="${F[fl(k)].n}の${SH[shp(k)].n}グミ${st!=null?' のこり'+st+'こ':''}">${gum(F[fl(k)].c,shp(k))}${F[fl(k)].n}${st!=null?`<span class="cnt num">×${st}</span>`:''}${!mine?'<span class="cnt">なかま</span>':''}</button>`}).join('');
 }
 const ICE='<path d="M50 30v40M33 40l34 20M67 40L33 60" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".9"/>';
 function render(){
@@ -566,12 +566,12 @@ function render(){
   $('dots').innerHTML=Array.from({length:C.max},(_,i)=>`<i class="${i<n+inflight?'on':''}"></i>`).join('');
   add(ring.a);ring.p.to(pctOf(stack),{d:1,r:.4});
   $('undo').disabled=$('reset').disabled=n<=fz;
-  const ml=movesLeft();$('movesN').textContent=Math.max(0,ml);$('movesBox').classList.toggle('low',ml<=1);
+  const ml=movesLeft();$('movesN').textContent=lvl===-2&&V.coop?'∞':Math.max(0,ml);$('movesBox').classList.toggle('low',ml<=1);
   const cOk=n&&dist(stack)<8,sOk=n&&base===tShape();
   $('chipC').className='chip'+(n?cOk?' ok':' ng':'');$('chipC').innerHTML=(n?cOk?IC.ok:IC.ng:'')+'いろ';
   $('chipS').className='chip'+(n?sOk?' ok':' ng':'');$('chipS').innerHTML=(n?sOk?IC.ok:IC.ng:'')+'かたち';
   $('chipS').style.display=C.w>0?'flex':'none';
-  if(lvl===-2&&!cleared&&!lost)vsPres({pct:pctOf(stack),mv:used});
+  if(lvl===-2&&!V.coop&&!cleared&&!lost)vsPres({pct:pctOf(stack),mv:used});
 }
 let tT;function toast(t,ms=2000){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>e.classList.remove('on'),ms)}
 function shake(){const s=new Sp(0,.4),el=$('dish');add({sp:[s],draw(){el.style.translate=`${s.x}px 0`}});s.v=700;s.to(0,{d:.3,r:.32})}
@@ -602,16 +602,16 @@ const trayOut=(k,on)=>{const b=document.querySelector(`.gm[data-k="${k}"]`);b&&b
 const full=()=>stack.length+inflight>=C.max;
 function refuse(){
   FX.err();shake();
-  toast(movesLeft()<=0?'手数がもうないよ':full()?'お皿がいっぱい。上のグミをつまんで外へ':'そのグミはもうないよ');
+  toast(movesLeft()<=0?'手数がもうないよ':full()?'お皿がいっぱい。上のグミをつまんで外へ':lvl===-2&&V.coop?'それはなかまのグミ。おねがいしよう':'そのグミはもうないよ');
 }
-const canPlace=k=>!full()&&movesLeft()>0&&!(C.stock&&k&&(stockLeft[k]??1e9)<=0);
+const canPlace=k=>!full()&&movesLeft()>0&&!(lvl===-2&&V.coop&&k&&!V.hand.includes(k))&&!(C.stock&&k&&(stockLeft[k]??1e9)<=0);
 
 function launch(g,v={x:0,y:0},momentum=false){
   if(!canPlace(g.k)){refuse();returnToTray(g,v);return}
   if(C.stock&&g.k in C.stock){stockLeft[g.k]--;drawTray()}
   inflight++;used++;const idx=stack.length+inflight-1;render();
   flyTo(g,layerPos(idx),{d:momentum?.8:1,r:.36,vx:v.x,vy:v.y},()=>{
-    inflight--;stack.push(g.k);trayOut(g.k,false);render();
+    inflight--;if(lvl===-2&&V.coop){V.pl.push({k:g.k,t:Date.now()});vsPres({pl:V.pl});stack=coopStack()}else stack.push(g.k);trayOut(g.k,false);render();
     ring.sq.v=momentum?7:5;ring.sq.to(0,{d:.45,r:.5});add(ring.a);
     FX.land(stack.length);
     const r=$('stack').getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height*.8,rgb(F[fl(g.k)].c));
@@ -626,14 +626,15 @@ function check(){
   if(movesLeft()<=0){lost=true;setTimeout(lose,550)}
 }
 function returnToTray(g,v={x:0,y:0}){trayOut(g.k,true);flyTo(g,slotPos(g.k),{d:1,r:.32,vx:v.x,vy:v.y},()=>trayOut(g.k,false))}
-function removeTop(){if(cleared||lost||!stack.length)return null;if(stack.length<=frzN()){toast('こおったグミは動かせないよ');FX.err();return null}const i=stack.length-1,base=shp(stack[0]),k=stack.pop(),g=ghost(k,layerPos(i),i?base:null);if(C.stock&&k in C.stock){stockLeft[k]++;drawTray()}render();return g}
+function removeTop(){if(cleared||lost||!stack.length)return null;if(stack.length<=frzN()){toast('こおったグミは動かせないよ');FX.err();return null}if(lvl===-2&&V.coop){const top=coopEntries().slice(0,C.max).pop();if(!top||!top.me){toast('上のグミはなかまのだよ');FX.err();return null}const i=stack.length-1,base=shp(stack[0]);V.pl=V.pl.filter(e=>e!==top.e);vsPres({pl:V.pl});stack=coopStack();const g=ghost(top.k,layerPos(i),i?base:null);render();return g}
+  const i=stack.length-1,base=shp(stack[0]),k=stack.pop(),g=ghost(k,layerPos(i),i?base:null);if(C.stock&&k in C.stock){stockLeft[k]++;drawTray()}render();return g}
 function sendBack(){const g=removeTop();if(g){FX.home();returnToTray(g)}}
 
 /* ================= input ================= */
 let drag=null;
 $('tray').addEventListener('pointerdown',e=>{
   const b=e.target.closest('.gm');if(!b||cleared||lost||drag)return;
-  if(C.stock&&(stockLeft[b.dataset.k]??1e9)<=0){refuse();return}
+  if((C.stock&&(stockLeft[b.dataset.k]??1e9)<=0)||(lvl===-2&&V.coop&&!V.hand.includes(b.dataset.k))){refuse();return}
   try{b.setPointerCapture(e.pointerId)}catch(_){}
   drag={src:'tray',k:b.dataset.k,sx:e.clientX,sy:e.clientY,moved:false,tr:tracker()};drag.tr.add(e.clientX,e.clientY);
 });
@@ -781,13 +782,14 @@ function hint(){
   $$('.gm').forEach(b=>b.classList.toggle('hint',b.dataset.k===key));
   toast(`つぎは「${F[fl(key)].n}${stack.length?'':'の'+SH[shp(key)].n}」`);
 }
+const _ns=0;
 const nextStage=()=>{if(lvl<0||lvl===L.length-1){toMap();return}load(lvl+1)};
 function toMap(t='Map'){hand(false);closeSheet(true);tab=t;drawHome();go(0,lvl>=0?$$('.node')[lvl]:null)}
 
 /* ================= versus (room capability: presence-only race, works for every admitted viewer) ================= */
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const AV=['ichigo','lemon','soda','mikan','muscat','budou','mint'];
-const V={room:null,user:null,status:'idle',nr:null,code:'',peers:[],round:0,level:null,t0:0,names:{},wins:{},done:{},av:AV[Math.floor(Math.random()*AV.length)],jt:Date.now(),myId:null,rt:0};
+const V={room:null,user:null,status:'idle',nr:null,code:'',peers:[],round:0,level:null,t0:0,names:{},wins:{},done:{},av:AV[Math.floor(Math.random()*AV.length)],jt:Date.now(),myId:null,rt:0,mode:'race',coop:false,hand:[],pl:[]};
 let roomP=null;
 function getRoom(){
   if(!roomP){V.status='checking';
@@ -819,13 +821,15 @@ function onVsPeers(){
   resolveNames();
   const h=host();
   if(h){const hp=P_(h);if(hp.st==='play'&&hp.seed&&(hp.r|0)>V.round&&!(lvl===-2&&!cleared&&!lost&&scr.p.t>.5))vsStart(String(hp.seed),hp.r|0)}
+  if(lvl===-2&&V.coop&&!cleared&&scr.p.t>.5){const ns=coopStack();if(ns.join()!==stack.join()){const grew=ns.length>stack.length;stack=ns;render();if(grew){ring.sq.v=5;ring.sq.to(0,{d:.45,r:.5});add(ring.a);FX.land(stack.length)}check()}}
   vsCheckEnd();vsRefresh();
 }
 function vsRefresh(){if(tab==='Vs'&&scr.p.t<.5)drawVs();drawVsBar();const l=$('vsLive');if(l)l.innerHTML=vsList(true)}
-function vsHostStart(){if(!amHost())return;const r=Math.max(V.round,...players().map(p=>P_(p).r|0))+1;const seed=`${V.code}-${r}-${Date.now()%100000}`;vsPres({st:'play',r,seed,pct:0,t:null,mv:0});vsStart(seed,r)}
+function vsHostStart(){if(!amHost())return;const r=Math.max(V.round,...players().map(p=>P_(p).r|0))+1;const seed=`${V.code}-${r}-${Date.now()%100000}`;vsPres({st:'play',r,seed,md:V.mode,pct:0,t:null,mv:0,pl:[]});vsStart(seed,r)}
 function vsStart(seed,r){
-  if(r<=V.round)return;V.round=r;V.level={...makeDaily('vs'+seed),name:'みんな同じおだい'};
-  if(!amHost())vsPres({st:'play',r,pct:0,t:null,mv:0});
+  if(r<=V.round)return;V.round=r;const h=host();V.coop=!!h&&P_(h).md==='coop';V.pl=[];
+  V.level=V.coop?makeCoop(seed):{...makeDaily('vs'+seed),name:'みんな同じおだい'};
+  if(!amHost())vsPres({st:'play',r,pct:0,t:null,mv:0,pl:[]});
   closeSheet(true);load(-2);go(1,null);
   const cd=$('cd'),n=$('cdN'),s=new Sp(1,.002);cd.style.display='grid';let k=3;lost=true;/* lock input during countdown */
   const a={sp:[s],draw(){n.style.transform=`scale(${Math.max(.3,s.x)})`}};
@@ -834,6 +838,8 @@ function vsStart(seed,r){
 function vsFinish(ok){
   const t=ok?Math.round(performance.now()-V.t0):null;
   vsPres({st:ok?'done':'lost',t,pct:ok?100:pctOf(stack)});
+  if(V.coop&&ok){const r=$('plate').getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,rgb(mul(C.all)),16,120);[0,1,2].forEach(i=>setTimeout(()=>FX.star(i),200+i*150));
+    openSheet(`<div class="ribbon">${label()}</div><h2>チームでクリア！</h2><p class="num">${(t/1000).toFixed(1)}びょう</p><div class="recipe">${stack.map(k=>gum(F[fl(k)].c,shp(k))).join('<span>＋</span>')}<span>＝</span>${gum(mul(stack),shp(stack[0]))}</div><div class="row"><button class="btn" data-a="vslobby">ロビーへ</button></div>`,()=>{});return}
   if(ok){const r=$('plate').getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,rgb(mul(C.all)),16,120);[0,1,2].forEach(i=>setTimeout(()=>FX.star(i),200+i*150))}
   openSheet(`<div class="ribbon">${label()}</div><h2>${ok?'ゴール！':'手数ぎれ'}</h2><p class="num">${ok?(t/1000).toFixed(1)+'びょう':'ほかの人のゴールを待とう'}</p>
     <div class="plist" id="vsLive" style="margin-top:14px">${vsList(true)}</div>
@@ -846,8 +852,23 @@ function vsCheckEnd(){
   const timeUp=V.rt&&Date.now()-V.rt>180000;
   if(!ps.every(p=>['done','lost'].includes(P_(p).st))&&!timeUp)return;
   const fin=ps.filter(p=>P_(p).st==='done'&&typeof P_(p).t==='number').sort((a,b)=>P_(a).t-P_(b).t);
-  V.done[r]=true;if(fin[0]){const k=fin[0].by||fin[0].peer;V.wins[k]=(V.wins[k]||0)+1;if(fin[0].sameTab){toast2('1ばん！');FX.star(2)}}
+  V.done[r]=true;if(fin[0]&&!V.coop){const k=fin[0].by||fin[0].peer;V.wins[k]=(V.wins[k]||0)+1;if(fin[0].sameTab){toast2('1ばん！');FX.star(2)}}
 }
+function makeCoop(seed){
+  const D=makeDaily('coop'+seed),ps=players().slice().sort((a,b)=>(P_(a).jt-P_(b).jt)||(a.peer<b.peer?-1:1)),n=Math.max(1,ps.length),me=Math.max(0,ps.findIndex(p=>p.sameTab));
+  const solU=[...new Set(D.sol)],order=[...solU,...D.tray.filter(k=>!solU.includes(k)).sort()];
+  V.hand=order.filter((_,j)=>j%n===me);
+  return{...D,name:'みんなでつくる色',moves:99,max:Math.max(D.max,D.sol.length)};
+}
+function coopEntries(){
+  const out=[];
+  for(const p of players()){const q=P_(p);if((q.r|0)!==V.round)continue;
+    const src=p.sameTab?V.pl:(Array.isArray(q.pl)?q.pl:[]);
+    for(const e of src.slice(0,6))if(e&&typeof e.k==='string'&&C.tray.includes(e.k)&&typeof e.t==='number')out.push({k:e.k,t:e.t,peer:p.peer,me:!!p.sameTab,e})}
+  if(!players().some(p=>p.sameTab))for(const e of V.pl)out.push({k:e.k,t:e.t,peer:'me',me:true,e});
+  return out.sort((a,b)=>(a.t-b.t)||(a.peer<b.peer?-1:1));
+}
+const coopStack=()=>coopEntries().slice(0,C.max).map(e=>e.k);
 function vsList(live){
   const ps=players().slice();
   const rk=p=>{const q=P_(p);return q.st==='done'&&(q.r|0)===V.round?q.t:1e12+(100-(q.pct|0))};
@@ -877,10 +898,13 @@ function drawVs(){
       <button class="pill solid" id="vsCopy" style="justify-self:center">あいことばをコピー</button></div>
     <div class="dsec">プレイヤー<small class="num">${ps.length}人</small></div><div class="plist" style="overflow:auto">${vsList(false)}</div>
     <div class="sp"></div><div class="dock" style="display:grid;gap:8px">
+    <div class="stat" style="margin-bottom:4px">${h?`<button class="pill ${V.mode==='race'?'solid':''}" id="mdRace" aria-pressed="${V.mode==='race'}" style="${V.mode==='race'?'color:var(--acc)':''}">はやとき対戦</button><button class="pill ${V.mode==='coop'?'solid':''}" id="mdCoop" aria-pressed="${V.mode==='coop'}" style="${V.mode==='coop'?'color:var(--acc)':''}">きょうりょく</button>`:`<div><small>モード</small><b style="font-size:1rem">${host()&&P_(host()).md==='coop'?'きょうりょく':'はやとき対戦'}</b></div>`}</div>
+    <p class="lead" style="text-align:center;font-size:.8rem;margin:0 0 4px">${(h?V.mode:(host()&&P_(host()).md))==='coop'?'グミを手分けして持って、1枚のお皿でいっしょに色をつくろう':'同じおだいを、だれが早くとけるか勝負'}</p>
     ${h?`<button class="btn" id="vsGo" ${ps.length<2||playing?'disabled':''}>${playing?'ラウンド中…':ps.length<2?'あと1人まってるよ':V.round?'つぎのラウンド':'スタート'}</button>`:`<button class="btn" disabled>${playing?'ラウンド中…':'ホストのスタートを待ってね'}</button>`}
     <button class="btn2" id="vsOut">部屋を出る</button></div>`;
   $('vsCopy').onclick=()=>{try{navigator.clipboard.writeText(V.code).then(()=>toast2('コピーしました'),()=>toast2('コピーできませんでした'))}catch(e){toast2('コピーできませんでした')}};
   const g=$('vsGo');if(g)g.onclick=vsHostStart;
+  const m1=$('mdRace'),m2=$('mdCoop');if(m1){m1.onclick=()=>{V.mode='race';vsPres({md:'race'});drawVs()};m2.onclick=()=>{V.mode='coop';vsPres({md:'coop'});drawVs()}}
   $('vsOut').onclick=vsLeave;
 }
 setInterval(()=>{if(V.nr){vsCheckEnd();if(tab==='Vs'&&scr.p.t<.5&&V.round)vsRefresh()}},3000);

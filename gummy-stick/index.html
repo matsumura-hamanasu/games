@@ -231,17 +231,17 @@ const SFX={
  tap(){AU.tone(880,{d:.05,v:.08,type:'triangle'})},
  whoosh(n){AU.noise({d:.09+n*.03,f:500,f2:1800,q:.8,v:.05+Math.min(.07,n*.012)})},
  bump(size,hard){if(hard){AU.tone(1400,{d:.07,v:.12,type:'square',to:900});AU.tone(2100,{d:.05,v:.05,type:'sine'});return}
-  const f=220/Math.sqrt(size);AU.tone(f*1.6,{d:.16,v:.28,to:f*.8,sl:.12});AU.noise({d:.05,f:300,v:.08,ft:'lowpass'})},
+  const f=220/Math.sqrt(size)*(.95+Math.random()*.1);AU.tone(f*1.6,{d:.16,v:.28,to:f*.8,sl:.12});AU.noise({d:.05,f:300,v:.08,ft:'lowpass'})},
  merge(k){const f=PENTA[Math.min(k,PENTA.length-1)];AU.tone(f*.5,{d:.22,v:.22,to:f,sl:.06,type:'triangle'});AU.tone(f,{d:.3,v:.14,at:.05,type:'sine'});AU.tone(f*1.5,{d:.25,v:.06,at:.09});AU.noise({d:.04,f:3000,v:.05})},
  powder(){for(let i=0;i<5;i++)AU.tone(1800+i*260,{d:.08,v:.05,at:i*.03})},
  syrup(){AU.tone(300,{d:.25,v:.18,to:140,type:'triangle'});AU.noise({d:.18,f:600,f2:200,q:3,v:.08})},
  no(){AU.tone(160,{d:.12,v:.18,type:'square',to:120});AU.tone(150,{d:.12,v:.15,type:'square',to:110,at:.13})},
- win(){[0,2,4,5,7].forEach((k,i)=>AU.tone(PENTA[k]*.5,{d:.35,v:.18,at:i*.09,type:'triangle'}));AU.tone(PENTA[5],{d:.8,v:.16,at:.48,type:'triangle'});AU.tone(PENTA[7],{d:.8,v:.1,at:.48})},
+ win(){duck(2.5);[0,2,4,5,7].forEach((k,i)=>AU.tone(PENTA[k]*.5,{d:.35,v:.18,at:i*.09,type:'triangle'}));AU.tone(PENTA[5],{d:.8,v:.16,at:.48,type:'triangle'});AU.tone(PENTA[7],{d:.8,v:.1,at:.48})},
  star(i){AU.tone(PENTA[4+i*2],{d:.4,v:.2,type:'triangle'});AU.tone(PENTA[4+i*2]*2,{d:.3,v:.06,at:.02})},
- lose(){[4,3,1,0].forEach((k,i)=>AU.tone(PENTA[k]*.5,{d:.3,v:.16,at:i*.13,type:'triangle'}))},
+ lose(){duck(1.5);[4,3,1,0].forEach((k,i)=>AU.tone(PENTA[k]*.5,{d:.3,v:.16,at:i*.13,type:'triangle'}))},
  undo(){AU.tone(700,{d:.09,v:.1,to:420,type:'triangle'})}};
 // BGM: ゆったりしたC調ペンタトニック。効果音と同じ音階なので重なっても濁らない
-const bgm={on:false,step:0,next:0,start(){if(this.on)return;this.on=true;this.next=AU.c.currentTime+.1;setInterval(()=>this.tick(),90)},
+const bgm={on:false,step:0,next:0,start(){if(this.on)return;this.on=true;this.next=AU.c.currentTime+.1;this.t0=this.next;setInterval(()=>this.tick(),90)},
  tick(){const c=AU.c;if(!c)return;AU.b.gain.setTargetAtTime(SV.bgm&&SV.snd&&!document.hidden?.55:0,c.currentTime,.3);const spb=60/96/2;
   while(this.next<c.currentTime+.25){const s=this.step%32,bar=(this.step/8|0)%4,root=[130.81,110,87.31,98][bar];
    if(s%8===0)AU.tone(root,{at:this.next-c.currentTime,d:.5,v:.16,type:'triangle',bus:AU.b});
@@ -250,7 +250,10 @@ const bgm={on:false,step:0,next:0,start(){if(this.on)return;this.on=true;this.ne
    if(m>=0)AU.tone(PENTA[m],{at:this.next-c.currentTime,d:.22,v:.05,type:'sine',bus:AU.b});
    if(s%2===1)AU.noise({at:this.next-c.currentTime,d:.03,f:7000,q:.5,v:.015,bus:AU.b});
    this.next+=spb;this.step++}}};
-const vib=ms=>{if(SV.vib&&navigator.vibrate)try{navigator.vibrate(ms)}catch(e){}};
+// 拍の位置 0..1（BGM 96bpm。BGMが鳴っていなくても同じ速さで刻む）
+const beatPhase=()=>{const t=AU.c?AU.c.currentTime-(bgm.t0||0):performance.now()/1000;return(t*1.6)%1};
+const duck=(d=.6)=>{if(AU.c&&AU.b){const t=AU.c.currentTime;AU.b.gain.cancelScheduledValues(t);AU.b.gain.setValueAtTime(.15,t);AU.b.gain.linearRampToValueAtTime(.55,t+d)}};
+const vib=ms=>{if(SV.vib&&navigator.vibrate&&(!navigator.userActivation||navigator.userActivation.hasBeenActive))try{navigator.vibrate(ms)}catch(e){}};
 // ---------- 盤面 ----------
 const DXY=DIRS;
 function frameOf(g,ids,W,H){const P=new Map(),C=new Map();for(let i=0;i<g.length;i++)if(ids[i]>=0){P.set(ids[i],[i%W,(i/W)|0]);C.set(ids[i],g[i].toLowerCase())}
@@ -264,6 +267,13 @@ class Board{
  layout(){const r=this.cv.getBoundingClientRect(),dpr=Math.min(3,devicePixelRatio||1);this.cw=r.width;this.ch=r.height;this.cv.width=Math.max(1,r.width*dpr|0);this.cv.height=Math.max(1,r.height*dpr|0);this.dpr=dpr;
   if(!this.L)return;const pad=this.o.pad??18;this.s=Math.min((this.cw-pad*2)/this.W,(this.ch-pad*2)/this.H,90);this.ox=(this.cw-this.s*this.W)/2;this.oy=(this.ch-this.s*this.H)/2}
  busy(){return!!this.anim}
+ vb(ms){if(!this.o.quiet)vib(ms)}
+ // タップしたマスのグミがぷるんと笑う／チョコはコツッ（気づかなくても困らない小さなごほうび）
+ poke(cx,cy){if(!this.L||this.anim)return;const r=this.cv.getBoundingClientRect(),gx=Math.floor((cx-r.left-this.ox)/this.s),gy=Math.floor((cy-r.top-this.oy)/this.s);
+  if(gx<0||gy<0||gx>=this.W||gy>=this.H)return;const i=gy*this.W+gx,id=this.cur.ids[i];
+  if(id>=0){const c=this.compAt(this.cur,id);c.ids.forEach(k=>{const v=this.vis[k];v.pv=RM?0:7;v.happy=.8});AU.tone(PENTA[(c.ids.length+'abcde'.indexOf(c.col))%5+2],{d:.15,v:.12,type:'triangle',to:PENTA[(c.ids.length+'abcde'.indexOf(c.col))%5+3],sl:.05});this.vb(8);this.say(gx,gy-.5,['ぷに','むにゅ','えへへ','ぷるん'][Math.random()*4|0],COL[c.col].d)}
+  else if(this.T[i]==='#'){AU.tone(900,{d:.05,v:.08,type:'square',to:600});this.burst(gx,gy,'#8a5130',5,.4)}
+  else if(this.T[i]==='~'){SFX.syrup()}else if(this.T[i]>='1'&&this.T[i]<='5'){SFX.powder();this.burst(gx,gy,COL['abcde'[this.T[i]-1]].c,6,.4)}}
  skip(){if(!this.anim)return;const a=this.anim;while(a.k<a.n){a.k++;this.arrive(a.k,true)}this.settle()}
  tryMove(dir){if(!this.L)return false;if(this.anim)this.skip();
   const r=move(this.T,this.W,this.H,this.cur.g,dir,this.cur.ids,true);
@@ -274,7 +284,7 @@ class Board{
   this.anim={dir,F,n,T,t:0,k:0,combo:this.combo0||0,merged:0};this.arrow=null;this.lastDir=dir;
   SFX.whoosh(n);this.o.onStart&&this.o.onStart(dir);return true}
  sched(k){const a=this.anim;return a.T*Math.sqrt(k/a.n)}
- refuse(dir){SFX.no();vib(30);for(const id in this.vis)this.vis[id].no=1;this.lean.v-=2;this.o.onRefuse&&this.o.onRefuse()}
+ refuse(dir){SFX.no();this.vb(30);for(const id in this.vis)this.vis[id].no=1;this.lean.v-=2;this.o.onRefuse&&this.o.onRefuse()}
  compAt(F,id){return F.list.find(c=>c.ids.includes(id))}
  arrive(k,quiet){const a=this.anim,F=a.F[k],P=a.F[k-1],N=a.F[k+1],[dx,dy]=DXY[a.dir],s=this.s;
   // くっついた？ 前のフレームでは別だったかたまりが、ひとつになっていたら
@@ -282,12 +292,12 @@ class Board{
   for(const c of F.list){const from=new Set(c.ids.map(id=>pc.get(id)));if(from.size>1){a.merged++;a.combo++;
     if(quiet)continue;let cx=0,cy=0;c.ids.forEach(id=>{const p=F.P.get(id);cx+=p[0];cy+=p[1]});cx/=c.ids.length;cy/=c.ids.length;
     this.hitstop=RM?0:.075;c.ids.forEach(id=>{const v=this.vis[id];v.pv=RM?0:9+from.size*2;v.happy=1.1});
-    SFX.merge(a.combo-1);vib(22);this.burst(cx,cy,COL[c.col].c,18,1);this.ring(cx,cy,COL[c.col].l);
+    SFX.merge(a.combo-1);duck(.4);this.vb(22);this.burst(cx,cy,COL[c.col].c,18,1);this.ring(cx,cy,COL[c.col].l);
     this.say(cx,cy-.6,['ぷにっ','ぷにゅん','むにっ','ぺとっ'][a.combo%4]+(a.combo>1?' ×'+a.combo:''),COL[c.col].d);
     this.sh.vx+=dx*60;this.sh.vy+=dy*60;this.o.onMerge&&this.o.onMerge(c.col)}}
   for(const e of F.ev){const x=e.i%this.W,y=(e.i/this.W)|0;if(quiet)continue;
    if(e.t==='pow'){SFX.powder();this.burst(x,y,COL[e.c].c,14,.7);this.say(x,y-.5,'チェンジ！',COL[e.c].d)}
-   if(e.t==='syr'){SFX.syrup();vib(15);this.burst(x,y,'#e0a020',8,.4);this.say(x,y-.5,'ねばっ',"#a8670a")}}
+   if(e.t==='syr'){SFX.syrup();this.vb(15);this.burst(x,y,'#e0a020',8,.4);this.say(x,y-.5,'ねばっ',"#a8670a")}}
   // とまったグミ: このステップで動いて、次は動かない
   const stopped=[...F.mov].filter(id=>!N||!N.mov.has(id));if(!stopped.length||quiet)return;
   const done=new Set();
@@ -295,7 +305,7 @@ class Board{
    // 何にぶつかった？ 先頭のマスの先を調べる
    let hard=false,wall=false;for(const cid of c.ids){const p=F.P.get(cid),nx=p[0]+dx,ny=p[1]+dy;if(nx<0||ny<0||nx>=this.W||ny>=this.H||this.T[ny*this.W+nx]==='#'){wall=true;continue}const j=ny*this.W+nx;const gj=F.g[j];if(gj!=='.'&&!c.ids.includes(F.ids[j])&&gj!==gj.toLowerCase())hard=true}
    const sz=c.ids.length,v0=RM?0:Math.min(16,8+(a.k)*1.2);c.ids.forEach(cid=>{const v=this.vis[cid];v.sd=a.dir;v.sv=v0});
-   if(!F.ev.some(e=>e.t==='syr'&&c.cells.includes(e.i))){SFX.bump(sz,hard);vib(wall?12:8)}
+   if(!F.ev.some(e=>e.t==='syr'&&c.cells.includes(e.i))){SFX.bump(sz,hard);this.vb(wall?12:8)}
    // 着地点にほこり
    for(const cid of c.ids){const p=F.P.get(cid);const nx=p[0]+dx,ny=p[1]+dy;const inside=nx>=0&&ny>=0&&nx<this.W&&ny<this.H&&!c.ids.includes(F.ids[ny*this.W+nx]);if(inside||wall)this.dust(p[0]+dx*.48,p[1]+dy*.48,dx,dy)}
    this.sh.vx+=dx*(wall?90:40)*Math.sqrt(sz);this.sh.vy+=dy*(wall?90:40)*Math.sqrt(sz)}}
@@ -382,7 +392,7 @@ class Board{
   else if(Math.abs(v.sq)>.001){along-=v.sq*.42;perp+=v.sq*.3}
   const leanOn=!this.anim&&this.lean.a>.001&&this.mv[this.lean.d]&&c.ids.some(id=>this.mv[this.lean.d].has(id));
   if(leanOn){const a=this.lean.a;ox=DXY[this.lean.d][0]*a*.2;oy=DXY[this.lean.d][1]*a*.2;along=1+a*.1;perp=1-a*.06;sdir=this.lean.d}
-  const pop=1+v.po*.06+(RM?0:Math.sin(this.time*2.2+c.ids[0])*.012);
+  const bp=beatPhase(),beat=RM||this.anim?0:Math.pow(Math.max(0,1-bp*3.5),2)*.03;const pop=1+v.po*.06+beat;
   const [sx,sy]=DXY[sdir];
   // つぶれの支点: 進む向きの端
   const px=sx>0?maxx:sx<0?minx:cx,py=sy>0?maxy:sy<0?miny:cy;
@@ -462,7 +472,7 @@ const ICON={x:'<svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"
 const STAR='<svg viewBox="0 0 24 24"><path fill="#ffc21a" stroke="#d98e00" stroke-width="1.6" stroke-linejoin="round" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/><path fill="rgba(255,255,255,.6)" d="M9 8.5l1.5-3 1 2z"/></svg>';
 const STAR0='<svg viewBox="0 0 24 24"><path fill="#f3dbe5" stroke="#e3c3d1" stroke-width="1.6" stroke-linejoin="round" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/></svg>';
 // ---------- ホーム ----------
-const HB=new Board($('hero'),{pad:22});boards.add(HB);
+const HB=new Board($('hero'),{pad:22,quiet:1});boards.add(HB);
 const HERO=[{W:5,H:5,T:'......#..........#.......',g:'a...b...........b..a....c'},{W:5,H:5,T:'.........................',g:'.a..b.....b.....c.a..c...'},{W:5,H:5,T:'............~............',g:'a...b.....c.....b.c...a..'}];
 let heroI=0,heroIdle=0,heroUser=0;
 function heroLoad(){const L=HERO[heroI%HERO.length];HB.load(L);const s=solve(L.T.split(''),L.W,L.H,L.g.split(''));HB.plan=s.n>0?s.path.slice():[];heroIdle=1.2}
@@ -510,7 +520,7 @@ function bindSwipe(el,B,canPlay){
  el.addEventListener('pointermove',e=>{if(!ptr||ptr.id!==e.pointerId||ptr.fired)return;const dx=e.clientX-ptr.x,dy=e.clientY-ptr.y,dist=Math.hypot(dx,dy);
   const d=Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0);B.lean.d=d;B.lean.tgt=Math.min(1,dist/34);
   if(dist>=28){ptr.fired=true;B.lean.tgt=0;B.lean.a*=.4;if(B===HB)heroUser=4;B.tryMove(d)}});
- const up=e=>{if(!ptr||ptr.id!==e.pointerId)return;if(!ptr.fired){const dx=e.clientX-ptr.x,dy=e.clientY-ptr.y,dist=Math.hypot(dx,dy),dt=performance.now()-ptr.t;if(dist>14&&dt<220){const d=Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0);B.lean.tgt=0;if(B===HB)heroUser=4;B.tryMove(d)}}B.lean.tgt=0;ptr=null};
+ const up=e=>{if(!ptr||ptr.id!==e.pointerId)return;if(!ptr.fired){const dx=e.clientX-ptr.x,dy=e.clientY-ptr.y,dist=Math.hypot(dx,dy),dt=performance.now()-ptr.t;if(dist>14&&dt<220){const d=Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0);B.lean.tgt=0;if(B===HB)heroUser=4;B.tryMove(d)}else if(dist<8&&e.type==='pointerup')B.poke(e.clientX,e.clientY)}B.lean.tgt=0;ptr=null};
  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)}
 bindSwipe(stage,GB,()=>scr==='game'&&!G.over&&!$('scrim').classList.contains('on'));
 bindSwipe($('heroWrap'),HB,()=>scr==='home');
@@ -533,11 +543,11 @@ function doHint(){if(G.over||G.hint<=0||GB.busy())return;const s=solve(GB.T,GB.W
 let handT=null;function tutorial(){const h=$('hand');h.style.display='block';const r=$('cv').getBoundingClientRect();let k=0;
  const run=()=>{const y=r.top+r.height*.45,x0=r.left+r.width*.3,x1=r.left+r.width*.72;h.animate([{transform:`translate(${x0}px,${y}px) scale(1)`,opacity:0},{transform:`translate(${x0}px,${y}px) scale(.9)`,opacity:1,offset:.2},{transform:`translate(${x1}px,${y}px) scale(.9)`,opacity:1,offset:.7},{transform:`translate(${x1}px,${y}px) scale(1)`,opacity:0}],{duration:1300,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'})};
  run();handT=setInterval(run,1700);toast('ゆびで よこに シュッ！',3000)}
-function hideHand(){if(handT){clearInterval(handT);handT=null;$('hand').style.display='none'}}
+function hideHand(){if(handT){clearInterval(handT);handT=null;$('hand').style.display='none';$('toast').classList.remove('on')}}
 // ワールド紹介（小さい盤で実演）
 let demoB=null;
 function showIntro(w,after){const W=WORLDS[w];openSheet(`<button class="x" data-a="close" aria-label="とじる">${ICON.x}</button><div class="ribbon">あたらしい なかま</div><h2>${W.n}</h2><p>${W.d}</p>${W.demo?'<canvas class="demo" id="demoCv"></canvas>':''}<div class="row"><button class="btn" data-a="close">やってみる</button></div>`,after);
- if(!W.demo)return;demoB=new Board($('demoCv'),{pad:14});boards.add(demoB);const D=W.demo;let k=0;
+ if(!W.demo)return;demoB=new Board($('demoCv'),{pad:14,quiet:1});boards.add(demoB);const D=W.demo;let k=0;
  const reset=()=>{if(!demoB)return;demoB.load(D);k=0;setTimeout(step,900)};
  const step=()=>{if(!demoB)return;if(k>=D.seq.length){setTimeout(reset,1400);return}const d=D.seq[k++];demoB.lean.d=d;demoB.lean.tgt=.8;setTimeout(()=>{if(!demoB)return;demoB.lean.tgt=0;demoB.tryMove(d);setTimeout(step,1000)},200)};
  setTimeout(()=>{demoB&&(demoB.layout(),reset())},60)}
@@ -548,7 +558,7 @@ function win(){const st=starsFor();SFX.win();vib([20,40,30]);confetti();
  const last=!G.daily&&G.i===LV.length-1;
  setTimeout(()=>{openSheet(`<div class="ribbon">${G.daily?'まいにち '+G.daily.label:'ステージ '+lvName(G.i)}</div><div class="stars">${[0,1,2].map(k=>k<st?STAR:STAR0).join('')}</div><h2>${['','クリア！','いいね！','かんぺき！'][st]}</h2><p>${G.used}手でクリア（さいたん ${G.L.opt}手）${G.hinted?'・ヒントつき':''}</p>
   <div class="row"><button class="sq" data-a="retry" aria-label="もういちど">${ICON.retry}</button><button class="btn" data-a="next" data-nomodal>${G.daily||last?'ホームへ':'つぎへ'}</button></div>`);
-  $('sheet').querySelectorAll('.stars svg').forEach((e,k)=>setTimeout(()=>{e.classList.add('on');if(k<st){SFX.star(k);vib(12)}},RM?0:250+k*220))},RM?100:900)}
+  $('sheet').querySelectorAll('.stars svg').forEach((e,k)=>setTimeout(()=>{e.classList.add('on');if(k<st){SFX.star(k);vib(12)}},RM?0:250+k*220))},RM?100:700)}
 function lose(){SFX.lose();vib(40);for(const id in GB.vis)GB.vis[id].no=1.2;
  openSheet(`<div class="ribbon">手数ぎれ</div><h2>おしい！</h2><p>のこり ${GB.cur.list.length-new Set(GB.cur.list.map(c=>c.col)).size} かたまり。さいたんは ${G.L.opt}手だよ。</p>
   <div class="row"><button class="sq" data-a="undoLose" aria-label="ひとつもどす"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button><button class="btn" data-a="retry" data-nomodal>もういちど</button></div>

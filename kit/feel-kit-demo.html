@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>手触りキット デモ</title>
+<style>
+  html,body{margin:0;height:100%;background:#2b1640;overflow:hidden;touch-action:none;font-family:"M PLUS Rounded 1c",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+  canvas{display:block;width:100vw;height:100vh}
+  .bar{position:fixed;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center}
+  button{font:inherit;font-weight:900;font-size:16px;color:#fff;border:0;border-radius:999px;padding:14px 16px;min-width:64px;white-space:nowrap;background:#ff5d8f;box-shadow:0 5px 0 #b8345f,0 8px 16px #0006;transition:transform .12s cubic-bezier(.23,1,.32,1)}
+  button:active{transform:translateY(3px) scale(.97);box-shadow:0 2px 0 #b8345f,0 4px 8px #0006}
+  #hud{position:fixed;top:calc(12px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#0005;color:#fff;border-radius:999px;padding:8px 16px;font-weight:900;font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud">コンボ <span id="combo">0</span></div>
+<div class="bar">
+  <button id="small">小</button><button id="medium">中</button><button id="large">大</button><button id="beat">拍で♪</button>
+</div>
+<script src="feel-kit.js"></script>
+<script>
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+const F = FeelKit.create({ bpm: 120, key: 'C', scale: 'pentatonic' });
+window.F = F; // テスト用
+let W, H, dpr;
+function resize(){ dpr = Math.min(2, devicePixelRatio||1); W = innerWidth; H = innerHeight; cv.width = W*dpr; cv.height = H*dpr; }
+addEventListener('resize', resize); resize();
+
+// グミ: 位置はばねで指に追従、見た目は squash
+const gummy = { r: 56, sx: 1, sy: 1 };
+const px = new FeelKit.Spring(W/2, { response: .3, damping: .8 });
+const py = new FeelKit.Spring(H*.45, { response: .3, damping: .8 });
+let dragging = false;
+cv.addEventListener('pointerdown', e => {
+  dragging = true; px.to(e.clientX); py.to(e.clientY);
+  F.squash(gummy, .22); const n = F.comboNote('coin');
+  document.getElementById('combo').textContent = n;
+  F.burst(e.clientX, e.clientY, 6, { colors: ['#ffd23f','#fff','#ff8fb1'] });
+  F.vibrate(8);
+});
+cv.addEventListener('pointermove', e => { if (dragging) { px.to(e.clientX); py.to(e.clientY); } });
+addEventListener('pointerup', () => { dragging = false; py.to(H*.45); px.to(W/2); F.stretch(gummy, .15); F.play('boing'); });
+
+const at = () => [px.value, py.value];
+document.getElementById('small').onclick = () => F.feedback('small', ...at(), { sfx: 'tap', obj: gummy });
+document.getElementById('medium').onclick = () => F.feedback('medium', ...at(), { sfx: 'hit', obj: gummy, color: '#ffd23f', text: '+10' });
+document.getElementById('large').onclick = () => F.feedback('large', ...at(), { sfx: 'boom', obj: gummy, colors: ['#ff5d8f','#ffd23f','#7be0ff','#fff'], text: 'すごい!' });
+document.getElementById('beat').onclick = () => F.play('pop', { degree: 2, when: 'beat' });
+
+let last = performance.now();
+function frame(now){
+  const dt = F.step((now - last) / 1000); last = now;
+  px.update(dt); py.update(dt);
+  const cam = F.camera();
+  g.setTransform(dpr,0,0,dpr,0,0); g.fillStyle = '#2b1640'; g.fillRect(0,0,W,H);
+  // 拍に合わせて背景の点が脈打つ（音はめの見本）
+  const pulse = 1 + .15 * Math.pow(1 - F.beatPhase(), 4);
+  g.fillStyle = '#3d2058';
+  for (let y = 30; y < H; y += 60) for (let x = 30; x < W; x += 60) { g.beginPath(); g.arc(x, y, 6*pulse, 0, 7); g.fill(); }
+  g.save(); g.translate(cam.x, cam.y); g.rotate(cam.rot);
+  // 影
+  g.fillStyle = '#0004'; g.beginPath(); g.ellipse(px.value, H*.45 + gummy.r + 30, gummy.r*gummy.sx, 10, 0, 0, 7); g.fill();
+  // グミ本体（ツヤつき）
+  g.save(); g.translate(px.value, py.value + gummy.r*(1-gummy.sy)); g.scale(gummy.sx, gummy.sy);
+  const grd = g.createRadialGradient(-18,-22,6,0,0,gummy.r); grd.addColorStop(0,'#ffb3cb'); grd.addColorStop(.6,'#ff5d8f'); grd.addColorStop(1,'#c2386a');
+  g.fillStyle = grd; g.beginPath(); g.arc(0,0,gummy.r,0,7); g.fill();
+  g.fillStyle = '#fff8'; g.beginPath(); g.ellipse(-20,-26,14,8,-.6,0,7); g.fill();
+  g.restore();
+  F.drawParticles(g); F.drawPops(g);
+  g.restore();
+  F.drawFlash(g, W, H);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

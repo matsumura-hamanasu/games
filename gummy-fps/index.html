@@ -322,6 +322,7 @@ input[type=range]{width:55%;accent-color:var(--pink);height:32px}
     <div class="row">サウンド<button class="tg" id="snd" aria-pressed="true" aria-label="サウンド"></button></div>
     <div class="row">振動（対応端末のみ）<button class="tg" id="vib" aria-pressed="true" aria-label="振動"></button></div>
     <div class="row">エイムアシスト（タッチ操作）<button class="tg" id="aim" aria-pressed="true" aria-label="エイムアシスト"></button></div>
+    <div class="row">自動で撃つ（敵にねらいが合うと発射）<button class="tg" id="auto" aria-pressed="true" aria-label="自動で撃つ"></button></div>
     <div class="btns"><button class="candy sub" data-close>とじる</button></div>
   </div>
 </div>
@@ -332,6 +333,7 @@ input[type=range]{width:55%;accent-color:var(--pink);height:32px}
     <label class="row">視点の感度<input type="range" id="sens2" min="0.4" max="2" step="0.1" value="1"></label>
     <div class="row">サウンド<button class="tg" id="snd2" aria-pressed="true" aria-label="サウンド"></button></div>
     <div class="row">エイムアシスト<button class="tg" id="aim2" aria-pressed="true" aria-label="エイムアシスト"></button></div>
+    <div class="row">自動で撃つ<button class="tg" id="auto2" aria-pressed="true" aria-label="自動で撃つ"></button></div>
     <div class="btns"><button class="candy" id="resume">つづける</button><button class="candy sub" id="phelp">あそびかた</button><button class="candy sub" id="quit">タイトルへ</button></div>
   </div>
 </div>
@@ -396,7 +398,7 @@ const geoB=new THREE.BoxGeometry(1,1,1);
 const geoC=new THREE.CylinderGeometry(1,1,1,12);
 const dark=new THREE.MeshPhongMaterial({color:0x3a0a1e,shininess:120});
 
-const set={sens:1,snd:true,vib:true,aim:true};
+const set={sens:1,snd:true,vib:true,aim:true,auto:true};
 try{Object.assign(set,JSON.parse(localStorage.getItem('gummybr-set')||'{}'));}catch(e){}
 const saveSet=()=>{try{localStorage.setItem('gummybr-set',JSON.stringify(set));}catch(e){}};
 let vibT=0;const vib=ms=>{const n=performance.now();if(n-vibT<60)return;vibT=n;if(set.vib&&navigator.vibrate){try{navigator.vibrate(ms);}catch(e){}}};
@@ -1329,11 +1331,12 @@ const close=id=>{if(SH[id])SH[id].close();else $(id).hidden=true;};
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{close(b.closest('.scrim').id);sfx('tap');});
 $('helpb').onclick=()=>{ac();sfx('tap');open('how');};
 $('setb').onclick=()=>{ac();sfx('tap');open('set');};
-function syncSet(){['aim','aim2'].forEach(i=>$(i).setAttribute('aria-pressed',set.aim));['sens','sens2'].forEach(i=>$(i).value=set.sens);['snd','snd2'].forEach(i=>$(i).setAttribute('aria-pressed',set.snd));$('vib').setAttribute('aria-pressed',set.vib);}
+function syncSet(){['aim','aim2'].forEach(i=>$(i).setAttribute('aria-pressed',set.aim));['auto','auto2'].forEach(i=>$(i).setAttribute('aria-pressed',set.auto));['sens','sens2'].forEach(i=>$(i).value=set.sens);['snd','snd2'].forEach(i=>$(i).setAttribute('aria-pressed',set.snd));$('vib').setAttribute('aria-pressed',set.vib);}
 ['sens','sens2'].forEach(i=>$(i).addEventListener('input',e=>{set.sens=+e.target.value;saveSet();syncSet();}));
 ['snd','snd2'].forEach(i=>$(i).onclick=()=>{set.snd=!set.snd;saveSet();syncSet();ac();sfx('tap');});
 $('vib').onclick=()=>{set.vib=!set.vib;saveSet();syncSet();vib(30);};
 ['aim','aim2'].forEach(i=>$(i).onclick=()=>{set.aim=!set.aim;saveSet();syncSet();sfx('tap');});
+['auto','auto2'].forEach(i=>$(i).onclick=()=>{set.auto=!set.auto;saveSet();syncSet();sfx('tap');});
 syncSet();
 $('phelp').onclick=()=>{sfx('tap');open('how');};$('start').onclick=start;$('again').onclick=start;$('home').onclick=toTitle;$('quit').onclick=()=>{toTitle();};$('resume').onclick=resume;
 $('pause').addEventListener('pointerdown',e=>e.stopPropagation());$('pause').onclick=()=>{sfx('tap');pause();};
@@ -1470,7 +1473,8 @@ function update(dt){
         if(P.rel<=0){P.rel=0;if(g){const n=Math.min(WP[g.t].mag-g.mag,g.res);g.mag+=n;g.res-=n;slotsDirty=true;}K.sy.kick(-.6);vib(8);}}
       if(P.heal>0){P.heal-=dt;$('heal').style.setProperty('--hp',1-P.heal/1.6);if(P.heal<=0){P.heal=0;P.heals--;P.hp=Math.min(100,P.hp+40);sfx('heal');vib(20);slotsDirty=true;$('heal').style.setProperty('--hp',0);
         const f=$('fl');f.style.background='#3ee08f';f.style.transition='none';f.style.opacity=.25;requestAnimationFrame(()=>{f.style.transition='opacity .5s';f.style.opacity=0;setTimeout(()=>f.style.background='',500);});}}
-      if(firing){playerFire();if(selfTut)tutDone('at');}
+      // 自動で撃つ（タッチ操作）: ねらいが敵に合っている間は撃ち続ける。移動と視点に指を使えるようにする
+      if(firing||(set.auto&&usingTouch&&onTarget&&P.phase=='ground'&&curGun(P))){playerFire();if(selfTut)tutDone('at');}
       if(set.aim&&usingTouch)aimAssist(dt);else onTarget=false;
       // items
       nearIt=null;let nd=2.6;

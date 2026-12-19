@@ -502,6 +502,8 @@ function land(v){
  else{P.vy=0;if(v>5){wob(v/22);if(v>9){SFX.land(v);dust(P.x,P.y+P.h/2,v>18?8:4);if(v>18)camKick(v/90)}}}
 }
 function moveX(dx){P.x+=dx;if(boxHit(P.x,P.y,P.w,P.h)){
+ // 段の角にほんの少し届かなかったら、上へ押し上げて乗せてあげる（Celeste式の救済）
+ if(!P.onG&&!P.stuck&&!P.sq&&P.vy>-9&&((dx>0&&In.r)||(dx<0&&In.l)))for(const d of [.1,.2,.32])if(!boxHit(P.x,P.y-d,P.w,P.h)){P.y-=d;if(P.vy>0)P.vy=0;P.vhv+=2;return}
  if(dx>0)P.x=Math.floor(P.x+P.w/2-1e-4)-P.w/2;else P.x=Math.floor(P.x-P.w/2+1e-4)+1+P.w/2;
  if(boxHit(P.x,P.y,P.w,P.h))P.x-=dx;
  if(Math.abs(P.vx)>5&&!P.stuck)poke(dx>0?0:Math.PI,Math.abs(P.vx)*.05);P.vx=0}}
@@ -844,9 +846,11 @@ function drawSugar(){
 function drawSigns(){
  cx.font=`800 ${Math.round(Math.max(12,T*.36))}px "M PLUS Rounded 1c",sans-serif`;cx.textAlign='center';cx.textBaseline='middle';
  for(const [x,y,txt] of L.signs){const lines=txt.split('\n'),lh=Math.max(14,T*.46),wd=Math.max(...lines.map(l=>cx.measureText(l).width))+T*.6,ht=lh*lines.length+T*.3;
-  const X=sx(x),Y=sy(y);if(X<-wd||X>VW*T+wd||Y<-ht||Y>VH*T+ht)continue;
+  const X0=sx(x),Y=sy(y);if(X0<-wd||X0>VW*T+wd||Y<-ht||Y>VH*T+ht)continue;
+  // 画面の端で文字が切れないよう内側へ寄せ、離れるほど薄くする
+  const X=Math.max(wd/2+6,Math.min(VW*T-wd/2-6,X0)),fa=1-Math.min(1,Math.abs(X-X0)/(wd*.9));if(fa<=0)continue;cx.globalAlpha=fa;
   cx.fillStyle='#14040fb8';rr(X-wd/2,Y-ht/2,wd,ht,T*.25);cx.fill();
-  cx.fillStyle='#fff3f6';lines.forEach((l,i)=>cx.fillText(l,X,Y-ht/2+T*.15+lh*(i+.5)))}
+  cx.fillStyle='#fff3f6';lines.forEach((l,i)=>cx.fillText(l,X,Y-ht/2+T*.15+lh*(i+.5)));cx.globalAlpha=1}
 }
 
 function blobCenter(){if(P.stuck==='C')return P.y-P.h/2+P.vh/2;if(P.onG)return P.y+P.h/2-P.vh/2;return P.y}

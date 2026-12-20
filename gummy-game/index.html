@@ -281,7 +281,7 @@ const BT={s:{hp:4,c:'#fffdf7',c2:'#efe4cf',e:'#d9cbb3'},c:{hp:9,c:'#93603c',c2:'
 const tw=(x,n,t='s',w=30,h=60,y0=0)=>Array.from({length:n},(_,i)=>[x,y0+i*h,w,h,t]);
 const tb=(x,w,leg,t='s',top='c',y0=0)=>[[x,y0,20,leg,t],[x+w-20,y0,20,leg,t],[x-6,y0+leg,w+12,18,top]];
 const cg=(x,w,h,t='h',y0=0)=>[[x,y0,18,h,t],[x+w-18,y0,18,h,t],[x,y0+h,w,18,t]];
-const AREA=[{n:'お菓子の丘',c:'#ff6f9c',from:0},{n:'チョコの谷',c:'#a0603a',from:8},{n:'飴の城',c:'#f0a020',from:16},{n:'ソーダの海',c:'#2f9fe0',from:24},{n:'ゼリーの雲',c:'#9a6ad8',from:32},{n:'わたあめの森',c:'#e86fb5',from:40},{n:'グミ工場',c:'#2fb39a',from:48},{n:'キャラメル遊園地',c:'#e0892f',from:56},{n:'シーソー公園',c:'#ff7a9c',from:64},{n:'おかし配送センター',c:'#5a8fd8',from:72},{n:'あめ玉ボウリング場',c:'#e0245a',from:80},{n:'アイスのみずうみ',c:'#2fa8e0',from:88}];
+const AREA=[{n:'お菓子の丘',c:'#ff6f9c',from:0},{n:'チョコの谷',c:'#a0603a',from:8},{n:'飴の城',c:'#f0a020',from:16},{n:'ソーダの海',c:'#2f9fe0',from:24},{n:'ゼリーの雲',c:'#9a6ad8',from:32},{n:'わたあめの森',c:'#e86fb5',from:40},{n:'グミ工場',c:'#2fb39a',from:48},{n:'キャラメル遊園地',c:'#e0892f',from:56},{n:'シーソー公園',c:'#ff7a9c',from:64},{n:'おかし配送センター',c:'#5a8fd8',from:72},{n:'あめ玉ボウリング場',c:'#e0245a',from:80},{n:'アイスのみずうみ',c:'#2fa8e0',from:88},{n:'ふりこの時計塔',c:'#d0902a',from:96}];
 const ST=[
  // ---- エリア1 お菓子の丘 ----
  {n:'はじめの一粒',hint:'画面のどこでも、引っぱって離すと飛ぶよ',bag:['tough','kaju','pure'],
@@ -490,6 +490,23 @@ const ST=[
   b:[[320,250,190,14,'i'],[328,264,46,46,'r'],[320,314,190,12,'m','f']],e:[[420,264,'h'],[460,264,'h'],[495,264,'h']]},
  {n:'氷の女王',hint:'ボス！ 女王はとても重い。何度も当てて 台から落とせ',bag:['tough','bear','tsubu','fettu','ninja'],boss:1,
   b:[[340,340,180,14,'i'],[340,354,14,40,'m','f']],e:[[440,354,'k'],[385,354,'h'],[560,0,'n']]},
+ // ---- エリア13 ふりこの時計塔：pd=[[支点x,支点の高さ,ひもの長さ,玉半径,初期角]]。玉は型ぬきゲートを通りぬけて 中の敵をたたく ----
+ {n:'はじめてのふりこ',hint:'トンネルには入れない。ふりこの玉を横から当てて ゆらそう',bag:['tough','tsubu','poi'],pd:[[390,330,305,22]],
+  b:[[425,66,175,14,'m','f'],[425,0,10,66,'t','','marosh']],e:[[462,0,'n'],[500,0,'n']]},
+ {n:'空中ふりこ',hint:'高い小屋の中の菌。ゆれる玉は 空中にある',bag:['tough','tsubu','poi'],pd:[[400,420,280,22]],
+  b:[[430,96,170,14,'m','f'],[430,176,170,14,'m','f'],[430,110,10,66,'t','','marosh']],e:[[470,110,'h'],[508,110,'h']]},
+ {n:'ふりこハンマー',hint:'キャラメルのかべは、強くゆらした玉で こわせる',bag:['tough','tsubu','poi'],pd:[[390,330,305,22]],
+  b:[[425,76,175,14,'m','f'],[425,0,10,76,'t','','marosh'],[445,0,24,76,'c']],e:[[495,0,'h'],[530,0,'h']]},
+ {n:'ふりことボム',hint:'奥の部屋には 玉もとどかない。ボムから ばくだん菌へ 爆発をつなげ',bag:['tough','tsubu','poi'],pd:[[390,330,305,22]],
+  b:[[425,66,175,14,'m','f'],[425,0,10,66,'t','','marosh'],[446,0,30,30,'x'],[482,0,12,66,'m','f']],e:[[510,0,'z'],[556,0,'n'],[588,0,'n']]},
+ {n:'2つのふりこ',hint:'下のトンネルと 上の小屋。それぞれの ふりこを ゆらそう',bag:['tough','tsubu','ninja'],pd:[[390,330,305,22],[400,470,250,22]],
+  b:[[425,66,175,14,'m','f'],[425,0,10,66,'t','','marosh'],[430,176,170,14,'m','f'],[430,256,170,14,'m','f'],[430,190,10,66,'t','','marosh']],e:[[465,0,'n'],[470,190,'n'],[505,190,'h']]},
+ {n:'ふりこと氷',hint:'重い菌は 氷の上。ふりこで おしだして 外へ落とそう',bag:['tough','tsubu','poi'],pd:[[400,420,290,22]],
+  b:[[430,116,90,14,'i'],[430,210,170,14,'m','f'],[430,130,10,80,'t','','marosh']],e:[[470,130,'b']]},
+ {n:'ふりこと大玉',hint:'玉で大玉を おしだせ。トンネルの奥まで ころがるよ',bag:['tough','tsubu','poi'],pd:[[390,330,305,22]],
+  b:[[425,66,175,14,'m','f'],[425,0,10,66,'t','','marosh'],[432,0,46,46,'r']],e:[[540,0,'n'],[578,0,'n']]},
+ {n:'時計塔の主',hint:'ボス！ 主はトンネルの奥。大玉とふりこを 何度も使おう',bag:['tough','tsubu','bear','fettu','ninja'],boss:1,pd:[[385,330,300,24],[400,480,250,22]],
+  b:[[420,82,180,14,'m','f'],[420,0,10,82,'t','','marosh'],[428,0,46,46,'r'],[430,196,170,14,'m','f'],[430,276,170,14,'m','f'],[430,210,10,66,'t','','marosh']],e:[[560,0,'k'],[470,210,'h'],[510,210,'h']]},
  {n:'おためし広場',hint:'手に入れたグミを何回でも試せる練習場',bag:[],free:1,
   b:[[300,0,30,80,'s'],[400,0,30,120,'c'],[480,0,20,160,'h'],[290,80,150,20,'s'],[540,0,40,60,'s']],e:[[350,100],[440,120],[560,60],[350,0],[450,0]]}
 ];
@@ -574,7 +591,7 @@ let B0=0,VS=null,st=0,bag=[],used=[],cur=-1,B=[],E=[],P=[],FX=[],TX=[],trail=[],
 function load(i){
  st=i;const s=ST[i];
  B=s.b.map(([x,y,w,h,t,fl='',ex])=>({x,y:G-y-h,w,h,t,hp:BT[t].hp,vy:0,hit:0,fix:!!(BT[t].fix||fl.includes('f')||typeof ex==='number'),rope:typeof ex==='number'?G-ex:0,key:typeof ex==='string'?ex:'',dir:fl.includes('l')?-1:1}));
- WP=(s.w||[]).map(([a,b,c,d])=>({ax:a,ay:G-b,bx:c,by:G-d}));WD=(s.wd||[]).map(([x,y,w,h,fx,fy])=>({x,y:G-y-h,w,h,fx,fy}));BOOM=[];mvT=0;
+ WP=(s.w||[]).map(([a,b,c,d])=>({ax:a,ay:G-b,bx:c,by:G-d}));PEN=(s.pd||[]).map(([x,h,L,r=24,a0=0])=>({px:x,py:G-h,L,r,a:a0,w:0,hit:0}));WD=(s.wd||[]).map(([x,y,w,h,fx,fy])=>({x,y:G-y-h,w,h,fx,fy}));BOOM=[];mvT=0;
  // 動く足場：mv:[[ブロック番号, 横のゆれ幅, 縦のゆれ幅, 周期(フレーム), 位相(0〜1), 'c'なら円]]
  (s.mv||[]).forEach(([bi,dx,dy,per,ph=0,md=''])=>{const b=B[bi];if(b){const m=b.mv={x0:b.x,y0:b.y,dx,dy:-dy,per,ph,c:md==='c'};b.fix=true;const a=ph*Math.PI*2;b.x=m.x0+Math.sin(a)*dx;b.y=m.y0+(m.c?Math.cos(a):Math.sin(a))*m.dy}});
  E=s.e.map(([x,y,k='n',dx=0],i)=>{const d=EK[k];return{x,y:G-y-d.r,r:d.r,hp:d.hp,max:d.hp,k,vy:0,hit:0,sour:0,ph:Math.random()*6,bl:Math.random()*200,bal:k==='f'?1:0,bx:x,by:G-y-d.r,dx,dir:-1,hop:(i*37)%90,sq:0}});
@@ -700,6 +717,10 @@ function drawGim(){
   ctx.fillStyle=`rgba(${PC},.15)`;ctx.beginPath();ctx.arc(0,0,26,0,7);ctx.fill();
   for(let i=0;i<3;i++){ctx.strokeStyle=`rgba(${PC.map(c=>Math.min(255,c+i*30))},${.9-i*.25})`;ctx.lineWidth=5-i;ctx.beginPath();ctx.arc(0,0,22-i*6,i,i+4.6);ctx.stroke()}ctx.restore()}));
 }
+function drawPen(q){const o=penB(q);ctx.lineCap='round';ctx.strokeStyle='#fff';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(q.px,q.py);ctx.lineTo(o.x,o.y);ctx.stroke();ctx.strokeStyle='#c2456a';ctx.lineWidth=3;ctx.setLineDash([6,6]);ctx.beginPath();ctx.moveTo(q.px,q.py);ctx.lineTo(o.x,o.y);ctx.stroke();ctx.setLineDash([]);
+ ctx.fillStyle='#8e9aa6';ctx.strokeStyle='#5f6b77';ctx.lineWidth=2;ctx.beginPath();ctx.arc(q.px,q.py,7,0,7);ctx.fill();ctx.stroke();
+ ctx.save();ctx.translate(o.x,o.y);ctx.rotate(-q.a*3);const g=ctx.createRadialGradient(-q.r*.3,-q.r*.3,2,0,0,q.r);g.addColorStop(0,q.hit>0?'#fff':'#ffe28a');g.addColorStop(1,q.hit>0?'#fff':'#f0a020');ctx.fillStyle=g;ctx.beginPath();ctx.arc(0,0,q.r,0,7);ctx.fill();
+ ctx.strokeStyle='#b86b00';ctx.lineWidth=2.5;ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.8)';ctx.lineWidth=3;for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(0,0,q.r*(.35+i*.2),i,i+1.6);ctx.stroke()}ctx.restore()}
 function drawBlock(b){
  if(b.t==='i'){const g=ctx.createLinearGradient(b.x,b.y,b.x,b.y+b.h);g.addColorStop(0,'#f4fcff');g.addColorStop(1,'#a8def5');ctx.fillStyle=g;rr(ctx,b.x,b.y,b.w,b.h,Math.min(6,b.h/2));ctx.fill();ctx.strokeStyle='#5fb4dc';ctx.lineWidth=2;ctx.stroke();
   ctx.fillStyle='rgba(255,255,255,.9)';for(let i=b.x+10;i<b.x+b.w-14;i+=38){ctx.beginPath();ctx.moveTo(i,b.y+3);ctx.lineTo(i+10,b.y+3);ctx.lineTo(i+4,b.y+b.h-3);ctx.lineTo(i-6,b.y+b.h-3);ctx.closePath();ctx.globalAlpha=.55;ctx.fill();ctx.globalAlpha=1}
@@ -831,6 +852,7 @@ function callout(x,y,t,c){TX.push({x:Math.max(80,Math.min(W-70,x)),y,t,c,l:60,s:
 function blast(x,y,R,dmg,bf,col){
  if(!RM)shake=10;FX.push({ring:1,x,y,R,l:20,c:col});burst(x,y,col,28,8);sfx('boom');
  E.forEach(e=>{const d=Math.hypot(e.x-x,e.y-y)-e.r;if(d<R){hurtEnemy(e,dmg*(d<R*.5?1:.7));if(!e.dead&&onIce(e))slideE(e,Math.sign(e.x-x||1)*dmg*.9)}if(e.bal&&!e.dead&&Math.hypot(e.x-x,e.y-e.r-22-y)<R+12)popBal(e)});
+ PEN.forEach(q=>{const o=penB(q);if(Math.hypot(o.x-x,o.y-y)<R+q.r)penPush(q,Math.sign(o.x-x||1)*Math.cos(q.a)*dmg*1.2)});
  B.forEach(b=>{const cx=Math.max(b.x,Math.min(x,b.x+b.w)),cy=Math.max(b.y,Math.min(y,b.y+b.h));if(Math.hypot(x-cx,y-cy)<R){if(b.t==='r'){const d=b.x+b.w/2-x;rollPush(b,Math.sign(d||1)*Math.min(9,dmg*1.1))}hurtBlock(b,dmg*bf);if(b.t==='q'&&y<b.y+b.h&&Math.abs(x-(b.x+b.w/2))>b.w*.15)seesaw(b,x<b.x+b.w/2?-1:1,12)}if(b.rope&&Math.abs(b.x+b.w/2-x)<R&&y>b.rope-R*.7&&y<b.y+R*.7)cutRope(b)});
 }
 function mk(k,x,y,vx,vy,o={}){const g=GU[k];return Object.assign({k,x,y,vx,vy,r:g.r,m:g.m,e:g.e,a:0,t:0,alive:1,main:0,used:0,rest:0,sq:0,ghost:g.ghost,hitE:new Set()},o)}
@@ -892,6 +914,7 @@ function stepP(p){
     if(!p.dash&&!p.grow){const nx=dx/(d||1),ny=dy/(d||1),vn=p.vx*nx+p.vy*ny;if(vn<0){p.vx-=(1+p.e)*vn*nx;p.vy-=(1+p.e)*vn*ny}}
    }});
   if(!p.alive||p.stuck)return;
+  for(const q of PEN){const o=penB(q),dx=p.x-o.x,dy=p.y-o.y,d=Math.hypot(dx,dy);if(d<p.r+q.r&&d>0){const nx=dx/d,ny=dy/d,vn=p.vx*nx+p.vy*ny;if(vn<0){const tx=Math.cos(q.a),ty=-Math.sin(q.a);penPush(q,(p.vx*tx+p.vy*ty)*.8*Math.max(.7,p.m));p.vx-=(1+p.e)*vn*nx;p.vy-=(1+p.e)*vn*ny;p.sq=.3}p.x=o.x+nx*(p.r+q.r);p.y=o.y+ny*(p.r+q.r)}}
   if(!(p.ghost&&!p.used)&&!p.whip){
    for(const b of B){if(b.dead)continue;
     if(b.t==='t'&&b.key===p.k){if(!p.gp&&circBox(p,b,p.r)){p.gp=1;burst(p.x,p.y,'#fff',8,3);callout(p.x,p.y-28,'スルッ！',GU[p.k].c==='#ffffff'?'#9a7ac8':GU[p.k].c);sfx('tap')}continue}
@@ -949,6 +972,16 @@ function convey(){let m=0;
   if(E.some(e=>!e.dead&&e.y+e.r>o.y+2&&e.y-e.r<o.y+o.h-2&&Math.abs(e.x-(nx+o.w/2))<o.w/2+e.r*.7&&Math.abs(e.x-(o.x+o.w/2))>=o.w/2+e.r*.6))continue;
   o.x=nx;m=1}
  return m}
+// ふりこ pd:[[支点x, 支点の高さ, ひもの長さ, 玉の半径, 最初の角度]]：当てるとゆれて、玉が敵やブロックをたたく（速いほど強い）
+let PEN=[];
+const penB=q=>({x:q.px+Math.sin(q.a)*q.L,y:q.py+Math.cos(q.a)*q.L});
+function penPush(q,v){if(window.__pOff)return;q.w=Math.max(-.16,Math.min(.16,q.w+v/q.L));q.hit=6;if(Math.abs(v)>3){const o=penB(q);callout(o.x,o.y-q.r-16,'ブーン！','#c2456a');sfx('boing')}}
+function penStep(){let m=0;for(const q of PEN){if(q.hit>0)q.hit--;q.w+=-(GR/q.L)*Math.sin(q.a);q.w*=.993;const a0=q.a;q.a+=q.w;
+  const o=penB(q),sp=Math.abs(q.w)*q.L;
+  for(const b of B){if(b.dead||b.t==='t')continue;const cx=Math.max(b.x,Math.min(o.x,b.x+b.w)),cy=Math.max(b.y,Math.min(o.y,b.y+b.h));if(Math.hypot(o.x-cx,o.y-cy)<q.r){if(sp>1.2){hurtBlock(b,sp*1.3);sfx('thud');burst(cx,cy,BT[b.t].c,8,3);if(!RM)shake=Math.max(shake,Math.min(8,sp))}if(b.t==='r')rollPush(b,Math.sign(q.w*Math.cos(q.a))*sp*.9);if(!b.dead){q.a=a0;q.w=-q.w*.35}break}}
+  for(const e of E){if(e.dead||(e.rc||0)>frame)continue;if(Math.hypot(o.x-e.x,o.y-e.y)<q.r+e.r){e.rc=frame+20;if(sp>.8){hurtEnemy(e,sp*2.4+1.5);if(!e.dead&&onIce(e))slideE(e,Math.sign(q.w*Math.cos(q.a))*sp*.9)}if(!e.dead){q.a=a0;q.w=-q.w*.4}}}
+  if(Math.abs(q.w)>.002||Math.abs(q.a)>.03)m=1;else{q.w=0}}
+ return m}
 // 氷 'i'：のっている敵は、当てると つるーっとすべる（はしから落ちると落下ダメージ。ほかの敵にぶつかると押し出す）
 function onIce(e){if(e.bal||e.vy!==0)return false;for(const b of B)if(!b.dead&&b.t==='i'&&e.x>b.x-2&&e.x<b.x+b.w+2&&Math.abs(e.y+e.r-b.y)<2)return true;return false}
 function slideE(e,v){if(Math.abs(v)<.8||window.__iOff)return;e.vx=Math.max(-10,Math.min(10,(e.vx||0)+v));if(Math.abs(v)>2.5){callout(e.x,e.y-e.r-18,'ツルーッ','#2f9fe0');sfx('tap')}}
@@ -982,6 +1015,7 @@ function physWorld(){
   b.x=nx;b.y=ny}
  if(convey())moving=1;
  if(roll())moving=1;
+ if(penStep())moving=1;
  if(slideStep())moving=1;
  if(BOOM.length){moving=1;BOOM.forEach(o=>o.f--);const go=BOOM.filter(o=>o.f<=0);BOOM=BOOM.filter(o=>o.f>0);go.forEach(o=>{if(o.z){blast(o.x,o.y,125,8,1.4,'#ff9a3d');callout(o.x,o.y-30,'ドカーン！','#e05a00')}else{blast(o.x,o.y,95,6,1.4,'#7fd3ff');callout(o.x,o.y-30,'シュワーン！','#1f86d6')}})}
  const sorted=B.filter(b=>!b.dead).sort((a,c)=>(c.y+c.h)-(a.y+a.h));
@@ -1096,7 +1130,7 @@ function draw(){
  if(state==='home'){if(view==='vHome')hero();return}
  if(zp>0){ctx.translate(zx,zy);ctx.scale(1+zp,1+zp);ctx.translate(-zx,-zy)}
  drawGim();
- B.forEach(drawBlock);
+ B.forEach(drawBlock);PEN.forEach(drawPen);
  E.filter(e=>!e.dead).forEach(e=>{shadow(e.x,e.y+e.r,e.r);drawEnemy(e)});
  ctx.fillStyle='rgba(255,255,255,.55)';lastTrail.forEach(([x,y],i)=>{if(i%2===0){ctx.beginPath();ctx.arc(x,y,2.5,0,7);ctx.fill()}});
  ctx.fillStyle='rgba(255,255,255,.85)';trail.forEach(([x,y],i)=>{if(i%2===0){ctx.beginPath();ctx.arc(x,y,3,0,7);ctx.fill()}});
@@ -1144,6 +1178,7 @@ window.__api={
   let f=0;while(state==='fly'&&f<2400){step();f++;if(tap&&f===tap){const p=P.find(p=>p.main&&!p.used&&p.alive);if(p)ability(p)}}return f},
  fire(ci,dx,dy){cur=ci;const k=bag[ci],L0=launchOf(k,dx,dy);combo=0;P.push(mk(k,L0.x,L0.y,L0.vx,L0.vy,{main:1,slot:ci}));shots++;if(!ST[st].free)used[ci]=1;state='fly';still=0},
  dbg:()=>({E:E.map(e=>[e.k,Math.round(e.x),Math.round(G-e.y-e.r),e.dead?1:0,e.vy]),B:B.map(b=>[b.t,Math.round(b.x),Math.round(G-b.y-b.h),b.w,b.h,b.dead?1:0])}),
+ pen:(i,w)=>{if(w!=null)PEN[i].w=w;return PEN[i]&&{a:PEN[i].a,w:PEN[i].w}},
  kill:i=>{B[i].dead=1;B=B.filter(b=>!b.dead)},
  get:()=>({state,st,bag:bag.slice(),used:used.slice(),alive:E.filter(e=>!e.dead).length,hp:E.reduce((a,e)=>a+(e.dead?0:Math.max(0,e.hp)),0),blocks:B.length,bal:E.filter(e=>e.bal&&!e.dead).length,stars:stars[st]||0}),
  reset(){stars={};seen={};save()}

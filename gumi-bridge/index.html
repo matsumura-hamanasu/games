@@ -255,8 +255,7 @@ body{font-variant-numeric:tabular-nums}
 <div class="ov" id="intro"><div class="sh"><div class="ribbon">新しいグミ</div><div class="sw" id="iSw"></div><h3 class="disp" id="iT"></h3><p id="iP"></p><div class="bars" id="iB" style="max-width:280px;margin:0 auto 18px;text-align:left"></div><div class="cta"><button class="b3 big" id="iOk">わかった</button></div></div></div>
 <div class="ov" id="confirm"><div class="sh"><h3 class="disp">記録をリセット？</h3><p>★、デイリーの連続記録、ヒントの数が最初の状態にもどります。元には戻せません。</p><div class="cta"><button class="b3 big" id="cY">リセットする</button><button class="b3 c big" id="cN">やめる</button></div></div></div>
 </div>
-<script>
-{
+<script id="physSrc" type="text/plain">
 const SMOOTH=1/(0.12*60*16);
 // ---- physics core ----
 const G=900, DT=1/60, SUB=16, h=DT/SUB;
@@ -267,6 +266,11 @@ const TYPES={
  melt:{name:'とけるグミ',col:'#ff7a2f',hi:'#ffc49a',lmax:300,S:22e6,brk:0.32,dens:0.5,meltT:6}
 };
 const CH={M:5,R:14,spd:75};
+// smooth run (w.smooth): the gummy climbs any rope up to SM.amax degrees in one go (more grip, no stop-and-hop);
+// a rope it cannot climb (too steep, or in w.noGrip) gives no grip at all, so it slides back and fails at once.
+// plan() decides per run: the puzzle answer is still judged by the original rules (the run without smooth),
+// and smooth is only used when it ends the same way, so every checked stage keeps its one answer.
+const SM={amax:90,grip:2,brake:1.1,react:1.1,step:12,slip:0.7};
 function thick(type,L){return Math.max(4,Math.min(17,({hard:16,set:14}[type]||13)*Math.sqrt(80/Math.max(L,20))))}
 function mkRope(a,b,type){
   const t=TYPES[type],L=Math.hypot(b.x-a.x,b.y-a.y),n=Math.max(6,Math.round(L/12));
@@ -284,7 +288,7 @@ function chars(w){return w.chars||[w.ch]}
 function step(w){
  for(const r of w.ropes){if(!w.go)continue;let rate=r.type=='melt'?(w.heat||1):0;const hz=inHeat(r,w);if(hz>0)rate+=(r.type=='hard'?0.25:1.6)*Math.min(1,hz*3);
   if(rate>0){r.mt+=DT*rate;const f=Math.max(0,1-r.mt/TYPES.melt.meltT);r.melt=1-f;r.k=r.k0*(0.2+0.8*f);r.c=r.c0*Math.sqrt(0.2+0.8*f);r.brk=TYPES[r.type].brk*(0.45+0.55*f);r.th=r.th0*(0.55+0.45*f)}}
- const CS=chars(w);
+ const CS=chars(w),sm=!!w.smooth;
  for(let s=0;s<SUB;s++){
   for(const c of CS){c.fx=0;c.fy=c.M*G;c.gr=null}
   for(const r of w.ropes)for(const n of r.nodes){n.fx=0;n.fy=r.m*G}
@@ -297,15 +301,22 @@ function step(w){
   for(const c of CS){if(c.dead)continue;const kc=KC*c.M/5,cd=CD*c.M/5;
   for(const r of w.ropes){const rr=r.th/2;for(const sp of r.springs){if(!sp.ok)continue;const A=r.nodes[sp.a],B=r.nodes[sp.b];const q=segCol(c.x,c.y,A.x,A.y,B.x,B.y);const pen=c.R+rr-q.d;if(pen>0){let nx=(c.x-q.cx)/(q.d||1),ny=(c.y-q.cy)/(q.d||1);
      const rvx=c.vx-(A.vx*(1-q.t)+B.vx*q.t),rvy=c.vy-(A.vy*(1-q.t)+B.vy*q.t);let F=kc*pen-cd*(rvx*nx+rvy*ny);if(F<0)F=0;
-     c.fx+=F*nx;c.fy+=F*ny;A.fx-=F*nx*(1-q.t);A.fy-=F*ny*(1-q.t);B.fx-=F*nx*q.t;B.fy-=F*ny*q.t;if(ny<-0.3&&(!c.gr||ny<c.gr.ny))c.gr={nx,ny,A,B,t:q.t}}}}
+     c.fx+=F*nx;c.fy+=F*ny;A.fx-=F*nx*(1-q.t);A.fy-=F*ny*(1-q.t);B.fx-=F*nx*q.t;B.fy-=F*ny*q.t;if(ny<-0.3&&(!c.gr||(sm?nx<c.gr.nx:ny<c.gr.ny)))c.gr={nx,ny,A,B,t:q.t,r}}}}
   for(const b of w.blocks){const cx=Math.max(b.x,Math.min(c.x,b.x+b.w)),cy=Math.max(b.y,Math.min(c.y,b.y+b.h));let d=Math.hypot(c.x-cx,c.y-cy),nx,ny,pen;
     if(d<1e-6){nx=0;ny=-1;pen=c.R+(c.y-b.y)}else{nx=(c.x-cx)/d;ny=(c.y-cy)/d;pen=c.R-d}
-    if(pen>0){let F=kc*pen-cd*(c.vx*nx+c.vy*ny);if(F<0)F=0;c.fx+=F*nx;c.fy+=F*ny;if(ny<-0.3&&(!c.gr||ny<c.gr.ny))c.gr={nx,ny}}}
+    if(pen>0){let F=kc*pen-cd*(c.vx*nx+c.vy*ny);if(F<0)F=0;c.fx+=F*nx;c.fy+=F*ny;if(ny<-0.3&&(!c.gr||(sm?nx<c.gr.nx:ny<c.gr.ny)))c.gr={nx,ny,step:c.y+c.R-b.y}}}
   if(w.live&&w.spikes)for(const q of w.spikes)if(Math.hypot(c.x-q.x,c.y-q.y)<c.R+q.r-2){c.dead=1;w.onPop&&w.onPop(c)}
+  if(sm){c.steep=0;if(c.gr&&w.go&&!c.home){let FM=1.1;if(c.gr.r){const ns=c.gr.r.nodes,a=ns[0],b=ns[ns.length-1],L=a.x<=b.x?[a,b]:[b,a];c.slope=Math.atan2(L[0].y-L[1].y,L[1].x-L[0].x)*57.2958;FM=SM.grip;
+      if(c.slope>SM.amax||(w.noGrip&&w.noGrip.includes(w.ropes.indexOf(c.gr.r)))){c.steep=1;c.slipT=(c.slipT||0)+h;c.steepR=c.gr.r;c.gr=null}}else{c.slope=0;if(c.gr.step>0&&c.gr.step<SM.step)FM=SM.grip}
+     if(c.gr){const tx=-c.gr.ny,ty=c.gr.nx;const vt=c.vx*tx+c.vy*ty;let F=c.M*30*(CH.spd-vt);F=Math.max(-c.M*G*SM.brake,Math.min(c.M*G*FM,F));c.fx+=F*tx;c.fy+=F*ty;
+      const Fr=Math.max(-c.M*G*SM.react,Math.min(c.M*G*SM.react,F));if(c.gr.A){c.gr.A.fx-=Fr*tx*(1-c.gr.t);c.gr.A.fy-=Fr*ty*(1-c.gr.t);c.gr.B.fx-=Fr*tx*c.gr.t;c.gr.B.fy-=Fr*ty*c.gr.t}}}
+    else if(c.gr){c.fx-=c.vx*c.M*8}
+    if(w.go&&(c.mx==null||c.x>c.mx+6)){c.mx=c.x;c.slipT=0}}
+  else{
   if(c.gr&&w.go&&!c.home){const tx=-c.gr.ny,ty=c.gr.nx;const vt=c.vx*tx+c.vy*ty;let F=c.M*30*(CH.spd-vt);const Fm=c.M*G*1.1;F=Math.max(-Fm,Math.min(Fm,F));c.fx+=F*tx;c.fy+=F*ty;
     if(c.gr.A){c.gr.A.fx-=F*tx*(1-c.gr.t);c.gr.A.fy-=F*ty*(1-c.gr.t);c.gr.B.fx-=F*tx*c.gr.t;c.gr.B.fy-=F*ty*c.gr.t}}
   else if(c.gr){c.fx-=c.vx*c.M*8}
-  if(c.gr&&w.go&&!c.home){if(c.vx*c.vx+c.vy*c.vy<100)c.st=(c.st||0)+h;else c.st=0;if(c.st>0.35){c.st=0;c.vy=-240;c.vx+=50;w.onHop&&w.onHop(c)}}
+  if(c.gr&&w.go&&!c.home){if(c.vx*c.vx+c.vy*c.vy<100)c.st=(c.st||0)+h;else c.st=0;if(c.st>0.35){c.st=0;c.vy=-240;c.vx+=50;w.onHop&&w.onHop(c)}}}
   c.vx+=c.fx/c.M*h;c.vy+=c.fy/c.M*h;c.vx*=0.9995;c.x+=c.vx*h;c.y+=c.vy*h}
   for(const r of w.ropes)for(const n of r.nodes){if(n.pin)continue;n.vx+=n.fx/r.m*h;n.vy+=n.fy/r.m*h;n.vx*=0.999;n.vy*=0.999;n.x+=n.vx*h;n.y+=n.vy*h}
  }
@@ -316,7 +327,7 @@ function mkWorld(S,ropes){const pg=i=>({x:S.pegs[i][0],y:S.pegs[i][1]}),b0=S.blo
  const chs=[{x:x0,y:b0.y-CH.R,vx:0,vy:0,M:CH.M,R:CH.R,rot:0,sq:0}];if(S.heavy)chs.push({x:x0-Math.min(24,x0-2),y:b0.y-20,vx:0,vy:0,M:8,R:19,rot:0,sq:0,big:1});
  const w={ropes:ropes.map(([a,b,t])=>mkRope(pg(a),pg(b),t)),blocks:S.blocks.map(b=>({x:b.x,y:b.y,w:b.w,h:640})),ch:chs[0],chars:chs,go:false,live:false,heat:S.heat||1,spikes:S.spikes||null,heatZ:S.heatZ||null,candies:(S.candies||[]).map(([x,y])=>({x,y,got:0}))};
  const lb=S.blocks[S.blocks.length-1];w.goal=lb.x+Math.min(40,lb.w-8);if(S.heavy){w.goal=lb.x+Math.min(30,lb.w-24)}return w}
-function outcome(w){const CS=chars(w);if(CS.some(c=>c.dead||c.y>595))return -1;for(const c of CS)if(c.x>w.goal)c.home=1;if(CS.every(c=>c.home)&&w.candies.every(k=>k.got))return 1;return 0}
+function outcome(w){const CS=chars(w);if(CS.some(c=>c.dead||c.y>595||c.slipT>SM.slip))return -1;for(const c of CS)if(c.x>w.goal)c.home=1;if(CS.every(c=>c.home)&&w.candies.every(k=>k.got))return 1;return 0}
 function budgetOk(S,ropes){if(!S.budget)return true;const used={};for(const [a,b,t] of ropes){used[t]=(used[t]||0)+Math.hypot(S.pegs[a][0]-S.pegs[b][0],S.pegs[a][1]-S.pegs[b][1])}for(const t in used)if(used[t]>(S.budget[t]||0)+0.5)return false;return true}
 // ---- logic gimmicks (static rules, shared by the game and the solver) ----
 // num: {peg:count} a numbered peg needs exactly that many ropes. nocross: ropes may not cross. jelly: [[x1,y1,x2,y2,type]] a jelly curtain only lets that type through.
@@ -328,6 +339,118 @@ function crossBad(S,a,b,list){if(!S.nocross)return null;const A=pgP(S,a),B=pgP(S
 function degOf(ropes){const d={};for(const r of ropes){const a=r[0]!=null?r[0]:r.a,b=r[1]!=null?r[1]:r.b;d[a]=(d[a]||0)+1;d[b]=(d[b]||0)+1}return d}
 function numBad(S,ropes){if(!S.num)return null;const d=degOf(ropes);for(const k in S.num)if((d[k]||0)!=S.num[k])return +k;return null}
 function ropeOk(S,a,b,t){const A=pgP(S,a),B=pgP(S,b);return Math.hypot(A.x-B.x,A.y-B.y)<=TYPES[t].lmax&&!lineBlocked(A,B,{spikes:S.spikes})&&!jellyBad(S,a,b,t)}
+
+// ---- smooth-run planner ----
+function cloneW(w){const o=JSON.parse(JSON.stringify(w,(k,v)=>k=='gr'||k=='steepR'?undefined:v));o.ch=o.chars[0];return o}
+// runs a copy to the end with the game's own rules: fall/pop/slip = fail, all home + candies = win, home without candies = fail, 6 s no progress = stuck
+function simulate(w0,smooth,noGrip){const w=cloneW(w0);w.smooth=smooth;w.noGrip=noGrip||null;w.go=w.live=true;let px=null,pt=0;const CS=w.chars;
+ for(let f=0;f<60*30;f++){step(w);const o=outcome(w);if(o>0)return {res:'win'};if(o<0)return {res:'fail'};if(CS.every(c=>c.home))return {res:'fail'};
+  const sx=CS.reduce((a,q)=>a+q.x,0);pt+=DT;if(px==null||sx>px+6){px=sx;pt=0}if(pt>6){const ng=[];for(const c of CS){c.gr=null}
+   // which ropes were they stuck on: the ropes touching each gummy that is not home
+   for(const c of CS){if(c.home||c.dead)continue;w.ropes.forEach((r,i)=>{for(const sp of r.springs){if(!sp.ok)continue;const A=r.nodes[sp.a],B=r.nodes[sp.b];if(segCol(c.x,c.y,A.x,A.y,B.x,B.y).d<c.R+r.th/2+3){if(!ng.includes(i))ng.push(i);break}}})}
+   return {res:'stuck',ng}}}
+ return {res:'stuck',ng:[]}}
+function plan(w){w.smooth=false;w.noGrip=null;const o=simulate(w,false);let ng=null;if(o.res=='stuck'){if(!o.ng.length)return o;ng=o.ng}
+ const s=simulate(w,true,ng);if((s.res=='win')==(o.res=='win')){w.smooth=true;w.noGrip=ng}return {res:o.res,smooth:w.smooth,ng}}
+</script>
+<script>
+{
+const SMOOTH=1/(0.12*60*16);
+// ---- physics core ----
+const G=900, DT=1/60, SUB=16, h=DT/SUB;
+const TYPES={
+ soft:{name:'やわらかグミ',col:'#ff4f6d',hi:'#ff9fb0',lmax:300,S:5.5e6,brk:0.32,dens:0.5},
+ hard:{name:'かためグミ',col:'#ffb300',hi:'#ffe08a',lmax:165,S:25e6,brk:0.32,dens:0.5},
+ set:{name:'すぐ固まるグミ',col:'#2f6bff',hi:'#a9c2ff',lmax:260,S:30e6,brk:0.32,dens:0.5,setT:1.3},
+ melt:{name:'とけるグミ',col:'#ff7a2f',hi:'#ffc49a',lmax:300,S:22e6,brk:0.32,dens:0.5,meltT:6}
+};
+const CH={M:5,R:14,spd:75};
+// smooth run (w.smooth): the gummy climbs any rope up to SM.amax degrees in one go (more grip, no stop-and-hop);
+// a rope it cannot climb (too steep, or in w.noGrip) gives no grip at all, so it slides back and fails at once.
+// plan() decides per run: the puzzle answer is still judged by the original rules (the run without smooth),
+// and smooth is only used when it ends the same way, so every checked stage keeps its one answer.
+const SM={amax:90,grip:2,brake:1.1,react:1.1,step:12,slip:0.7};
+function thick(type,L){return Math.max(4,Math.min(17,({hard:16,set:14}[type]||13)*Math.sqrt(80/Math.max(L,20))))}
+function mkRope(a,b,type){
+  const t=TYPES[type],L=Math.hypot(b.x-a.x,b.y-a.y),n=Math.max(6,Math.round(L/12));
+  const EA=t.S/L,rest=L/n,k=EA/rest,m=t.dens*L/ (n+1) *0.02+0.04;
+  const nodes=[];for(let i=0;i<=n;i++){const f=i/n;nodes.push({x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f,vx:0,vy:0,fx:0,fy:0,pin:i==0||i==n})}
+  const springs=[];for(let i=0;i<n;i++)springs.push({a:i,b:i+1,ok:true,e:0});
+  return {type,L,rest,k,k0:k,c:2*Math.sqrt(k*m)*0.5,c0:2*Math.sqrt(k*m)*0.5,m,nodes,springs,th:thick(type,L),th0:thick(type,L),broken:false,maxS:0,mt:0,melt:0,brk:t.brk};
+}
+function segCol(px,py,ax,ay,bx,by){const dx=bx-ax,dy=by-ay,l2=dx*dx+dy*dy||1;let t=((px-ax)*dx+(py-ay)*dy)/l2;t=t<0?0:t>1?1:t;const cx=ax+dx*t,cy=ay+dy*t;return {t,cx,cy,d:Math.hypot(px-cx,py-cy)}}
+// spikes cut ropes and pop gummies; heat lamps soften every rope that passes through them (hard gummy resists)
+function segHitsSpike(ax,ay,bx,by,sp,pad){return segCol(sp.x,sp.y,ax,ay,bx,by).d<sp.r+pad}
+function lineBlocked(a,b,w){for(const sp of w.spikes||[])if(segHitsSpike(a.x,a.y,b.x,b.y,sp,6))return true;return false}
+function inHeat(r,w){if(!w.heatZ||!w.heatZ.length)return 0;let n=0;for(const p of r.nodes)for(const z of w.heatZ)if(p.x>z.x&&p.x<z.x+z.w&&p.y>z.y&&p.y<z.y+z.h){n++;break}return n/r.nodes.length}
+function chars(w){return w.chars||[w.ch]}
+function step(w){
+ for(const r of w.ropes){if(!w.go)continue;let rate=r.type=='melt'?(w.heat||1):0;const hz=inHeat(r,w);if(hz>0)rate+=(r.type=='hard'?0.25:1.6)*Math.min(1,hz*3);
+  if(rate>0){r.mt+=DT*rate;const f=Math.max(0,1-r.mt/TYPES.melt.meltT);r.melt=1-f;r.k=r.k0*(0.2+0.8*f);r.c=r.c0*Math.sqrt(0.2+0.8*f);r.brk=TYPES[r.type].brk*(0.45+0.55*f);r.th=r.th0*(0.55+0.45*f)}}
+ const CS=chars(w),sm=!!w.smooth;
+ for(let s=0;s<SUB;s++){
+  for(const c of CS){c.fx=0;c.fy=c.M*G;c.gr=null}
+  for(const r of w.ropes)for(const n of r.nodes){n.fx=0;n.fy=r.m*G}
+  for(const r of w.ropes){for(const sp of r.springs){if(!sp.ok)continue;const A=r.nodes[sp.a],B=r.nodes[sp.b];let dx=B.x-A.x,dy=B.y-A.y,l=Math.hypot(dx,dy)||1e-6;dx/=l;dy/=l;
+    const str=l/r.rest-1;if(str>r.maxS)r.maxS=str;sp.e+=(str-sp.e)*SMOOTH;
+    if(w.live&&(sp.e>r.brk*0.9||(w.spikes&&w.spikes.some(q=>segHitsSpike(A.x,A.y,B.x,B.y,q,r.th/2))))){sp.ok=false;r.broken=true;w.onBreak&&w.onBreak(r,(A.x+B.x)/2,(A.y+B.y)/2);continue}
+    const rv=(B.vx-A.vx)*dx+(B.vy-A.vy)*dy;let f=r.k*(l-r.rest)+r.c*rv;if(l<r.rest)f*=0.15;
+    A.fx+=f*dx;A.fy+=f*dy;B.fx-=f*dx;B.fy-=f*dy}}
+  const KC=40000,CD=60;
+  for(const c of CS){if(c.dead)continue;const kc=KC*c.M/5,cd=CD*c.M/5;
+  for(const r of w.ropes){const rr=r.th/2;for(const sp of r.springs){if(!sp.ok)continue;const A=r.nodes[sp.a],B=r.nodes[sp.b];const q=segCol(c.x,c.y,A.x,A.y,B.x,B.y);const pen=c.R+rr-q.d;if(pen>0){let nx=(c.x-q.cx)/(q.d||1),ny=(c.y-q.cy)/(q.d||1);
+     const rvx=c.vx-(A.vx*(1-q.t)+B.vx*q.t),rvy=c.vy-(A.vy*(1-q.t)+B.vy*q.t);let F=kc*pen-cd*(rvx*nx+rvy*ny);if(F<0)F=0;
+     c.fx+=F*nx;c.fy+=F*ny;A.fx-=F*nx*(1-q.t);A.fy-=F*ny*(1-q.t);B.fx-=F*nx*q.t;B.fy-=F*ny*q.t;if(ny<-0.3&&(!c.gr||(sm?nx<c.gr.nx:ny<c.gr.ny)))c.gr={nx,ny,A,B,t:q.t,r}}}}
+  for(const b of w.blocks){const cx=Math.max(b.x,Math.min(c.x,b.x+b.w)),cy=Math.max(b.y,Math.min(c.y,b.y+b.h));let d=Math.hypot(c.x-cx,c.y-cy),nx,ny,pen;
+    if(d<1e-6){nx=0;ny=-1;pen=c.R+(c.y-b.y)}else{nx=(c.x-cx)/d;ny=(c.y-cy)/d;pen=c.R-d}
+    if(pen>0){let F=kc*pen-cd*(c.vx*nx+c.vy*ny);if(F<0)F=0;c.fx+=F*nx;c.fy+=F*ny;if(ny<-0.3&&(!c.gr||(sm?nx<c.gr.nx:ny<c.gr.ny)))c.gr={nx,ny,step:c.y+c.R-b.y}}}
+  if(w.live&&w.spikes)for(const q of w.spikes)if(Math.hypot(c.x-q.x,c.y-q.y)<c.R+q.r-2){c.dead=1;w.onPop&&w.onPop(c)}
+  if(sm){c.steep=0;if(c.gr&&w.go&&!c.home){let FM=1.1;if(c.gr.r){const ns=c.gr.r.nodes,a=ns[0],b=ns[ns.length-1],L=a.x<=b.x?[a,b]:[b,a];c.slope=Math.atan2(L[0].y-L[1].y,L[1].x-L[0].x)*57.2958;FM=SM.grip;
+      if(c.slope>SM.amax||(w.noGrip&&w.noGrip.includes(w.ropes.indexOf(c.gr.r)))){c.steep=1;c.slipT=(c.slipT||0)+h;c.steepR=c.gr.r;c.gr=null}}else{c.slope=0;if(c.gr.step>0&&c.gr.step<SM.step)FM=SM.grip}
+     if(c.gr){const tx=-c.gr.ny,ty=c.gr.nx;const vt=c.vx*tx+c.vy*ty;let F=c.M*30*(CH.spd-vt);F=Math.max(-c.M*G*SM.brake,Math.min(c.M*G*FM,F));c.fx+=F*tx;c.fy+=F*ty;
+      const Fr=Math.max(-c.M*G*SM.react,Math.min(c.M*G*SM.react,F));if(c.gr.A){c.gr.A.fx-=Fr*tx*(1-c.gr.t);c.gr.A.fy-=Fr*ty*(1-c.gr.t);c.gr.B.fx-=Fr*tx*c.gr.t;c.gr.B.fy-=Fr*ty*c.gr.t}}}
+    else if(c.gr){c.fx-=c.vx*c.M*8}
+    if(w.go&&(c.mx==null||c.x>c.mx+6)){c.mx=c.x;c.slipT=0}}
+  else{
+  if(c.gr&&w.go&&!c.home){const tx=-c.gr.ny,ty=c.gr.nx;const vt=c.vx*tx+c.vy*ty;let F=c.M*30*(CH.spd-vt);const Fm=c.M*G*1.1;F=Math.max(-Fm,Math.min(Fm,F));c.fx+=F*tx;c.fy+=F*ty;
+    if(c.gr.A){c.gr.A.fx-=F*tx*(1-c.gr.t);c.gr.A.fy-=F*ty*(1-c.gr.t);c.gr.B.fx-=F*tx*c.gr.t;c.gr.B.fy-=F*ty*c.gr.t}}
+  else if(c.gr){c.fx-=c.vx*c.M*8}
+  if(c.gr&&w.go&&!c.home){if(c.vx*c.vx+c.vy*c.vy<100)c.st=(c.st||0)+h;else c.st=0;if(c.st>0.35){c.st=0;c.vy=-240;c.vx+=50;w.onHop&&w.onHop(c)}}}
+  c.vx+=c.fx/c.M*h;c.vy+=c.fy/c.M*h;c.vx*=0.9995;c.x+=c.vx*h;c.y+=c.vy*h}
+  for(const r of w.ropes)for(const n of r.nodes){if(n.pin)continue;n.vx+=n.fx/r.m*h;n.vy+=n.fy/r.m*h;n.vx*=0.999;n.vy*=0.999;n.x+=n.vx*h;n.y+=n.vy*h}
+ }
+ if(w.candies)for(const k of w.candies)if(!k.got)for(const c of CS)if(!c.dead&&Math.hypot(c.x-k.x,c.y-k.y)<c.R+12){k.got=1;w.onCandy&&w.onCandy(k)}
+}
+// shared world setup + outcome, used by the game, the daily check and the solver
+function mkWorld(S,ropes){const pg=i=>({x:S.pegs[i][0],y:S.pegs[i][1]}),b0=S.blocks[0],x0=b0.x+Math.min(30,b0.w/2);
+ const chs=[{x:x0,y:b0.y-CH.R,vx:0,vy:0,M:CH.M,R:CH.R,rot:0,sq:0}];if(S.heavy)chs.push({x:x0-Math.min(24,x0-2),y:b0.y-20,vx:0,vy:0,M:8,R:19,rot:0,sq:0,big:1});
+ const w={ropes:ropes.map(([a,b,t])=>mkRope(pg(a),pg(b),t)),blocks:S.blocks.map(b=>({x:b.x,y:b.y,w:b.w,h:640})),ch:chs[0],chars:chs,go:false,live:false,heat:S.heat||1,spikes:S.spikes||null,heatZ:S.heatZ||null,candies:(S.candies||[]).map(([x,y])=>({x,y,got:0}))};
+ const lb=S.blocks[S.blocks.length-1];w.goal=lb.x+Math.min(40,lb.w-8);if(S.heavy){w.goal=lb.x+Math.min(30,lb.w-24)}return w}
+function outcome(w){const CS=chars(w);if(CS.some(c=>c.dead||c.y>595||c.slipT>SM.slip))return -1;for(const c of CS)if(c.x>w.goal)c.home=1;if(CS.every(c=>c.home)&&w.candies.every(k=>k.got))return 1;return 0}
+function budgetOk(S,ropes){if(!S.budget)return true;const used={};for(const [a,b,t] of ropes){used[t]=(used[t]||0)+Math.hypot(S.pegs[a][0]-S.pegs[b][0],S.pegs[a][1]-S.pegs[b][1])}for(const t in used)if(used[t]>(S.budget[t]||0)+0.5)return false;return true}
+// ---- logic gimmicks (static rules, shared by the game and the solver) ----
+// num: {peg:count} a numbered peg needs exactly that many ropes. nocross: ropes may not cross. jelly: [[x1,y1,x2,y2,type]] a jelly curtain only lets that type through.
+function segX(a,b,c,d){const same=(p,q)=>Math.abs(p.x-q.x)<.5&&Math.abs(p.y-q.y)<.5;if(same(a,c)||same(a,d)||same(b,c)||same(b,d))return false;
+ const o=(p,q,r)=>(q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x);return o(a,b,c)*o(a,b,d)<0&&o(c,d,a)*o(c,d,b)<0}
+function pgP(S,i){return {x:S.pegs[i][0],y:S.pegs[i][1]}}
+function jellyBad(S,a,b,t){for(const j of S.jelly||[])if(segX(pgP(S,a),pgP(S,b),{x:j[0],y:j[1]},{x:j[2],y:j[3]})&&j[4]!=t)return j;return null}
+function crossBad(S,a,b,list){if(!S.nocross)return null;const A=pgP(S,a),B=pgP(S,b);for(const q of list){if(segX(A,B,pgP(S,q[0]),pgP(S,q[1])))return q}return null}
+function degOf(ropes){const d={};for(const r of ropes){const a=r[0]!=null?r[0]:r.a,b=r[1]!=null?r[1]:r.b;d[a]=(d[a]||0)+1;d[b]=(d[b]||0)+1}return d}
+function numBad(S,ropes){if(!S.num)return null;const d=degOf(ropes);for(const k in S.num)if((d[k]||0)!=S.num[k])return +k;return null}
+function ropeOk(S,a,b,t){const A=pgP(S,a),B=pgP(S,b);return Math.hypot(A.x-B.x,A.y-B.y)<=TYPES[t].lmax&&!lineBlocked(A,B,{spikes:S.spikes})&&!jellyBad(S,a,b,t)}
+
+// ---- smooth-run planner ----
+function cloneW(w){const o=JSON.parse(JSON.stringify(w,(k,v)=>k=='gr'||k=='steepR'?undefined:v));o.ch=o.chars[0];return o}
+// runs a copy to the end with the game's own rules: fall/pop/slip = fail, all home + candies = win, home without candies = fail, 6 s no progress = stuck
+function simulate(w0,smooth,noGrip){const w=cloneW(w0);w.smooth=smooth;w.noGrip=noGrip||null;w.go=w.live=true;let px=null,pt=0;const CS=w.chars;
+ for(let f=0;f<60*30;f++){step(w);const o=outcome(w);if(o>0)return {res:'win'};if(o<0)return {res:'fail'};if(CS.every(c=>c.home))return {res:'fail'};
+  const sx=CS.reduce((a,q)=>a+q.x,0);pt+=DT;if(px==null||sx>px+6){px=sx;pt=0}if(pt>6){const ng=[];for(const c of CS){c.gr=null}
+   // which ropes were they stuck on: the ropes touching each gummy that is not home
+   for(const c of CS){if(c.home||c.dead)continue;w.ropes.forEach((r,i)=>{for(const sp of r.springs){if(!sp.ok)continue;const A=r.nodes[sp.a],B=r.nodes[sp.b];if(segCol(c.x,c.y,A.x,A.y,B.x,B.y).d<c.R+r.th/2+3){if(!ng.includes(i))ng.push(i);break}}})}
+   return {res:'stuck',ng}}}
+ return {res:'stuck',ng:[]}}
+function plan(w){w.smooth=false;w.noGrip=null;const o=simulate(w,false);let ng=null;if(o.res=='stuck'){if(!o.ng.length)return o;ng=o.ng}
+ const s=simulate(w,true,ng);if((s.res=='win')==(o.res=='win')){w.smooth=true;w.noGrip=ng}return {res:o.res,smooth:w.smooth,ng}}
 const STAGES=[{"t":"はじめての橋","hint":"くぎから、となりのくぎまで指でグミをのばしてね。できたらGO！","blocks":[{"x":0,"y":400,"w":130},{"x":270,"y":400,"w":130}],"pegs":[[130,400],[270,400]],"float":[],"stock":{"soft":1},"par":1,"sol":[[0,1,"soft"]]},
 {"t":"のばしすぎ注意","hint":"のばすほどグミは細く弱くなるよ。遠すぎる橋はグミンの重さでちぎれちゃう。","blocks":[{"x":0,"y":400,"w":80},{"x":320,"y":400,"w":80}],"pegs":[[80,400],[320,400],[200,420]],"float":[2],"stock":{"soft":2},"par":2,"sol":[[0,2,"soft"],[2,1,"soft"]]},
 {"t":"かためグミ","hint":"黄色いかためグミは丈夫だけど、あまりのびない。","blocks":[{"x":0,"y":400,"w":110},{"x":290,"y":400,"w":110}],"pegs":[[110,400],[290,400],[200,445]],"float":[2],"stock":{"hard":2},"par":2,"sol":[[0,2,"hard"],[2,1,"hard"]]},
@@ -484,6 +607,7 @@ const sfx={
  win:()=>{if(!au())return;runLayer=0;const t=nextGrid(1),c=CHORDS[0];[0,2,4,5].forEach((k,i)=>mallet(c[k]+12,.22,.35,t+i*E8,null,.4));mallet(84,.25,.9,t+4*E8,null,.5);mallet(79,.2,.9,t+4*E8,null,.5);mallet(76,.2,.9,t+4*E8,null,.5);thump(.4,t+4*E8,150,40,.3)},
  star:i=>{if(!au())return;mallet([76,79,84][i]||84,.24,.5,0,null,.5);nz(.08,.05,6000,1)},
  fail:()=>{if(!au())return;runLayer=0;const t=ac.currentTime;[67,63,60].forEach((m,i)=>mallet(m,.18,.35,t+i*.12,null,.3));thump(.25,t+.3,110,40,.3)},
+ slip:()=>{if(!au())return;const a=ac,t0=a.currentTime,o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.setValueAtTime(560,t0);o.frequency.exponentialRampToValueAtTime(140,t0+.4);env(g,t0,.01,.2,.4);o.connect(g);outTo(g,sfxBus,.2);o.start(t0);o.stop(t0+.45);nz(.35,.09,1600,1)},
  whoosh:()=>{if(!au())return;nz(.22,.12,900,.7,0,'bandpass')}};
 // stretching: a filtered saw that rises and gets tense with length, plus creaks near the limit
 function stretchOn(){const a=au();if(!a||osc)return;osc=a.createOscillator();og=a.createGain();ofl=a.createBiquadFilter();osc.type='sawtooth';osc.frequency.value=110;ofl.type='lowpass';ofl.Q.value=7;ofl.frequency.value=400;og.gain.value=.0001;og.gain.exponentialRampToValueAtTime(.05,a.currentTime+.05);osc.connect(ofl).connect(og).connect(sfxBus);osc.start()}
@@ -587,7 +711,7 @@ $('tb').onclick=()=>{if(toastUndo){toastUndo();toastUndo=null}hideToast()};
 // ---- play ----
 function startStage(i,keep){mode='stage';cur=i;begin(STAGES[i],keep)}
 function startDaily(keep){mode='daily';if(!keep)dailyOpen=Date.now();begin(getDaily(),keep)}
-function begin(stg,keep){resShown=0;memo=keep&&stg===S?failMem:null;failMem=null;runPath=[];lastBrk=null;if(stg!==S)fails=0;S=stg;state='build';tFail=0;tutT=0;ghost=null;closeOv();
+function begin(stg,keep){resShown=0;flashRope=null;planWait=0;planId++;physWorker();memo=keep&&stg===S?failMem:null;failMem=null;runPath=[];lastBrk=null;if(stg!==S)fails=0;S=stg;state='build';tFail=0;tutT=0;ghost=null;closeOv();
  if(!keep)placed=[];stock={...(S.myStock||S.stock||S.budget)};for(const p of placed)stock[p.type]-=cost(p);
  w=mkWorld(S,[]);w.blocks.forEach(b=>b.h=H);w.won=false;w.onBreak=onBreak;w.onPop=onPopC;w.onCandy=onCandy;w.onHop=c=>{c.sq=-.7;c.air=0;sfx.hop();pop(c.x,c.y-22,'ぴょん','#fff');dust(c.x,c.y+c.R,6)};failWhy='';
  for(const p of placed)w.ropes.push(mkRope(peg(p.a),peg(p.b),p.type));
@@ -615,7 +739,7 @@ function ui(){const many=Object.keys(S.myStock||S.stock||S.budget).length>2;if($
 $('tray').onclick=e=>{const b=e.target.closest('.gum');if(b&&!b.disabled){sel=b.dataset.k;sfx.tap(['soft','hard','set','melt'].indexOf(sel));vib(6);ui()}};
 $('undo').onclick=()=>{if(state!='build'||!placed.length)return;const p=placed.pop();pegHit(p.b,.8);stock[p.type]+=cost(p);const mine=w.ropes.filter(r=>!r.theirs);w.ropes.splice(w.ropes.indexOf(mine[mine.length-1]),1);sfx.boing();vib(8);ui()};
 $('reset').onclick=()=>{if(state!='build'||!placed.length)return;const keep=placed.slice();begin(S);toast('橋をぜんぶ外しました',5000,()=>{placed=keep;begin(S,true)})};
-$('go').onclick=()=>{au();if(state!='build'||lockT)return;{const nb=numBad(S,placed.concat(mode=='coop'&&mp?others().flatMap(o=>(o.presence.ropes||[]).map(r=>({a:r[0],b:r[1]}))):[]));if(nb!=null){const d=degOf(placed)[nb]||0,need=S.num[nb];pop(S.pegs[nb][0],S.pegs[nb][1]-30,d<need?'あと'+(need-d)+'本！':(d-need)+'本おおい！','#fff');pegHit(nb,1.4);sfx.deny();vib([30,40,30]);toast('数字くぎには、ちょうどその本数をつなごう',2600);return}}if(mode=='coop'&&mp){mp.r.presence({goAt:Date.now()+900});toast('GO！みんなの橋でスタート',1500);return}state='run';w.go=true;w.live=true;ghost=null;sfx.go();vib(15);w.px=null;w.pt=0;for(const c of chars(w)){c.sq=-.6;c.jv=-300;c.dist=0;c.air=0}pop(w.ch.x,w.ch.y-34,'いくよ！','#fff');hideToast();ui()};
+$('go').onclick=()=>{au();if(state!='build'||lockT)return;{const nb=numBad(S,placed.concat(mode=='coop'&&mp?others().flatMap(o=>(o.presence.ropes||[]).map(r=>({a:r[0],b:r[1]}))):[]));if(nb!=null){const d=degOf(placed)[nb]||0,need=S.num[nb];pop(S.pegs[nb][0],S.pegs[nb][1]-30,d<need?'あと'+(need-d)+'本！':(d-need)+'本おおい！','#fff');pegHit(nb,1.4);sfx.deny();vib([30,40,30]);toast('数字くぎには、ちょうどその本数をつなごう',2600);return}}if(mode=='coop'&&mp){mp.r.presence({goAt:Date.now()+900});toast('GO！みんなの橋でスタート',1500);return}state='run';w.go=true;w.live=true;startRun();ghost=null;sfx.go();vib(15);w.px=null;w.pt=0;for(const c of chars(w)){c.sq=-.6;c.jv=-300;c.dist=0;c.air=0}pop(w.ch.x,w.ch.y-34,'いくよ！','#fff');hideToast();ui()};
 // hint: shows the next rope of a known answer as a dashed outline
 function useHint(){if(state!='build')return false;if(best.h<=0){toast('ヒントがありません。デイリーをクリアすると1つ増えます');return false}
  const sol=S.sol||[];const nxt=sol.find(([a,b,t])=>!placed.some(p=>(p.a==a&&p.b==b)||(p.a==b&&p.b==a)));
@@ -663,15 +787,16 @@ function fit(){const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1
  const topH=72,botH=view=='play'?($('bot').classList.contains('many')?200:122):96,av=VH-topH-botH;const hv=view=='play'&&S&&S.heavy?28:0;sc=Math.min(VW/(W+hv),av/400);ox=(VW-W*sc)/2+hv/2*sc;oy=topH+(av-400*sc)/2-(view=='play'?190:150)*sc;window.__xf=[sc,ox,oy]}
 new ResizeObserver(fit).observe(cv);
 // ---- loop ----
-let last=performance.now(),acc=0;
+let last=performance.now(),acc=0,TS=1;const RUN_TS=1.7;
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;time+=dt;
- stepSprings(dt);setCheck();if(hitstop>0){hitstop-=dt;acc=0}else{acc+=dt;while(acc>=DT){acc-=DT;step(w);tick()}}camStep(dt);draw();requestAnimationFrame(loop)}
+ stepSprings(dt);setCheck();if(hitstop>0){hitstop-=dt;acc=0}else{TS+=((state=='run'?RUN_TS:state=='fail'&&tFail<.5?.45:1)-TS)*Math.min(1,dt*8);acc+=dt*TS;while(acc>=DT){acc-=DT;if(!planWait)step(w);tick()}}camStep(dt);draw();requestAnimationFrame(loop)}
 function tick(){const c=w.ch;for(const q of chars(w)){q.rot+=q.vx*DT/q.R;q.sq*=.86;feel(q)}if(flashRope){flashRope[2]-=DT*1.5;if(flashRope[2]<=0)flashRope=null}for(const j of S.jelly||[])if(j.fl)j.fl=Math.max(0,j.fl-DT*1.5);shake*=.85;if(tutT>=0)tutT+=DT;
  if(state=='title'&&c.gr&&Math.random()<.008){c.vy=-230;c.sq=1}
- if(state=='run'){const c0=chars(w)[0];if(c0&&(!runPath.length||Math.hypot(c0.x-runPath[runPath.length-1][0],c0.y-runPath[runPath.length-1][1])>9))runPath.push([c0.x,c0.y]);for(const r of w.ropes)if(r.type=='melt'&&!r.broken&&Math.random()<r.melt*.25){const n=r.nodes[1+Math.floor(Math.random()*(r.nodes.length-2))];parts.push({x:n.x,y:n.y+r.th/2,vx:0,vy:20,l:.9,c:TYPES.melt.col,r:1.5+Math.random()*2})}
+ if(state=='run'&&!planWait){const c0=chars(w)[0];if(c0&&(!runPath.length||Math.hypot(c0.x-runPath[runPath.length-1][0],c0.y-runPath[runPath.length-1][1])>9))runPath.push([c0.x,c0.y]);for(const r of w.ropes)if(r.type=='melt'&&!r.broken&&Math.random()<r.melt*.25){const n=r.nodes[1+Math.floor(Math.random()*(r.nodes.length-2))];parts.push({x:n.x,y:n.y+r.th/2,vx:0,vy:20,l:.9,c:TYPES.melt.col,r:1.5+Math.random()*2})}
   for(const r of w.ropes)if(w.heatZ&&!r.broken&&r.mt>0&&r.type!='melt'&&Math.random()<.12){const n=r.nodes[1+Math.floor(Math.random()*(r.nodes.length-2))];if(inHeat({nodes:[n]},w))parts.push({x:n.x,y:n.y+r.th/2,vx:0,vy:20,l:.8,c:TYPES[r.type].col,r:1.5+Math.random()*2})}
   const CS=chars(w),o=outcome(w),fell=CS.find(q=>q.y>595);
-  if(o<0){state='fail';tFail=0;sfx.fail();vib(80);shake=RM?0:6;failWhy=CS.some(q=>q.dead)?'spike':'fall';if(fell){failWhy=fell.big?'heavy':'fall';splash(fell.x);sfx.splash()}
+  const sq=CS.find(q=>q.slipT>SM.slip);if(o<0&&sq){state='fail';tFail=0;sfx.fail();vib([30,40,30]);failWhy='steep';steepFail(sq);failMem={path:runPath.slice(),x:sq.x,y:sq.y}}
+  else if(o<0){state='fail';tFail=0;sfx.fail();vib(80);shake=RM?0:6;failWhy=CS.some(q=>q.dead)?'spike':'fall';if(fell){failWhy=fell.big?'heavy':'fall';splash(fell.x);sfx.splash()}
    const dq=CS.find(q=>q.dead)||fell||CS[0];failMem={path:runPath.slice(),x:lastBrk&&failWhy!='spike'?lastBrk[0]:dq.x,y:lastBrk&&failWhy!='spike'?lastBrk[1]:Math.min(dq.y,POOL-12)}}
   else if(o>0){state='win';w.won=true;tFail=0;hitstop=.12;sfx.win();vib([20,50,20,50,40]);celebrate();pop(w.goal+10,S.blocks[S.blocks.length-1].y-96,'ゴール！','#ffb81c')}
   else if(CS.every(q=>q.home)){state='fail';tFail=0;sfx.fail();failWhy='candy'}
@@ -695,8 +820,8 @@ function result(ok){const used=placed.length,st=used<=S.par?3:used<=S.par+1?2:1;
   $('rb1').textContent=daily?'デイリーにもどる':last?'マップへ':'つぎのステージ';$('rb1').onclick=()=>{if(daily)setTab('daily');else if(last)setTab('map');else startStage(cur+1)};
   $('rb2').textContent='もう一回';$('rb2').onclick=()=>daily?startDaily():startStage(cur);
   [...$('stars').children].forEach((el,i)=>{const sp=Spring(0,v=>{el.style.opacity=Math.min(1,v*2);el.style.transform=`scale(${.5+.5*v}) rotate(${(1-v)*-20}deg)`});setTimeout(()=>{go(sp,1,.6,.4);if(i<st)sfx.star(i)},280+i*220)})}
- else{fails++;$('stars').innerHTML='';const br=w.ropes.some(r=>r.broken),melted=w.ropes.some(r=>r.broken&&r.type=='melt');const heated=w.heatZ&&w.ropes.some(r=>r.broken&&r.type!='melt'&&r.mt>0);$('rt').textContent={spike:'トゲでぱちん…',candy:'あめを取りのこした…',heavy:'おもすぎた…',fall:'ぽちゃん…'}[failWhy]||'とまっちゃった…';
-  $('rp').textContent=failWhy=='spike'?'グミンがトゲにさわったよ。トゲから離れた道を通ろう':failWhy=='candy'?'あめを全部取らないとゴールできないよ。グミンが通る道を考えよう':melted?'とけるグミが溶けてちぎれたよ。先に渡る谷に使おう':heated?'ランプの熱で橋がとけたよ。熱をさけるか、熱に強いグミを使おう':failWhy=='heavy'?'大きなグミンの重さで橋が切れたよ。重さにたえる橋にしよう':br?'グミが細すぎてちぎれたよ。短く太く！':'橋のかけ方を変えてみよう';
+ else{fails++;$('stars').innerHTML='';const br=w.ropes.some(r=>r.broken),melted=w.ropes.some(r=>r.broken&&r.type=='melt');const heated=w.heatZ&&w.ropes.some(r=>r.broken&&r.type!='melt'&&r.mt>0);$('rt').textContent={steep:'のぼれない…',spike:'トゲでぱちん…',candy:'あめを取りのこした…',heavy:'おもすぎた…',fall:'ぽちゃん…'}[failWhy]||'とまっちゃった…';
+  $('rp').textContent=failWhy=='steep'?'この坂はグミンにはのぼれないよ。坂をゆるくするか、たるまない橋にしよう':failWhy=='spike'?'グミンがトゲにさわったよ。トゲから離れた道を通ろう':failWhy=='candy'?'あめを全部取らないとゴールできないよ。グミンが通る道を考えよう':melted?'とけるグミが溶けてちぎれたよ。先に渡る谷に使おう':heated?'ランプの熱で橋がとけたよ。熱をさけるか、熱に強いグミを使おう':failWhy=='heavy'?'大きなグミンの重さで橋が切れたよ。重さにたえる橋にしよう':br?'グミが細すぎてちぎれたよ。短く太く！':'橋のかけ方を変えてみよう';
   $('rb1').textContent='橋をなおす';$('rb1').onclick=()=>daily?startDaily(true):startStage(cur,true);$('rb2').textContent='もう一回';$('rb2').onclick=()=>daily?startDaily():startStage(cur);
   if(fails>=2&&S.sol){$('rh').hidden=false;$('rh').textContent='ヒントを使う（のこり'+best.h+'）';$('rh').onclick=()=>{placed=[];daily?startDaily():startStage(cur);useHint()}}}
  openOv('res')}
@@ -745,7 +870,7 @@ function draw(){if(!VW||view=='daily'||view=='dex'||view=='opt')return;
  // ropes shadows+ropes
  if(mp&&mode=='vs'&&view=='play'){cx.save();cx.setLineDash([6,8]);cx.lineWidth=3;cx.strokeStyle='rgba(43,23,16,.35)';for(const p of others())for(const r of p.presence.ropes||[]){if(!Array.isArray(r)||!S.pegs[r[0]]||!S.pegs[r[1]])continue;const a=S.pegs[r[0]],b=S.pegs[r[1]];cx.beginPath();cx.moveTo(a[0],a[1]);cx.quadraticCurveTo((a[0]+b[0])/2,(a[1]+b[1])/2+10,b[0],b[1]);cx.stroke()}cx.restore()}
  for(const rp of w.ropes)drawRope(rp);
- if(flashRope&&S.pegs[flashRope[0]]){const a=S.pegs[flashRope[0]],b=S.pegs[flashRope[1]];cx.save();cx.globalAlpha=Math.min(1,flashRope[2])*(.5+.5*Math.sin(time*30));cx.strokeStyle='#ff2d4f';cx.lineWidth=14;cx.lineCap='round';cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);cx.stroke();cx.restore()}
+ if(flashRope&&S.pegs[flashRope[0]]&&S.pegs[flashRope[1]]){const a=S.pegs[flashRope[0]],b=S.pegs[flashRope[1]];cx.save();cx.globalAlpha=Math.min(1,flashRope[2])*(.5+.5*Math.sin(time*30));cx.strokeStyle='#ff2d4f';cx.lineWidth=14;cx.lineCap='round';cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);cx.stroke();cx.restore()}
  drawJelly();drawMemo();
  if(ghost&&state=='build'){const a=peg(ghost.a),b=peg(ghost.b),t=TYPES[ghost.type];cx.save();cx.globalAlpha=.55+.3*Math.sin(time*5);cx.setLineDash([10,10]);cx.lineDashOffset=-time*30;cx.strokeStyle=t.col;cx.lineCap='round';cx.lineWidth=7;cx.beginPath();cx.moveTo(a.x,a.y);cx.quadraticCurveTo((a.x+b.x)/2,(a.y+b.y)/2+14,b.x,b.y);cx.stroke();cx.restore()}
  if(drag)drawDrag();
@@ -857,6 +982,7 @@ function dust(x,y,n=4){for(let i=0;i<n;i++)parts.push({x:x+(Math.random()-.5)*10
 function sparkle(x,y,n=6){for(let i=0;i<n;i++){const a=Math.random()*7,v=60+Math.random()*120;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-60,l:1,c:'#fff7c2',r:5+Math.random()*3,sp:1,a:Math.random()*6,va:(Math.random()-.5)*8})}}
 // Gumin is pleased when a bridge goes up
 function cheer(){const c=w&&w.ch;if(!c||state!='build')return;if(!c.jy){c.jv=-280;c.sq=-.5}}
+function steepFail(q){const r=q.steepR;if(r){const a=r.nodes[0],b=r.nodes[r.nodes.length-1];const ia=S.pegs.findIndex(p=>Math.abs(p[0]-a.x)<.5&&Math.abs(p[1]-a.y)<.5),ib=S.pegs.findIndex(p=>Math.abs(p[0]-b.x)<.5&&Math.abs(p[1]-b.y)<.5);if(ia>=0&&ib>=0)flashRope=[ia,ib,2.2];pop((a.x+b.x)/2,Math.min(a.y,b.y)-18,'急すぎ！','#ff6b81')}lookAt=null;if(!RM)shake=Math.max(shake,4)}
 function progOf(q){const x0=S.blocks[0].x+Math.min(30,S.blocks[0].w/2);return Math.max(0,Math.min(1,(q.x-x0)/Math.max(1,w.goal-x0)))}
 // footsteps in rhythm, landing squash, panic when falling, sweat when the bridge strains
 function feel(q){if(q.dead)return;
@@ -865,7 +991,8 @@ function feel(q){if(q.dead)return;
  if(q.gr){if((q.air||0)>.14&&(q.lastVy||0)>90){const v=q.lastVy;q.sq=Math.min(1,v/420);sfx.land(v);dust(q.x,q.y+q.R,Math.min(9,2+v/70|0));if(v>380&&!RM)shake=Math.max(shake,3)}q.air=0;
   if(state=='run'&&!q.home&&Math.abs(q.vx)>15){q.dist=(q.dist||0)+Math.abs(q.vx)*DT;if(q.dist>(q.big?30:21)){q.dist=0;q.sq=Math.max(q.sq,.32);q.stepK=(q.stepK||0)+1;sfx.step(progOf(q),q.big);if(q.stepK%2==0)dust(q.x-q.R*.5,q.y+q.R,1)}}}
  else{q.air=(q.air||0)+DT;q.lastVy=q.vy}
- q.fear=!q.gr&&q.vy>260&&q.air>.25;
+ if(state=='run'&&q.steep&&!q.slipShown){q.slipShown=1;q.sq=-.5;sfx.slip();pop(Math.max(30,q.x+16),q.y-30,'つるっ','#bfe9ff');dust(q.x,q.y+q.R,5);vib(25)}if(q.slipT==0)q.slipShown=0;
+ q.fear=(!q.gr&&q.vy>260&&q.air>.25)||(state!='win'&&q.slipT>.12);
  let m=0;if(state=='run')for(const r of w.ropes){if(r.broken)continue;const s=curStrain(r);if(s>m)m=s}q.sweat=m>.22;if(q.sweat&&q===w.ch&&Math.random()<.06&&ac)nz(.04,.05+Math.min(.1,(m-.22)*.8),700+Math.random()*500,5)}
 // camera: frames the bridge while building, leans in on Gumin while it runs, punches in at the goal
 const cam={z:1,fx:200,fy:390};const CAMC={x:200,y:390};
@@ -875,6 +1002,17 @@ function camStep(dt){let tz=1,tx=CAMC.x,ty=CAMC.y;if(!RM&&view=='play'&&w&&S){co
  const k=Math.min(1,dt*(state=='win'?5:2.6));cam.z+=(tz-cam.z)*k;cam.fx+=(tx-cam.fx)*k;cam.fy+=(ty-cam.fy)*k}
 function camF(){const k=Math.max(0,Math.min(1,(cam.z-1)/.08));return {x:CAMC.x+(cam.fx-CAMC.x)*k,y:CAMC.y+(cam.fy-CAMC.y)*k}}
 function camApply(){if(Math.abs(cam.z-1)<.001)return;const F=camF();cx.translate(CAMC.x,CAMC.y);cx.scale(cam.z,cam.z);cx.translate(-F.x,-F.y)}
+// GO: the run is planned (original rules vs smooth run, see plan() in the physics) in a worker so the screen never freezes;
+// the world holds still for that moment while Gumin does its little 'いくよ！' hop, then starts with the decided mode
+let planWait=0,planWk=null,planId=0;
+function physWorker(){if(planWk!==null)return planWk;try{const src=document.getElementById('physSrc').textContent;
+ planWk=new Worker(URL.createObjectURL(new Blob([src+"\nonmessage=e=>{const w=e.data.w;w.ch=w.chars[0];const r=plan(w);postMessage({id:e.data.id,r:{smooth:w.smooth,noGrip:w.noGrip,res:r.res}})}"],{type:'text/javascript'})));planWk.onerror=()=>{planWk=false}}catch(e){planWk=false}return planWk}
+function startRun(){const wk=physWorker();if(!wk){window.__plan=plan(w);return}
+ planWait=1;const id=++planId,t0=performance.now();
+ const done=r=>{if(id!=planId||!planWait)return;planWait=0;w.smooth=r.smooth;w.noGrip=r.noGrip;window.__plan={...r,ms:Math.round(performance.now()-t0)}};
+ wk.onmessage=e=>{if(e.data.id==id)done(e.data.r)};
+ try{wk.postMessage({id,w:JSON.parse(JSON.stringify(w,(k,v)=>k=='gr'||k=='steepR'?undefined:v))})}catch(e){planWait=0;window.__plan=plan(w);return}
+ setTimeout(()=>done({smooth:false,noGrip:null,res:'timeout'}),3000)}
 // ---- together: rooms (vs / co-op) and the daily ranking ----
 let roomApi=null,userApi=null,dbApi=null,myId=null,mp=null,profs={};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -931,7 +1069,7 @@ function syncCoop(){// rebuild the shared board: mine (removable) then everyone 
  const theirs=[];for(const p of others())for(const r of p.presence.ropes||[])if(Array.isArray(r)&&S.pegs[r[0]]&&S.pegs[r[1]]&&TI[r[2]])theirs.push({a:r[0],b:r[1],type:TI[r[2]],by:p.peer});
  const key=JSON.stringify(theirs);if(key==mp.lastTheirs)return;mp.lastTheirs=key;
  w.ropes=w.ropes.slice(0,placed.length).concat(theirs.map(t=>{const r=mkRope(peg(t.a),peg(t.b),t.type);r.theirs=1;return r}))}
-function runNow(){memo=null;runPath=[];lastBrk=null;state='run';w.go=true;w.live=true;ghost=null;sfx.go();vib(15);w.px=null;w.pt=0;for(const c of chars(w))c.sq=1;hideToast();ui();mpPublish()}
+function runNow(){memo=null;runPath=[];lastBrk=null;state='run';w.go=true;w.live=true;startRun();ghost=null;sfx.go();vib(15);w.px=null;w.pt=0;for(const c of chars(w))c.sq=1;hideToast();ui();mpPublish()}
 function renderChips(){if(!mp||view!='play'||(mode!='vs'&&mode!='coop')){$('mpChips').innerHTML='';return}
  const L={build:'作り中',run:'わたり中',win:'クリア',fail:'やり直し中',lobby:'待機'};
  const all=players();$('mpChips').innerHTML=others().map(p=>`<span><img alt="" src="${esc(pAv(p.by||p.presence.id))}">${esc(pName(p.by||p.presence.id,'プレイヤー'+(all.indexOf(p)+1)))}・${esc(L[p.presence.st]||'')}${p.presence.ms?' '+(p.presence.ms/1000).toFixed(1)+'秒':''}${mode=='coop'&&p.presence.goAt>mp.startAt?'・GO':''}</span>`).join('')}

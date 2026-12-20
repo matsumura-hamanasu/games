@@ -330,7 +330,7 @@ input[type=range]{width:55%;accent-color:var(--pink);height:32px}
 <div class="scrim" id="chal" hidden>
   <div class="sheet">
     <div class="handle"><div class="grab"></div><h2>チャレンジ <span class="chtot" id="chtot"></span></h2></div>
-    <p class="chintro">ルールがちがう20のステージ。条件を満たすと★がもらえる。★を1つとると次のステージへ。</p>
+    <p class="chintro">ルールがちがう28のステージ。条件を満たすと★がもらえる。★を1つとると次のステージへ。</p>
     <div id="chlist"></div>
   </div>
 </div>
@@ -1625,7 +1625,15 @@ const CHS=[
  {name:'回復なしのガラス',rule:'回復なし・受けるダメージ1.5倍',n:8,heal:false,ptake:1.5,s:[['rank',3],['win'],['taken',45]]},
  {name:'大混戦',rule:'ベア15体・嵐がとても速い。早く動け',n:15,zone:2.4,diff:1.3,s:[['rank',5],['rank',2],['win']]},
  {name:'ピストルの達人',rule:'ピストルだけ・胴への弾は半分・手ごわいベア',n:12,loot:['pistol'],body:.5,diff:1.4,s:[['rank',3],['win'],['hs',4]]},
- {name:'グミ島の伝説',rule:'手ごわいベア15体・きり・嵐が速い・受けるダメージ1.3倍',n:15,diff:1.7,ptake:1.3,fog:[22,100],zone:1.3,s:[['win'],['kills',6],['hs',4]]}
+ {name:'グミ島の伝説',rule:'手ごわいベア15体・きり・嵐が速い・受けるダメージ1.3倍',n:15,diff:1.7,ptake:1.3,fog:[22,100],zone:1.3,s:[['win'],['kills',6],['hs',4]]},
+ {name:'月夜の島',rule:'夜の島。暗がりのベアは見えにくい',n:10,night:1,s:[['rank',3],['win'],['kills',3]]},
+ {name:'さいしょからスナイパー',rule:'着地するとスナイパーを持っている。落ちているのはピストルだけ',n:10,give:'sniper',loot:['pistol'],s:[['rank',3],['win'],['hs',3]]},
+ {name:'夜のショットガン',rule:'夜・ショットガンだけ・嵐が速い',n:12,night:1,loot:['shotgun'],zone:1.4,s:[['rank',3],['win'],['kills',4]]},
+ {name:'ガラスの夜',rule:'夜・受けるダメージ1.8倍。暗がりにかくれて進め',n:8,night:1,ptake:1.8,s:[['rank',3],['win'],['taken',40]]},
+ {name:'はじめからライフル',rule:'ライフルを持って着地・手ごわいベア15体',n:15,give:'rifle',diff:1.4,s:[['rank',3],['win'],['kills',5]]},
+ {name:'夜のスナイパー',rule:'夜・スナイパーだけ。暗がりのシルエットをねらえ',n:10,night:1,loot:['sniper'],s:[['rank',3],['win'],['hs',3]]},
+ {name:'ピストル無双',rule:'ピストルを持って着地・ピストルだけ・胴への弾は半分',n:15,give:'pistol',loot:['pistol'],body:.5,s:[['rank',3],['win'],['hs',5]]},
+ {name:'夜明けの決戦',rule:'夜・手ごわいベア15体・嵐が速い・受けるダメージ1.3倍',n:15,night:1,diff:1.8,zone:1.4,ptake:1.3,s:[['win'],['kills',6],['hs',5]]}
 ];
 let CH=null,CHI=-1;
 const chSave=()=>{try{return JSON.parse(localStorage.getItem('gummybr-ch')||'{}')}catch(e){return{}}};
@@ -1643,13 +1651,14 @@ const _loot=scatterLoot;scatterLoot=function(){_loot();if(!CH)return;
   for(let i=IT.length-1;i>=0;i--)if(!IT[i].alive)IT.splice(i,1)};
 const _zs=zoneStep;zoneStep=function(dt){_zs(dt*(CH&&CH.zone||1))};
 const _dmg=damage;damage=function(t,amt,src,head,...r){if(CH&&CH.body&&src&&src.isP&&!head)amt*=CH.body;if(CH&&CH.ptake&&t.isP)amt*=CH.ptake;const h0=t.hp,o=_dmg(t,amt,src,head,...r);if(t.isP)P.taken=(P.taken||0)+Math.max(0,h0-t.hp);return o};
-const _start=start;start=function(){DIFF=CH&&CH.diff||1.15;{const F=CH&&CH.fog;S.fog.near=F?F[0]:50;S.fog.far=F?F[1]:150}_start();
+const _start=start;start=function(){DIFF=CH&&CH.diff||1.15;{const F=CH&&CH.fog,nt=CH&&CH.night;S.fog.near=F?F[0]:nt?30:50;S.fog.far=F?F[1]:nt?110:150;
+   S.background.set(nt?0x1c2448:SKY);S.fog.color.set(nt?0x1c2448:0xc9f0ff);const hl=S.children.find(o=>o.isHemisphereLight);if(hl){hl.intensity=nt?.5:.78;hl.color.set(nt?0x9fb4ff:0xffffff)}sun.intensity=nt?.38:.72;sun.color.set(nt?0xb8c4ff:0xfff4e8)}_start();
   $('chres').hidden=true;$('chnext').hidden=true;
   if(CH){$('alvn').textContent=A.length;setTimeout(()=>{if(state=='play')banner('ステージ'+(CHI+1)+'　'+CH.name,CH.rule)},600);
     const g=$('chgoal');g.innerHTML='';CH.s.forEach(c=>{const d=document.createElement('div');d.textContent='★ '+chText(c);g.appendChild(d)})}
   $('chgoal').hidden=true};
 // 目標は着地してから出す（降下中は地図と案内でいっぱいなので）
-const _land=landP;landP=function(){_land();if(!CH)return;const g=$('chgoal');clearTimeout(g._t);g._t=setTimeout(()=>{if(state!='play')return;g.hidden=false;g.classList.remove('in');void g.offsetWidth;g.classList.add('in');g._t=setTimeout(()=>g.hidden=true,7000)},2800)};
+const _land=landP;landP=function(){_land();if(!CH)return;if(CH.give&&!P.guns[0]&&!P.guns[1]){P.guns[0]=mkGun(CH.give);setCur(1);hint(WP[CH.give].n+'を持っている！',2000)}const g=$('chgoal');clearTimeout(g._t);g._t=setTimeout(()=>{if(state!='play')return;g.hidden=false;g.classList.remove('in');void g.offsetWidth;g.classList.add('in');g._t=setTimeout(()=>g.hidden=true,7000)},2800)};
 const _over=gameOver;gameOver=function(win){if(state=='over')return;_over(win);$('chgoal').hidden=true;
   $('again').classList.remove('sub');if(!CH){$('again').textContent='もう一回';return}
   const r={win,rank:win?1:P.rank||2,kills:P.kills,hs:P.hs,t:gameT,taken:Math.round(P.taken||0)};

@@ -1,0 +1,168 @@
+/* グミゲーム「他のグミゲームで遊ぶ」導線
+   各ゲームのトップ画面（#home、FPSは #title が見えている間）だけボタンを出す。プレイ中は出さないので誤タップしない。
+   押すとボトムシートで他のグミゲームをカードで選べ、ゲーム一覧（ポータル）にも行ける。
+   ゲームの並びと色はポータル（/index.html の G）と同じにそろえる。 */
+(function () {
+  'use strict';
+  if (window.__ggmore) return; window.__ggmore = 1;
+  var APP = String(window.GG_APP || '').replace(/[^a-z0-9_-]/gi, '');
+  if (!APP || APP === 'portal') return;
+  var G = [
+    { p: 'gummy-game', n: 'グミ・ショット', d: '実在グミの能力で飛ばして、ブロックをくずす', c: '#ff5f6d' },
+    { p: 'gummy-fps', n: 'グミファイト サバイバル', d: '武器をひろって最後の1体まで生きのこるFPS', c: '#3d7bff' },
+    { p: 'gumi-bridge', n: 'グミのびーる橋', d: 'グミを伸ばして橋をかけ、車をゴールへ', c: '#ffb81c' },
+    { p: 'gummy-stick', n: 'くっつきグミ', d: 'スワイプで全部すべる。同じ色をくっつけよう', c: '#8a5cff' },
+    { p: 'gummy-escape', n: 'ぷるぷる脱出', d: 'つぶれて伸びて、お菓子工場から脱出', c: '#1fb3c9' }
+  ];
+  /* ボタンの位置（各ゲームのタイトル画面で空いている所）。t=上から(px)、b=下から(px)、below=その要素のすぐ下、l=左から(px)、なければ中央 */
+  var POS = {
+    'gummy-game': { t: 60, l: 12 },
+    'gummy-fps': { t: 72, l: 12 },
+    'gumi-bridge': { below: '#homeLogo', gap: 14 },
+    'gummy-stick': { below: '#home .logo', gap: 10 },
+    'gummy-escape': { below: '#home .logo', gap: 14 }
+  };
+  var HOME = { 'gummy-fps': 'title' };
+  var Q = new URLSearchParams(location.search);
+  var FONT = '"M PLUS Rounded 1c",system-ui,"Hiragino Sans",sans-serif';
+
+  var css = '' +
+    '.ggmo-fab{position:fixed;z-index:2147482990;display:flex;align-items:center;gap:6px;height:40px;padding:0 14px 0 8px;border:0;border-radius:999px;background:#fff;color:#2a1630;font:800 14px/1 ' + FONT + ';box-shadow:0 3px 0 rgba(42,22,48,.18),0 6px 16px rgba(42,22,48,.16);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s cubic-bezier(.23,1,.32,1);touch-action:manipulation;white-space:nowrap}' +
+    '.ggmo-fab::after{content:"";position:absolute;inset:-4px -2px}' +
+    '.ggmo-fab:active{transform:scale(.95)}.ggmo-fab[hidden]{display:none}' +
+    '.ggmo-fab .mini{display:flex;margin-right:2px}.ggmo-fab .mini svg{width:18px;height:21px;margin-right:-7px}' +
+    '.ggmo-fab .mini svg:last-child{margin-right:0}' +
+    '.ggmo-fab:focus-visible,.ggmo-sheet a:focus-visible,.ggmo-x:focus-visible{outline:3px solid #3d7bff;outline-offset:2px}' +
+    '.ggmo-back{position:fixed;inset:0;z-index:2147483001;background:rgba(30,12,36,.42);opacity:0;transition:opacity .2s}.ggmo-back.on{opacity:1}' +
+    '.ggmo-sheet{position:fixed;left:0;right:0;bottom:0;z-index:2147483002;max-width:520px;margin:0 auto;max-height:min(88vh,760px);max-height:min(88dvh,760px);display:flex;flex-direction:column;background:#fff8fb;color:#2a1630;border-radius:24px 24px 0 0;box-shadow:0 -8px 30px rgba(30,12,36,.25);transform:translateY(105%);transition:transform .32s cubic-bezier(.23,1,.32,1);font:500 15px/1.5 ' + FONT + ';padding-bottom:env(safe-area-inset-bottom,0px)}' +
+    '.ggmo-sheet.on{transform:none}.ggmo-sheet *{box-sizing:border-box}' +
+    '.ggmo-grab{width:44px;height:5px;border-radius:3px;background:#e7cfdc;margin:8px auto 0;flex:none}' +
+    '.ggmo-hd{display:flex;align-items:center;gap:8px;padding:8px 8px 4px 18px;flex:none;touch-action:none}' +
+    '.ggmo-hd h2{flex:1;margin:0;font-size:19px;font-weight:800}' +
+    '.ggmo-x{width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:#7a6280;cursor:pointer;display:grid;place-items:center}.ggmo-x svg{width:22px;height:22px}' +
+    '.ggmo-body{overflow:auto;padding:6px 14px 8px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:grid;gap:10px}' +
+    '.ggmo-g{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px 10px 10px;background:#fff;border-radius:20px;box-shadow:0 3px 0 #f2cfe0;color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent;transition:transform .12s cubic-bezier(.23,1,.32,1),box-shadow .12s}' +
+    '.ggmo-g:active{transform:translateY(2px) scale(.985);box-shadow:0 1px 0 #f2cfe0}' +
+    '.ggmo-ic{width:64px;height:64px;border-radius:16px;display:grid;place-items:center}.ggmo-ic svg{width:46px;height:53px}' +
+    '.ggmo-g b{display:block;font-size:17px;line-height:1.25}.ggmo-g small{display:block;margin-top:2px;color:#7a6280;font-size:13px;line-height:1.4}' +
+    '.ggmo-go{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;color:#fff}.ggmo-go svg{width:20px;height:20px}' +
+    '.ggmo-here{font-size:12px;font-weight:800;padding:4px 10px;border-radius:99px;background:#f6e3ee;color:#7a6280;white-space:nowrap}' +
+    '.ggmo-g.cur{box-shadow:0 0 0 2px #f0d4e4;background:#fff8fb}' +
+    '.ggmo-ft{flex:none;padding:8px 14px 14px}' +
+    '.ggmo-all{display:flex;align-items:center;justify-content:center;gap:8px;height:52px;border-radius:999px;background:#ff4f86;color:#fff;font:800 16px/1 ' + FONT + ';text-decoration:none;box-shadow:0 4px 0 #d9336a;transition:transform .12s,box-shadow .12s}' +
+    '.ggmo-all:active{transform:translateY(3px);box-shadow:0 1px 0 #d9336a}.ggmo-all svg{width:20px;height:20px}' +
+    '@media (prefers-reduced-motion:reduce){.ggmo-sheet,.ggmo-back{transition:none}}';
+
+  function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+  function bear(c) {
+    return '<svg viewBox="0 0 64 74" aria-hidden="true"><g fill="' + c + '"><circle cx="16" cy="14" r="9"/><circle cx="48" cy="14" r="9"/><ellipse cx="32" cy="28" rx="20" ry="18"/><ellipse cx="32" cy="54" rx="22" ry="20"/><circle cx="10" cy="46" r="7"/><circle cx="54" cy="46" r="7"/></g><circle cx="25" cy="26" r="2.6" fill="#2a1630"/><circle cx="39" cy="26" r="2.6" fill="#2a1630"/><ellipse cx="32" cy="34" rx="5" ry="3.5" fill="#2a1630" opacity=".7"/><ellipse cx="22" cy="44" rx="6" ry="9" fill="#fff" opacity=".35"/></svg>';
+  }
+  var ICO = {
+    x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    go: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>',
+    grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/></svg>'
+  };
+  function tapSound() {
+    try {
+      var A = window.__ggmoAC || (window.__ggmoAC = new (window.AudioContext || window.webkitAudioContext)());
+      if (A.state === 'suspended') A.resume();
+      var t = A.currentTime, o = A.createOscillator(), g = A.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(660, t); o.frequency.exponentialRampToValueAtTime(990, t + .07);
+      g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.12, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + .14);
+      o.connect(g); g.connect(A.destination); o.start(t); o.stop(t + .16);
+    } catch (e) {}
+    try { navigator.vibrate && navigator.vibrate(8); } catch (e) {}
+  }
+
+  var fab, back, sheet, isOpen = false, lastFocus = null;
+  function build() {
+    var st = el('style'); st.textContent = css; document.head.appendChild(st);
+    fab = el('button', 'ggmo-fab'); fab.type = 'button'; fab.hidden = true;
+    var others = G.filter(function (g) { return g.p !== APP; });
+    fab.innerHTML = '<span class="mini" aria-hidden="true">' + others.slice(0, 3).map(function (g) { return bear(g.c); }).join('') + '</span>';
+    fab.appendChild(el('span', '', '他のグミゲームで遊ぶ'));
+    var pos = POS[APP] || { t: 60, l: 12 };
+    if (pos.below) fab.style.top = '-100px';
+    else if (pos.b != null) fab.style.bottom = 'calc(env(safe-area-inset-bottom,0px) + ' + pos.b + 'px)';
+    else fab.style.top = 'calc(env(safe-area-inset-top,0px) + ' + pos.t + 'px)';
+    if (pos.l != null) fab.style.left = 'calc(env(safe-area-inset-left,0px) + ' + pos.l + 'px)';
+    else { fab.style.left = '0'; fab.style.right = '0'; fab.style.margin = '0 auto'; fab.style.width = 'max-content'; }
+    fab.addEventListener('click', function () { tapSound(); open(); });
+    document.body.appendChild(fab);
+
+    back = el('div', 'ggmo-back'); back.hidden = true; back.addEventListener('click', close);
+    sheet = el('div', 'ggmo-sheet'); sheet.hidden = true;
+    sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-labelledby', 'ggmo-h');
+    sheet.appendChild(el('div', 'ggmo-grab'));
+    var hd = el('div', 'ggmo-hd'); var h = el('h2', '', '他のグミゲームで遊ぶ'); h.id = 'ggmo-h'; hd.appendChild(h);
+    var x = el('button', 'ggmo-x'); x.type = 'button'; x.setAttribute('aria-label', 'とじる'); x.innerHTML = ICO.x; x.addEventListener('click', close); hd.appendChild(x);
+    sheet.appendChild(hd);
+    var body = el('div', 'ggmo-body');
+    others.concat(G.filter(function (g) { return g.p === APP; })).forEach(function (g) {
+      var cur = g.p === APP;
+      var a = el(cur ? 'div' : 'a', 'ggmo-g' + (cur ? ' cur' : ''));
+      if (!cur) { a.href = '../' + g.p + '/'; a.addEventListener('click', tapSound); }
+      var ic = el('div', 'ggmo-ic'); ic.style.background = g.c + '22'; ic.innerHTML = bear(g.c); a.appendChild(ic);
+      var tx = el('div'); tx.appendChild(el('b', '', g.n)); tx.appendChild(el('small', '', g.d)); a.appendChild(tx);
+      if (cur) a.appendChild(el('span', 'ggmo-here', 'いまここ'));
+      else { var go = el('span', 'ggmo-go'); go.style.background = g.c; go.innerHTML = ICO.go; go.setAttribute('aria-hidden', 'true'); a.appendChild(go); }
+      body.appendChild(a);
+    });
+    sheet.appendChild(body);
+    var ft = el('div', 'ggmo-ft'); var all = el('a', 'ggmo-all'); all.href = '../'; all.innerHTML = ICO.grid; all.appendChild(el('span', '', 'ゲーム一覧（トップ）へ'));
+    all.addEventListener('click', tapSound); ft.appendChild(all); sheet.appendChild(ft);
+    document.body.appendChild(back); document.body.appendChild(sheet);
+
+    /* 下にスワイプでとじる */
+    var y0 = null, dy = 0, t0 = 0;
+    [sheet.querySelector('.ggmo-grab'), hd].forEach(function (hh) {
+      hh.style.touchAction = 'none';
+      hh.addEventListener('pointerdown', function (e) { if (e.target.closest('.ggmo-x')) return; y0 = e.clientY; dy = 0; t0 = performance.now(); sheet.style.transition = 'none'; hh.setPointerCapture && hh.setPointerCapture(e.pointerId); });
+      hh.addEventListener('pointermove', function (e) { if (y0 == null) return; var d = e.clientY - y0; dy = Math.max(0, d); sheet.style.transform = 'translateY(' + (d < 0 ? d * .2 : dy) + 'px)'; });
+      function up() { if (y0 == null) return; y0 = null; sheet.style.transition = ''; var v = dy / Math.max(1, performance.now() - t0); sheet.style.transform = ''; if (dy > 110 || v > .6) close(); }
+      hh.addEventListener('pointerup', up); hh.addEventListener('pointercancel', up);
+    });
+    document.addEventListener('keydown', function (e) { if (isOpen && e.key === 'Escape') close(); });
+    /* ゲーム側のタップ処理へ伝わらないようにする */
+    ['pointerdown', 'touchstart', 'mousedown'].forEach(function (ev) {
+      [fab, back, sheet].forEach(function (n) { n.addEventListener(ev, function (e) { e.stopPropagation(); }, { passive: true }); });
+    });
+  }
+  function open() {
+    if (isOpen) return; isOpen = true; lastFocus = document.activeElement;
+    back.hidden = false; sheet.hidden = false;
+    requestAnimationFrame(function () { requestAnimationFrame(function () { back.classList.add('on'); sheet.classList.add('on'); var f = sheet.querySelector('a.ggmo-g'); f && f.focus({ preventScroll: true }); }); });
+  }
+  function close() {
+    if (!isOpen) return; isOpen = false;
+    back.classList.remove('on'); sheet.classList.remove('on');
+    setTimeout(function () { if (!isOpen) { back.hidden = true; sheet.hidden = true; } }, 330);
+    if (lastFocus && lastFocus.focus) try { lastFocus.focus({ preventScroll: true }); } catch (e) {}
+  }
+
+  function visible(e) {
+    if (!e || !e.isConnected) return false;
+    if (e.hidden || e.getAttribute('aria-hidden') === 'true') return false;
+    for (var n = e; n && n.nodeType === 1; n = n.parentElement) { var cs = getComputedStyle(n); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < .15) return false; }
+    var r = e.getBoundingClientRect(); return r.width > 40 && r.height > 40 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
+  }
+  function tick() {
+    if (!fab) return;
+    var on = visible(document.getElementById(HOME[APP] || 'home'));
+    if (fab.hidden === on) fab.hidden = !on;
+    if (on) place();
+    if (!on && isOpen) close();
+  }
+  function place() {
+    var pos = POS[APP]; if (!pos || !pos.below) return;
+    var a = document.querySelector(pos.below); if (!a) return;
+    var y = Math.round(a.getBoundingClientRect().bottom + (pos.gap || 8)) + 'px';
+    if (fab.style.top !== y) fab.style.top = y;
+  }
+  function init() {
+    build(); tick(); setInterval(tick, 400);
+    window.ggMoreGames = { open: open, close: close };
+    if (Q.get('more') === '1') setTimeout(open, 300);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();

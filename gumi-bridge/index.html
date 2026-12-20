@@ -1006,7 +1006,7 @@ function camApply(){if(Math.abs(cam.z-1)<.001)return;const F=camF();cx.translate
 // the world holds still for that moment while Gumin does its little 'いくよ！' hop, then starts with the decided mode
 let planWait=0,planWk=null,planId=0;
 function physWorker(){if(planWk!==null)return planWk;try{const src=document.getElementById('physSrc').textContent;
- planWk=new Worker(URL.createObjectURL(new Blob([src+"\nonmessage=e=>{const w=e.data.w;w.ch=w.chars[0];const r=plan(w);postMessage({id:e.data.id,r:{smooth:w.smooth,noGrip:w.noGrip,res:r.res}})}"],{type:'text/javascript'})));planWk.onerror=()=>{planWk=false}}catch(e){planWk=false}return planWk}
+ planWk=new Worker(URL.createObjectURL(new Blob([src+"\nonmessage=e=>{const w=e.data.w;w.ch=w.chars[0];const r=plan(w);postMessage({id:e.data.id,r:{smooth:w.smooth,noGrip:w.noGrip,res:r.res}})}"],{type:'text/javascript'})));planWk.onerror=()=>{planWk=false;if(planWait){planWait=0;planId++;window.__plan=plan(w)}}}catch(e){planWk=false}return planWk}
 function startRun(){const wk=physWorker();if(!wk){window.__plan=plan(w);return}
  planWait=1;const id=++planId,t0=performance.now();
  const done=r=>{if(id!=planId||!planWait)return;planWait=0;w.smooth=r.smooth;w.noGrip=r.noGrip;window.__plan={...r,ms:Math.round(performance.now()-t0)}};

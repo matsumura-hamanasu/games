@@ -209,6 +209,33 @@ input[type=range]{width:55%;accent-color:var(--pink);height:32px}
 #berr .candy{margin:16px auto 0;font-size:18px;min-height:52px;background:linear-gradient(#fff,#fff0f5);color:var(--deep);text-shadow:none}
 @media (prefers-reduced-motion:reduce){.bar i,.logo span,#start,.hand,.nb{animation:none!important}#bn.show{animation:none;opacity:1}}
 @media (prefers-reduced-transparency:reduce){.glass,.lite{background:rgba(74,15,42,.9);-webkit-backdrop-filter:none;backdrop-filter:none}}
+
+.chalb{margin-top:12px;min-width:220px}
+.chbadge{font-size:14px;background:#fff0f5;border-radius:999px;padding:4px 10px;color:#f0397a;font-variant-numeric:tabular-nums}
+.chtot{font-size:15px;color:#f0397a;margin-left:6px;font-variant-numeric:tabular-nums}
+.chintro{font-size:14px;line-height:1.5;margin:0 0 10px}
+#chlist{display:grid;gap:8px;max-height:min(60vh,560px);overflow:auto;padding-bottom:4px}
+.chi{display:grid;grid-template-columns:40px 1fr auto;gap:12px;align-items:center;min-height:64px;padding:8px 14px 8px 10px;border:0;border-radius:18px;background:#fff0f5;color:inherit;font:inherit;text-align:left;cursor:pointer;transition:transform .12s cubic-bezier(.23,1,.32,1)}
+.chi:active{transform:scale(.97)}
+.chi.lock{opacity:.55;cursor:default}
+.chn{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#ff5d93;color:#fff;font-size:18px}
+.chi.lock .chn{background:#d9b8c6;font-size:16px}
+.chm b{display:block;font-size:16px;font-weight:800}
+.chm small{display:block;font-size:12px;line-height:1.4;color:#8a5a6e}
+.chst{font-size:18px;letter-spacing:1px;color:#ffb800;white-space:nowrap}
+#chres{margin:10px 0 0;padding:10px 12px;background:#fff0f5;border-radius:16px;display:grid;gap:4px}
+#chres[hidden]{display:none}
+.chh{font-weight:800;font-size:15px;text-align:center;margin-bottom:2px}
+.chc{display:flex;gap:8px;align-items:center;font-size:14px;color:#8a5a6e}
+.chc.ok{color:inherit;font-weight:800}
+.chs{display:inline-block;font-size:20px;color:#e3c9d4;width:22px;text-align:center}
+.chc.ok .chs.pop{color:#ffb800;animation:chpop .45s cubic-bezier(.23,1.6,.32,1)}
+@keyframes chpop{0%{transform:scale(0) rotate(-40deg)}100%{transform:scale(1) rotate(0)}}
+#chgoal{position:fixed;left:calc(var(--sl) + 12px);top:calc(var(--st) + 96px);z-index:6;padding:8px 12px;border-radius:14px;background:rgba(74,15,42,.55);color:#fff;font-size:12px;line-height:1.6;pointer-events:none;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#chgoal div{white-space:nowrap}
+#chgoal.in{animation:chin .4s cubic-bezier(.23,1,.32,1)}
+@keyframes chin{0%{opacity:0;transform:translateX(-16px)}100%{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.chc.ok .chs.pop{animation:none}}
 </style>
 </head>
 <body>
@@ -280,6 +307,7 @@ input[type=range]{width:55%;accent-color:var(--pink);height:32px}
 </div>
 <div id="fl"></div>
 
+<div id="chgoal" hidden></div>
 <section id="title">
   <div class="tbar">
     <span class="chips"><span class="chip glass"><svg><use href="#i-crown"/></svg><span id="wins">王者 0回</span></span><span class="chip glass" id="bestc"><span id="best">最高順位 —</span></span></span>
@@ -293,10 +321,19 @@ input[type=range]{width:55%;accent-color:var(--pink);height:32px}
     <div class="sublogo">グミ島サバイバル</div>
     <p class="tag glass">気球から降りて、武器をひろって、最後の1体まで生きのこれ！</p>
     <button class="candy" id="start">しゅつげき</button>
+    <button class="candy sub chalb" id="chalb">チャレンジ<span class="chbadge" id="chb">★ 0</span></button>
   </div>
   <div></div>
   <div id="rot"><svg><use href="#i-rot"/></svg>横持ちにすると広く見えるよ</div>
 </section>
+
+<div class="scrim" id="chal" hidden>
+  <div class="sheet">
+    <div class="handle"><div class="grab"></div><h2>チャレンジ <span class="chtot" id="chtot"></span></h2></div>
+    <p class="chintro">ルールがちがう12のステージ。条件を満たすと★がもらえる。★を1つとると次のステージへ。</p>
+    <div id="chlist"></div>
+  </div>
+</div>
 
 <div class="scrim" id="how" hidden>
   <div class="sheet">
@@ -346,7 +383,8 @@ input[type=range]{width:55%;accent-color:var(--pink);height:32px}
     <span class="nb" id="nbest" hidden>最高順位！</span>
     <div class="stats"><div><b id="s1">0</b><span>たおした</span></div><div><b id="s2">0</b><span>ヘッドショット</span></div><div><b id="s3">0</b><span>ダメージ</span></div><div><b id="s4">0:00</b><span>生きのこり</span></div></div>
     <p id="okiller" style="text-align:center;margin:8px 0 0;font-size:14px"></p>
-    <div class="btns"><button class="candy" id="again">もう一回</button><button class="candy sub" id="home">タイトルへ</button></div>
+    <div id="chres" hidden></div>
+    <div class="btns"><button class="candy" id="chnext" hidden>つぎのステージ</button><button class="candy" id="again">もう一回</button><button class="candy sub" id="home">タイトルへ</button></div>
   </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -1564,6 +1602,79 @@ attract();showBest();
 requestAnimationFrame(now=>{last=now;requestAnimationFrame(loop);const b=$('boot');b.classList.add('out');setTimeout(()=>b.hidden=true,350);});
 window.__G={A,P,BOTS,IT,Z,B,HOUSES,CP,WP,state:()=>state,start,jumpOut,update,los,hitscan,damage,takeItem:(...a)=>takeItem(...a),findCover,setCur,mkGun,addItem,
   sim(sec,step=1/30){for(let t=0;t<sec;t+=step)update(step);},gameOver,toTitle,rayStatic,set:(k,v)=>eval(k+'=v')};
+/* ================= チャレンジ（ルールちがいの12ステージ） ================= */
+// n: ベアの数（あなた以外） loot: 出る武器 heal:false で回復グミなし zone: 嵐の速さ diff: 敵のうまさ body: あなたの胴への弾の威力
+// s: 星3つの条件 [種類,数]  win=優勝 rank=○位以内 kills=○体以上 hs=ヘッドショット○回以上 time=○秒以内に優勝 taken=受けたダメージ○以下 quiet=たおしたのが○体以下で優勝
+const CHS=[
+ {name:'はじめての島',rule:'ベア5体・ふつうのルール',n:5,s:[['rank',3],['win'],['kills',2]]},
+ {name:'ピストルだけ',rule:'落ちている武器はピストルだけ',n:8,loot:['pistol'],s:[['rank',3],['win'],['hs',2]]},
+ {name:'しのび足',rule:'たおすのは最小限。ほかのベア同士を戦わせよう',n:10,s:[['rank',3],['win'],['quiet',1]]},
+ {name:'ショットガン接近戦',rule:'ショットガンだけ・嵐が速い',n:10,loot:['shotgun'],zone:1.6,s:[['rank',3],['win'],['kills',3]]},
+ {name:'スナイパーの島',rule:'スナイパーだけ。遠くから頭をねらえ',n:8,loot:['sniper'],s:[['rank',3],['win'],['hs',3]]},
+ {name:'回復なし',rule:'回復グミが落ちていない。ダメージは戻らない',n:12,heal:false,s:[['rank',5],['win'],['taken',50]]},
+ {name:'ヘッドショット修行',rule:'あなたの弾は胴に当たると弱い。頭をねらえ',n:8,body:.3,s:[['rank',3],['win'],['hs',5]]},
+ {name:'はやい嵐',rule:'嵐が2倍の速さでせまる',n:15,zone:2,s:[['rank',5],['rank',2],['win']]},
+ {name:'ライフルの島',rule:'ライフルだけ・ベア15体',n:15,loot:['rifle'],s:[['rank',3],['win'],['kills',5]]},
+ {name:'少数精鋭',rule:'手ごわいベア4体だけ',n:4,diff:1.7,s:[['win'],['time',150],['taken',40]]},
+ {name:'無傷の王者',rule:'できるだけ撃たれずに勝ちのこれ',n:12,s:[['rank',3],['win'],['taken',30]]},
+ {name:'グミ王者への道',rule:'手ごわいベア15体・嵐が速い',n:15,diff:1.5,zone:1.3,s:[['win'],['kills',5],['hs',3]]}
+];
+let CH=null,CHI=-1;
+const chSave=()=>{try{return JSON.parse(localStorage.getItem('gummybr-ch')||'{}')}catch(e){return{}}};
+const chStars=()=>{const s=chSave();return CHS.reduce((a,_,i)=>a+(s[i]||0),0)};
+const chText=([k,v])=>k=='win'?'優勝する':k=='rank'?v+'位以内に入る':k=='kills'?v+'体以上たおす':k=='hs'?'ヘッドショット'+v+'回':k=='time'?Math.floor(v/60)+'分'+(v%60?v%60+'秒':'')+'以内に優勝':k=='taken'?'受けたダメージ'+v+'以下で優勝':'たおすのは'+v+'体以下で優勝';
+function chOk([k,v],r){return k=='win'?r.win:k=='rank'?r.rank<=v:k=='kills'?r.kills>=v:k=='hs'?r.hs>=v:k=='time'?r.win&&r.t<=v:k=='taken'?r.win&&r.taken<=v:r.win&&r.kills<=v}
+
+const _reset=resetActors;resetActors=function(){_reset();P.taken=0;
+  if(!CH){BOTS.forEach(b=>b.out=false);return}
+  BOTS.forEach((b,i)=>{b.out=i>=CH.n;if(b.out){b.alive=false;b.phase='out';b.g.visible=false;b.umb.visible=false;const k=A.indexOf(b);if(k>=0)A.splice(k,1)}})};
+const _loot=scatterLoot;scatterLoot=function(){_loot();if(!CH)return;
+  const guns=['pistol','rifle','shotgun','sniper'];
+  for(const it of [...IT]){if(CH.heal===false&&it.k=='heal'){removeItem(it);continue}
+    if(CH.loot&&guns.includes(it.k)&&!CH.loot.includes(it.k)){const y=it.y,x=it.x,z=it.z;removeItem(it);addItem(CH.loot[(Math.random()*CH.loot.length)|0],x,z,y)}}
+  for(let i=IT.length-1;i>=0;i--)if(!IT[i].alive)IT.splice(i,1)};
+const _zs=zoneStep;zoneStep=function(dt){_zs(dt*(CH&&CH.zone||1))};
+const _dmg=damage;damage=function(t,amt,src,head,...r){if(CH&&CH.body&&src&&src.isP&&!head)amt*=CH.body;const h0=t.hp,o=_dmg(t,amt,src,head,...r);if(t.isP)P.taken=(P.taken||0)+Math.max(0,h0-t.hp);return o};
+const _start=start;start=function(){DIFF=CH&&CH.diff||1.15;_start();
+  $('chres').hidden=true;$('chnext').hidden=true;
+  if(CH){$('alvn').textContent=A.length;setTimeout(()=>{if(state=='play')banner('ステージ'+(CHI+1)+'　'+CH.name,CH.rule)},600);
+    const g=$('chgoal');g.innerHTML='';CH.s.forEach(c=>{const d=document.createElement('div');d.textContent='★ '+chText(c);g.appendChild(d)})}
+  $('chgoal').hidden=true};
+// 目標は着地してから出す（降下中は地図と案内でいっぱいなので）
+const _land=landP;landP=function(){_land();if(!CH)return;const g=$('chgoal');clearTimeout(g._t);g._t=setTimeout(()=>{if(state!='play')return;g.hidden=false;g.classList.remove('in');void g.offsetWidth;g.classList.add('in');g._t=setTimeout(()=>g.hidden=true,7000)},2800)};
+const _over=gameOver;gameOver=function(win){if(state=='over')return;_over(win);$('chgoal').hidden=true;
+  $('again').classList.remove('sub');if(!CH){$('again').textContent='もう一回';return}
+  const r={win,rank:win?1:P.rank||2,kills:P.kills,hs:P.hs,t:gameT,taken:Math.round(P.taken||0)};
+  const sv=chSave(),old=sv[CHI]||0;let got=0;const box=$('chres');box.innerHTML='';
+  const h=document.createElement('div');h.className='chh';h.textContent='ステージ'+(CHI+1)+'　'+CH.name;box.appendChild(h);
+  CH.s.forEach((c,i)=>{const ok=chOk(c,r);if(ok)got=Math.max(got,i+1);const d=document.createElement('div');d.className='chc'+(ok?' ok':'');
+    const st=document.createElement('span');st.className='chs';st.textContent='★';const tx=document.createElement('span');tx.textContent=chText(c);d.append(st,tx);box.appendChild(d)});
+  // 星は「上から順に」ではなく、満たした条件の数で数える
+  got=CH.s.filter(c=>chOk(c,r)).length;
+  box.hidden=false;
+  [...box.querySelectorAll('.chc.ok .chs')].forEach((s,i)=>setTimeout(()=>{s.classList.add('pop');sfx('star',1+i*.12)},700+i*260));
+  if(got>old){sv[CHI]=got;try{localStorage.setItem('gummybr-ch',JSON.stringify(sv))}catch(e){}}
+  $('again').textContent=got?'もう一回':'もう一回ちょうせん';
+  $('chnext').hidden=!(got>0&&CHI<CHS.length-1);$('again').classList.toggle('sub',!$('chnext').hidden);
+  if(got&&!old&&CHI<CHS.length-1)setTimeout(()=>hint('ステージ'+(CHI+2)+'があそべるようになった！',2600),1500);
+};
+function chList(){const sv=chSave(),L=$('chlist');L.innerHTML='';
+  $('chtot').textContent='★ '+chStars()+' / '+CHS.length*3;
+  CHS.forEach((c,i)=>{const lock=i>0&&!(sv[i-1]>0),b=document.createElement('button');b.className='chi'+(lock?' lock':'');b.disabled=lock;
+    const n=document.createElement('b');n.className='chn';n.textContent=lock?'🔒':i+1;
+    const m=document.createElement('span');m.className='chm';const t=document.createElement('b');t.textContent=c.name;const d=document.createElement('small');d.textContent=lock?'ひとつ前のステージで★を1つとるとあそべる':c.rule;m.append(t,d);
+    const s=document.createElement('span');s.className='chst';s.textContent='★★★'.slice(0,sv[i]||0)+'☆☆☆'.slice(0,3-(sv[i]||0));
+    b.append(n,m,s);b.onclick=()=>{sfx('tap');vib(10);CHI=i;CH=c;close('chal');setTimeout(start,180)};L.appendChild(b)});
+  $('chb').textContent='★ '+chStars()}
+SH.chal=sheet('chal',{scrim:()=>close('chal')});
+$('chalb').onclick=()=>{ac();sfx('tap');chList();open('chal')};
+$('start').onclick=()=>{CH=null;CHI=-1;start()};
+$('again').onclick=()=>start();
+$('chnext').onclick=()=>{if(CHI<CHS.length-1){CHI++;CH=CHS[CHI];start()}};
+const _toT=toTitle;toTitle=function(){_toT();CH=null;CHI=-1;$('chb').textContent='★ '+chStars()};
+$('home').onclick=toTitle;$('quit').onclick=()=>toTitle();
+$('chb').textContent='★ '+chStars();
+window.__CH={over:w=>gameOver(w),CHS,set:i=>{CHI=i;CH=i<0?null:CHS[i]},get:()=>CH,stars:chSave};
 }
 </script>
 </body></html>

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#22091f">
 <title>ぷるぷる脱出</title>
-<meta name="claude:search" content="グミになってお菓子工場とお菓子の街から脱出するスマホ向け2Dアクションゲーム。くっつく・弾む・つぶれるの力で全72ステージの出口をめざし、アリやハチ、炭酸の泡、グミ大砲、動くクッキー、氷の床、せまってくるチョコなどの仕掛けを越える。BGMの拍に合わせて仕掛けが動き、砂糖の連続取りで音階が上がる。ぷにぷに揺れるゼリー状のキャラクターを画面下のタッチボタンかキーボードで操作する。プラットフォーマー。">
+<meta name="claude:search" content="グミになってお菓子工場とお菓子の街から脱出するスマホ向け2Dアクションゲーム。くっつく・弾む・つぶれるの力で全80ステージの出口をめざし、アリやハチ、炭酸の泡、グミ大砲、動くクッキー、氷の床、せまってくるチョコなどの仕掛けを越える。BGMの拍に合わせて仕掛けが動き、砂糖の連続取りで音階が上がる。ぷにぷに揺れるゼリー状のキャラクターを画面下のタッチボタンかキーボードで操作する。プラットフォーマー。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap" rel="stylesheet">
 <style>
@@ -424,7 +424,16 @@ const LEVELS=[
 {"name":"かげと輪","sub":"かげも 輪をくぐる","ab":"j","shadow":2.8,"ring":[[9,12,15,12]],"signs":[[4,9.6,"かげも 同じ輪を\nくぐってくる"]],"map":["............M.......................","............M.......................","............M.......................","............M.......................","............M.......................","............M.......................","............M.......................","............M.......................","............M..........*............","............M.......................","............M.........###...........","..*.........M....*..........*.......",".....@......M...................E...","####################################"],"gold":7,"silver":10},
 {"name":"かげの谷","sub":"上って 下りて","ab":"j","shadow":2.6,"signs":[[4,7.6,"かげは 同じ高さで\nとんでくる"]],"map":["..................................","..................................","..................................","..................................","..................................","..................................","..................................",".........*...............*........","..................................","........##......##......##........","........##......##......##........","..@.....##..*...##..*...##..*..E..","##################################"],"gold":10,"silver":14},
 {"name":"かげとアリ","sub":"前にアリ、うしろにかげ","ab":"j","shadow":3,"signs":[[4,8.6,"アリは上からふめる。\nかげは ふめない"]],"map":["..................................","..................................","..................................","..................................","..................................","..................................","..................................",".............*....................","............a.........*...........",".........#######..................","......*...............##.....*....","..@........................A...E..","##################################"],"gold":9,"silver":12},
-{"name":"かげの回廊","sub":"すべて 一筆がきで","ab":"j","shadow":2.6,"tm":6,"keys":[[1,13]],"wp":[[1,13]],"signs":[[8,10.6,"最後の回廊。\n止まらず 戻らず"]],"map":["................#.................#.............","................#.................#.............","................#.................#.............","................#.................#.............","................#.................#.............","................#.................#.............","................#.................#.............","................#.................#.............","................#.................#.............","................#............*....#.............","................#.................#.............","................L...........###...O.............","...*........*...L...*.............O.....*.......","......@.........L.......T.........O.........E...","################################################"],"gold":13,"silver":17}
+{"name":"かげの回廊","sub":"すべて 一筆がきで","ab":"j","shadow":2.6,"tm":6,"keys":[[1,13]],"wp":[[1,13]],"signs":[[8,10.6,"最後の回廊。\n止まらず 戻らず"]],"map":["................#.................#.............","................#.................#.............","................#.................#.............","................#.................#.............","................#.................#.............","................#.................#.............","................#.................#.............","................#.................#.............","................#.................#.............","................#............*....#.............","................#.................#.............","................L...........###...O.............","...*........*...L...*.............O.....*.......","......@.........L.......T.........O.........E...","################################################"],"gold":13,"silver":17},
+/* ジャンプブロックの塔（73〜）：jsw=1 で Y/Z がジャンプのたびに入れかわる */
+{"name":"ジャンプブロック","sub":"とぶと 入れかわる","ab":"j","jsw":1,"signs":[[2,7.6,"とぶたびに オレンジと\nむらさきが 入れかわる"],[12,7.6,"むらさきの上で\nとんだら…？"]],"map":[".......#......................",".......#......................",".......#......................",".......#......................",".......#......................",".......#......................",".......#......................",".......Y......................",".......Y................*.....",".......Y......................","..@.*..Y......*............E..","##########ZZZZZZZZZZ##########","##########^^^^^^^^^^##########"],"gold":6.0,"silver":8.2},
+{"name":"数えてとぶ","sub":"小島で 1回","ab":"j","jsw":1,"signs":[[1,7.6,"わたる前に\nその場で 1回 とぼう"]],"map":["........................................","........................................","........................................","........................................","........................................","........................................","........................................","..............*.........*...............","........................................","........................................","..@......*.........*..........*......E..","######ZZZZZZZZ##YYYYYYYY##ZZZZZZZZ######","######^^^^^^^^##^^^^^^^^##^^^^^^^^######"],"gold":9.7,"silver":13.4},
+{"name":"こえるのも1回","sub":"段をこえても 入れかわる","ab":"j","jsw":1,"signs":[[13,6.6,"段をとびこえるのも\n1回に かぞえる"]],"map":["............................................","............................................","............................................","............................................","............................................","............................................","............................................","............................................","............................................","............................#...............","..@......*.....#.*....*.....#....*.......E..","######YYYYYYY######YYYYYYY####ZZZZZZZ#######","######^^^^^^^######^^^^^^^####^^^^^^^#######"],"gold":8.3,"silver":11.4},
+{"name":"交互の階段","sub":"1段ごとに 色がちがう","ab":"j","jsw":1,"signs":[[2,14.6,"とんだ先が\nかたくなる"]],"map":["M........................M","M........................M","M........................M","M.............E..........M","M..........#######.......M","M........................M","M....................*...M","M...................YYY..M","M........................M","M...............*........M","M..............ZZZ.......M","M........................M","M..........*.............M","M.........YYY............M","M........................M","M.....*..................M","M....ZZZ.................M","M........................M","M.@......................M","##########################"],"gold":7.6,"silver":10.4},
+{"name":"ためて1回","sub":"大ジャンプも 1回","ab":"jq","jsw":1,"signs":[[1,12.6,"ためジャンプでも\n1回だけ 入れかわる"]],"map":[".............................M",".............................M",".............................M",".............................M",".............................M",".......................*..E..M","....................##########","..............................","................*.............","..............YYYYY...........","..............................","..........*...................",".......ZZZZZZ.................","...*..M.......................","......M.......................","......M.......................","..@...M.......................","######^^^^^^^^^^^^^^^^^^^^^^^^"],"gold":11.6,"silver":16.0},
+{"name":"ばねは数えない","sub":"はねても 入れかわらない","ab":"j","jsw":1,"signs":[[1,11.6,"ばねで はねるのは\nジャンプに 入らない"]],"map":["....................................","....................................","....................................","....................................","....................................","....................................","................*...................","....................................","..*........*...........*.........E..","........YYYYYYY###ZZZZZZZZZZ########","###.........................########","............................########","............................########","............................########",".@..BB......................########","########^^^^^^^^^^^^^^^^^^^^########"],"gold":9.6,"silver":13.2},
+{"name":"おりるのは0回","sub":"とびおりても 入れかわらない","ab":"j","jsw":1,"signs":[[1,1.6,"歩いて おりれば\n回数は ふえない"]],"map":["....................................","....................................","....................................","....................................","..@.................................","########............................","M...................................","M..........*........................","M........ZZZZZ......................","M...................................","M................*..................","M..............YYYYY..*.............","M...................................","M...........................*.....E.","M....................####.ZZZZZ#####","M..............................#####","M..............................#####","M^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^"],"gold":14.4,"silver":19.8},
+{"name":"ジャンプの塔","sub":"数えて のぼれ","ab":"j","jsw":1,"signs":[[3,17.6,"最後の塔。\nとぶ回数を 考えよう"]],"map":["M........................M","M........................M","M........................M","M........................M","M........................M","M...E..*.....*...........M","M..#######..ZZZZ.........M","M........................M","M........................M","M........................M","M.................*......M","M................###BB...M","M........................M","M.............*..........M","M............YYY.........M","M........................M","M........*...............M","M.......ZZZ..............M","M........................M","M...*....................M","M..###...................M","M........................M","M.@......................M","##########################"],"gold":12.8,"silver":17.7}
 ];
 /* きょうりょくステージ（2人用）。load(100+k) で読む */
 const COOP=[
@@ -460,7 +469,8 @@ const tile=(c,r)=>{if(r<0||c<0||r>=L.H||c>=L.W)return'M';const k=r*L.W+c;if(boxM
   case'W':return(!P||!P.sq)&&r>=wfB-.02?'W':'w';
   case'Y':return bbPh()===0&&!bbHold.has(k)?'Y':'y';case'Z':return bbPh()===1&&!bbHold.has(k)?'Z':'z';
   case'O':return gt<tmEnd||tmHold.has(k)?'0':'O';case'L':return lkOpen.has(k)?'0':'L'}return t};
-const bbPh=()=>Math.floor(gt/BAR)&1;
+let jN=0,jCp=0;const bbPh=()=>L&&L.jsw?(jN&1):Math.floor(gt/BAR)&1;
+function jFlip(){if(L.jsw){jN++;swFlash=.6}}
 let crumb={},fans=[],cpAt=null,cps=[];
 let gt=0,hitStop=0,ft=0,floodY0=0,floodY=1e9,ens=[],bubs=[],vents=[],mvs=[],cans=[],combo=0,comboT=0,padHit={},kickY=0,crCells=[];const BUBV=3.4;
 const solidAt=(x,y)=>SOLID[tile(Math.floor(x),Math.floor(y))];
@@ -599,7 +609,7 @@ function step(dt){
 
  // つぶれる（ためると音階が上がる）
  if(In.sq&&!P.sq){if(P.stuck===1||P.stuck===-1)P.stuck=0;if(setSize(true)){SFX.squish();wob(-.6);if(P.onG)dust(P.x,P.y+P.h/2,3)}}
- else if(!In.sq&&P.sq){const c=P.ch;if(setSize(false)){wob(.5);if(c>.3&&P.onG){P.vy=-(15+12*c);P.onG=false;P.cut=false;P.mvOn=null;SFX.bigjump();ring(P.x,P.y+P.h/2,'#ff8a3d');P.vhv+=8;shake(.15);buzz(18);dust(P.x,P.y+P.h/2,10);hitStop=.04}else SFX.unsquish()}}
+ else if(!In.sq&&P.sq){const c=P.ch;if(setSize(false)){wob(.5);if(c>.3&&P.onG){P.vy=-(15+12*c);P.onG=false;P.cut=false;P.mvOn=null;SFX.bigjump();jFlip();ring(P.x,P.y+P.h/2,'#ff8a3d');P.vhv+=8;shake(.15);buzz(18);dust(P.x,P.y+P.h/2,10);hitStop=.04}else SFX.unsquish()}}
  if(P.sq&&In.sq&&P.onG&&!ix){const k0=Math.floor(P.ch*5);P.ch=Math.min(1,P.ch+dt/.6);const k1=Math.floor(P.ch*5);if(k1>k0){SFX.charge(k1+1);if(k1===5){ring(P.x,P.y,'#ff8a3d');buzz(10)}}}else P.ch=Math.max(0,P.ch-dt*4);
 
  // 移動（地面は速く止まり、切り返しはさらに速い。氷はつるつる）
@@ -617,9 +627,9 @@ function step(dt){
  // ジャンプ
  if(P.buf>0){
   if(P.stuck==='C'){P.stuck=0;P.cd=.3;P.vy=2;P.buf=0}
-  else if(P.stuck){const s=P.stuck;P.stuck=0;P.cd=.22;P.vx=-s*8.5;P.vy=-17;P.cut=true;P.buf=0;P.face=-s;SFX.wall();poke(s>0?0:Math.PI,.4);
+  else if(P.stuck){const s=P.stuck;P.stuck=0;P.cd=.22;P.vx=-s*8.5;P.vy=-17;P.cut=true;P.buf=0;P.face=-s;SFX.wall();jFlip();poke(s>0?0:Math.PI,.4);
    for(let i=0;i<5;i++)parts.push({x:P.x+s*P.w/2,y:P.y+(Math.random()-.5)*P.h,vx:-s*Math.random()*3,vy:(Math.random()-.5)*3,life:.35,max:.35,r:.08,col:'#ffcf3a',g:.2})}
-  else if(P.onG||P.coy>0){if(P.conv)P.vx+=P.conv*3.5;if(P.mvOn)P.vx+=P.mvOn.vx;P.vy=P.sq?-16:-19;P.onG=false;P.coy=0;P.buf=0;P.cut=true;P.mvOn=null;SFX.jump();P.vhv+=6;P.vwv-=4;dust(P.x,P.y+P.h/2,4)}
+  else if(P.onG||P.coy>0){if(P.conv)P.vx+=P.conv*3.5;if(P.mvOn)P.vx+=P.mvOn.vx;P.vy=P.sq?-16:-19;P.onG=false;P.coy=0;P.buf=0;P.cut=true;P.mvOn=null;SFX.jump();jFlip();P.vhv+=6;P.vwv-=4;dust(P.x,P.y+P.h/2,4)}
  }
  if(!In.jump&&P.cut&&P.vy<-6){P.vy*=.5;P.cut=false}
  if(P.vy>=0)P.cut=false;
@@ -653,7 +663,7 @@ function step(dt){
  if(P.onG&&below.cr){const r=Math.floor(B0+.02);for(let c=Math.floor(L0+.05);c<=Math.floor(R0-.05);c++){const k=c+','+r;if(tile(c,r)==='C'&&!crumb[k]){crumb[k]={c,r,t:0,gone:false};tone('square',220,180,.05,.04)}}}
  if(!P.stuck)for(const f of fans)if(R0>f.c+.25&&L0<f.c+.75&&B0>f.r-FANH&&T0<f.r){P.vy=Math.max(P.vy-125*dt,-9);break}
  if(L.press)for(const p of L.press){const b=pressB(p);if(R0>p[0]+.05&&L0<p[0]+p[1]-.05&&T0<b-.02)return die()}
- for(const k of cps)if(!k.on&&R0>k.x&&L0<k.x+1&&B0>k.y-1&&T0<k.y+1){k.on=true;cpAt=[k.x,k.y];toast('チェックポイント',1100);SFX.cp();buzz(10);sparkle(k.x+.5,k.y)}
+ for(const k of cps)if(!k.on&&R0>k.x&&L0<k.x+1&&B0>k.y-1&&T0<k.y+1){k.on=true;cpAt=[k.x,k.y];jCp=jN;toast('チェックポイント',1100);SFX.cp();buzz(10);sparkle(k.x+.5,k.y)}
  // 角砂糖を押す・スイッチ・感圧板
  if(!P.stuck&&ix&&P.onG){const c=ix>0?Math.floor(R0+.05):Math.floor(L0-.05);let hit=null;
   for(let r=Math.floor(T0+.1);r<=Math.floor(B0-.1);r++){const b=boxMap.get(r*L.W+c);if(b)hit=b}
@@ -1028,7 +1038,7 @@ function buzz(p){if(!save.vib||!navigator.vibrate)return;try{navigator.vibrate(p
 function padPx(){return document.body.classList.contains('touch')&&state!=='title'?(LANDS?110:150):0}
 
 /* ---------- 仕掛け ---------- */
-function initGimmicks(){crumb={};fans=[];cpAt=null;cps=(L.cp||[]).map(([x,y])=>({x,y,on:false}));gt=0;hitStop=0;combo=0;comboT=0;padHit={};
+function initGimmicks(){crumb={};fans=[];cpAt=null;jCp=0;cps=(L.cp||[]).map(([x,y])=>({x,y,on:false}));gt=0;hitStop=0;combo=0;comboT=0;padHit={};
  swCells=[];doorCells=[];plateCells=[];tmCells=[];for(let r=0;r<L.H;r++)for(let c=0;c<L.W;c++){const t=grid[r][c];if(t==='R'||t==='U')swCells.push([c,r]);if(t==='D'||t==='G')doorCells.push([c,r]);if(t==='P'||t==='Q')plateCells.push([c,r,t]);if(t==='Y'||t==='Z')bbCells.push([c,r,t]);if(t==='O')tmCells.push([c,r])}bbHold=new Set();bbLast=-1;
  resetPuzzle();
  for(let r=0;r<L.H;r++)for(let c=0;c<L.W;c++)if(grid[r][c]==='F')fans.push({c,r});
@@ -1106,7 +1116,7 @@ function drawAcc(X,Y,rx,ry,fx,ey,er,gap){const a=save.acc,top=Y-ry*T*.92,u=T;if(
 
 /* ---------- 倉庫の仕掛け：角砂糖・感圧板と扉・赤青スイッチ・ウエハース ---------- */
 function resetPuzzle(){boxMap=new Map();boxes=(L.box||[]).map(([c,r])=>({c,r,ox:0,oy:0,ct:0}));for(const b of boxes)boxMap.set(b.r*L.W+b.c,b);
- if(!L.coop){swN=0;mateN=0}cs=(swN+mateN)&1;swHold=new Set();doorHold=new Set();plateOn={P:0,Q:0};swCd=0;swTouch=false;swFlash=0;tmEnd=-1;tmTouch=false;tmHold=new Set();tmLB=-1;kN=0;kGot=new Set();lkOpen=new Set();shBuf=[];shI=0;shOn=false}
+ if(!L.coop){swN=0;mateN=0}cs=(swN+mateN)&1;swHold=new Set();doorHold=new Set();plateOn={P:0,Q:0};swCd=0;swTouch=false;swFlash=0;tmEnd=-1;tmTouch=false;tmHold=new Set();tmLB=-1;kN=0;kGot=new Set();lkOpen=new Set();shBuf=[];shI=0;shOn=false;jN=cpAt?jCp:0;bbLast=L&&L.jsw?(jN&1):bbLast}
 const ovP=(c,r)=>P&&!P.dead&&P.x+P.w/2>c+.02&&P.x-P.w/2<c+.98&&P.y+P.h/2>r+.02&&P.y-P.h/2<r+.98;
 function boxFree(c,r){if(r<0||c<0||r>=L.H||c>=L.W)return false;const k=r*L.W+c;if(boxMap.has(k))return false;const t=grid[r][c];
  if(t==='R')return cs!==0;if(t==='U')return cs!==1;if(t==='D')return!!plateOn.P;if(t==='G')return!!plateOn.Q;
@@ -1153,6 +1163,11 @@ function drawPuzzleTile(ch,c,r,x,y,t,s){
   if(on){cx.fillStyle='#c4610f';rr(x+1,y+1,t-2,t-2,t*.12);cx.fill();cx.fillStyle='#ff9f1c';rr(x+t*.12,y+1,t*.76,t-2,t*.1);cx.fill();cx.fillStyle='#ffd08a';for(let i=0;i<3;i++)cx.fillRect(x+t*(.24+i*.2),y+t*.1,t*.07,t*.8)}
   else{cx.strokeStyle=left<=2&&left>0&&(gt%BEAT)<BEAT/2?'#ff5a3c':'#ff9f1c99';cx.lineWidth=Math.max(1.5,t*.06);cx.setLineDash([t*.14,t*.12]);rr(x+t*.1,y+t*.1,t*.8,t*.8,t*.12);cx.stroke();cx.setLineDash([]);
    if(left>0){cx.fillStyle=left<=2?'#ff5a3c':'#ff9f1c';cx.font=`900 ${t*.5|0}px system-ui`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText(left,x+t/2,y+t/2+t*.03)}}
+  return true}
+ if((ch==='Y'||ch==='Z')&&L.jsw){const pk=ch==='Y',on=tc===ch,col=pk?'#ffa53d':'#a77bff',dk=pk?'#c76a10':'#6a3fd0',pop=swFlash>0?swFlash/.6:0;
+  if(on){const k=.08*pop;cx.save();cx.translate(x+t/2,y+t/2);cx.scale(1+k,1+k);cx.translate(-x-t/2,-y-t/2);cx.fillStyle=dk;rr(x+1,y+1,t-2,t-2,t*.22);cx.fill();cx.fillStyle=col;rr(x+1,y+1,t-2,t*.8,t*.22);cx.fill();
+   cx.fillStyle='rgba(255,255,255,.85)';cx.beginPath();cx.moveTo(x+t*.5,y+t*.2);cx.lineTo(x+t*.72,y+t*.46);cx.lineTo(x+t*.58,y+t*.46);cx.lineTo(x+t*.58,y+t*.64);cx.lineTo(x+t*.42,y+t*.64);cx.lineTo(x+t*.42,y+t*.46);cx.lineTo(x+t*.28,y+t*.46);cx.closePath();cx.fill();cx.restore()}
+  else{cx.strokeStyle=col+'99';cx.lineWidth=Math.max(1.5,t*.05);cx.setLineDash([t*.14,t*.12]);rr(x+t*.1,y+t*.1,t*.8,t*.8,t*.2);cx.stroke();cx.setLineDash([])}
   return true}
  if(ch==='Y'||ch==='Z'){const pk=ch==='Y',on=tc===ch,col=pk?'#ff7fc4':'#4fd9b8',dk=pk?'#b8327e':'#1d8c74',ib=(gt%BAR)/BEAT,soon=ib>=3,pulse=Math.max(0,1-(gt%BEAT)/.18);
   if(on){const k=soon?.06*pulse:0;cx.save();cx.translate(x+t/2,y+t/2);cx.scale(1-k,1-k);cx.translate(-x-t/2,-y-t/2);if(soon)cx.globalAlpha=.55+.45*(1-pulse);
@@ -1596,16 +1611,16 @@ function coopWin(){state='clear';hideToast();SFX.clear();for(let i=0;i<30;i++)sp
 toTitle(false);requestAnimationFrame(frame);
 /* 自動テスト用：状態の保存と復元（ソルバーが全ステージを実際の物理で解くのに使う） */
 function __snap(){const p=Object.assign({},P);p.mvOn=P.mvOn?mvs.indexOf(P.mvOn):-1;p.bub=P.bub?bubs.indexOf(P.bub):-1;p.can=P.can?cans.indexOf(P.can):-1;delete p.off;delete p.ov;
- return{p,time,gt,deadT,hitStop,freezeT,state,deaths,crumb:Object.keys(crumb).length?JSON.stringify(crumb):'',boxes:boxes.map(b=>({...b})),swN,mateN,cs,swHold:[...swHold],doorHold:[...doorHold],bbHold:[...bbHold],bbLast,tmEnd,tmTouch,tmHold:[...tmHold],tmLB,kN,kGot:[...kGot],lkOpen:[...lkOpen],shB:shBuf.slice(shI),shOn,plateOn:{...plateOn},swCd,swTouch,
+ return{p,time,gt,deadT,hitStop,freezeT,state,deaths,crumb:Object.keys(crumb).length?JSON.stringify(crumb):'',boxes:boxes.map(b=>({...b})),swN,mateN,cs,jN,jCp,swHold:[...swHold],doorHold:[...doorHold],bbHold:[...bbHold],bbLast,tmEnd,tmTouch,tmHold:[...tmHold],tmLB,kN,kGot:[...kGot],lkOpen:[...lkOpen],shB:shBuf.slice(shI),shOn,plateOn:{...plateOn},swCd,swTouch,
   cps:cps.map(k=>k.on),cpAt,sug:sug.map(s=>[s.got,s.px,s.py]),ens:ens.map(e=>({...e})),bubs:bubs.map(b=>({...b})),vk:vents.map(v=>v.k),mvs:mvs.map(m=>[m.x,m.y,m.px,m.py,m.vx]),ft,floodY0,floodY,stick:In.stick,combo,comboT,swFlash}}
 function __restore(S){const off=P.off,ov=P.ov;time=S.time;gt=S.gt;deadT=S.deadT;hitStop=S.hitStop;freezeT=S.freezeT;state=S.state;deaths=S.deaths;
  crumb=S.crumb?JSON.parse(S.crumb):{};for(const [c,r] of crCells){const q=crumb[c+','+r];grid[r][c]=q&&q.gone?'c':'C'}
  boxes=S.boxes.map(b=>({...b}));boxMap=new Map();for(const b of boxes)boxMap.set(b.r*L.W+b.c,b);
- swN=S.swN;mateN=S.mateN;cs=S.cs;swHold=new Set(S.swHold);doorHold=new Set(S.doorHold);bbHold=new Set(S.bbHold||[]);bbLast=S.bbLast==null?-1:S.bbLast;tmEnd=S.tmEnd==null?-1:S.tmEnd;kN=S.kN||0;kGot=new Set(S.kGot||[]);lkOpen=new Set(S.lkOpen||[]);shBuf=(S.shB||[]).slice();shI=0;shOn=!!S.shOn;tmTouch=!!S.tmTouch;tmHold=new Set(S.tmHold||[]);tmLB=S.tmLB==null?-1:S.tmLB;plateOn={...S.plateOn};swCd=S.swCd;swTouch=S.swTouch;swFlash=S.swFlash;
+ swN=S.swN;mateN=S.mateN;cs=S.cs;jN=S.jN||0;jCp=S.jCp||0;swHold=new Set(S.swHold);doorHold=new Set(S.doorHold);bbHold=new Set(S.bbHold||[]);bbLast=S.bbLast==null?-1:S.bbLast;tmEnd=S.tmEnd==null?-1:S.tmEnd;kN=S.kN||0;kGot=new Set(S.kGot||[]);lkOpen=new Set(S.lkOpen||[]);shBuf=(S.shB||[]).slice();shI=0;shOn=!!S.shOn;tmTouch=!!S.tmTouch;tmHold=new Set(S.tmHold||[]);tmLB=S.tmLB==null?-1:S.tmLB;plateOn={...S.plateOn};swCd=S.swCd;swTouch=S.swTouch;swFlash=S.swFlash;
  cps.forEach((k,i)=>k.on=S.cps[i]);cpAt=S.cpAt;sug.forEach((s,i)=>{[s.got,s.px,s.py]=S.sug[i]});ens=S.ens.map(e=>({...e}));bubs=S.bubs.map(b=>({...b}));vents.forEach((v,i)=>v.k=S.vk[i]);
  mvs.forEach((m,i)=>{[m.x,m.y,m.px,m.py,m.vx]=S.mvs[i]});ft=S.ft;floodY0=S.floodY0;floodY=S.floodY;setStick(S.stick);combo=S.combo;comboT=S.comboT;
  P=Object.assign({},S.p,{off,ov});P.mvOn=S.p.mvOn>=0?mvs[S.p.mvOn]:null;P.bub=S.p.bub>=0?bubs[S.p.bub]:null;P.can=S.p.can>=0?cans[S.p.can]:null}
-window.__game={snap:__snap,restore:__restore,get gt(){return gt},get ens(){return ens},get bubs(){return bubs},get mvs(){return mvs},get cans(){return cans},get floodY(){return floodY},get grid(){return grid},tile:(c,r)=>tile(c,r),set parts(v){parts=v},COOP,LEVELS,get sw(){return [swN,mateN,cs]},get MP(){return MP},get boxes(){return boxes},get cs(){return cs},get plateOn(){return plateOn},save,get P(){return P},get cps(){return cps},In,start,step,toTitle,openSheet,get state(){return state},get L(){return L},get sug(){return sug},get tmLeft(){return tmEnd>gt?Math.ceil((tmEnd-gt)/BEAT):0},get kN(){return kN},get sh(){if(!L.shadow||!shOn||!shBuf.length)return '';const s=shBuf[shI];return Math.round(s[1])+'.'+Math.round(s[2])},get lk(){return lkOpen.size},get kg(){return kGot.size}};
+window.__game={snap:__snap,restore:__restore,get jn(){return jN},get gt(){return gt},get ens(){return ens},get bubs(){return bubs},get mvs(){return mvs},get cans(){return cans},get floodY(){return floodY},get grid(){return grid},tile:(c,r)=>tile(c,r),set parts(v){parts=v},COOP,LEVELS,get sw(){return [swN,mateN,cs]},get MP(){return MP},get boxes(){return boxes},get cs(){return cs},get plateOn(){return plateOn},save,get P(){return P},get cps(){return cps},In,start,step,toTitle,openSheet,get state(){return state},get L(){return L},get sug(){return sug},get tmLeft(){return tmEnd>gt?Math.ceil((tmEnd-gt)/BEAT):0},get kN(){return kN},get sh(){if(!L.shadow||!shOn||!shBuf.length)return '';const s=shBuf[shI];return Math.round(s[1])+'.'+Math.round(s[2])},get lk(){return lkOpen.size},get kg(){return kGot.size}};
 }
 </script>
 </body>

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#22091f">
 <title>ぷるぷる脱出</title>
-<meta name="claude:search" content="グミになってお菓子工場とお菓子の街から脱出するスマホ向け2Dアクションゲーム。くっつく・弾む・つぶれるの力で全56ステージの出口をめざし、アリやハチ、炭酸の泡、グミ大砲、動くクッキー、氷の床、せまってくるチョコなどの仕掛けを越える。BGMの拍に合わせて仕掛けが動き、砂糖の連続取りで音階が上がる。ぷにぷに揺れるゼリー状のキャラクターを画面下のタッチボタンかキーボードで操作する。プラットフォーマー。">
+<meta name="claude:search" content="グミになってお菓子工場とお菓子の街から脱出するスマホ向け2Dアクションゲーム。くっつく・弾む・つぶれるの力で全64ステージの出口をめざし、アリやハチ、炭酸の泡、グミ大砲、動くクッキー、氷の床、せまってくるチョコなどの仕掛けを越える。BGMの拍に合わせて仕掛けが動き、砂糖の連続取りで音階が上がる。ぷにぷに揺れるゼリー状のキャラクターを画面下のタッチボタンかキーボードで操作する。プラットフォーマー。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800;900&display=swap" rel="stylesheet">
 <style>
@@ -406,7 +406,16 @@ const LEVELS=[
 {"name":"時計と輪","sub":"近道で 間に合わせる","ab":"j","tm":5,"ring":[[13,12,26,12]],"signs":[[7,9.6,"時計をおしたら\n輪で近道！"]],"map":["................M.............#.........","................M.............#.........","................M.............#.........","................M.............#.........","................M.............#.........","................M.............#.........","................M.............#.........","................M.............#.........","................M.............#.........","................M.............#.........","..*.........*...M.............O.........","................M.....*....*..O...*.....","...T....@.......M.............O.....E...","########################################"],"gold":7,"silver":12},
 {"name":"リズムの輪","sub":"出たら すぐ 拍を読む","ab":"j","ring":[[5,14,11,9],[22,7,26,12]],"signs":[[4,11.6,"出た先は リズムブロック。\n拍に気をつけて"]],"map":["..............................","..............................","..............................","..............................","..............................","..............................",".....................*........","..............................","....................####......","..........*.....*.............","..............................",".........YYYY..ZZZZ...........","..............................","..........................*...","..@........................E..","########^^^^^^^^^^^^^^^^######"],"gold":7,"silver":12},
 {"name":"アリのへや","sub":"出口の下に だれかいる","ab":"j","ring":[[7,12,16,10],[13,12,24,6],[30,6,30,11]],"signs":[[4,9.6,"出た先の アリは\nふんで たおそう"]],"map":["..........M.....................","..........M.....................","..........M.....................","..........M.....................","..........M.....................","..........M..............*......","..........M.................*...","..........M...............a.....","..........M#####################","..........M..........M..........","......*...M....*.....M..........","..........M........*.M..........","..@.......M....a..A..M.......E..","################################"],"gold":8,"silver":14},
-{"name":"ワープの迷宮","sub":"時計をおして 輪をつなぐ","ab":"j","tm":8,"ring":[[5,14,19,6],[24,14,28,14]],"signs":[[4,11.6,"最後の迷宮。\n時計をおしたら 輪で急げ"]],"map":["M............M............M......#.....M","M............M............M......#.....M","M............M............M......#.....M","M............M............M......#.....M","M............M............M......#.....M","M............M....*.......M......#.....M","M............M............M......#.....M","M............M.########...M......#.....M","M............M............M......#.....M","M............M............M......#.....M","M............M............M......#.....M","M.......*....M............M......#.....M","M............M..........*.M...*..O..*..M","M............M............M......O.....M","M.@........T.M..^^^^^^^...M......O...E.M","########################################"],"gold":11,"silver":19}
+{"name":"ワープの迷宮","sub":"時計をおして 輪をつなぐ","ab":"j","tm":8,"ring":[[5,14,19,6],[24,14,28,14]],"signs":[[4,11.6,"最後の迷宮。\n時計をおしたら 輪で急げ"]],"map":["M............M............M......#.....M","M............M............M......#.....M","M............M............M......#.....M","M............M............M......#.....M","M............M............M......#.....M","M............M....*.......M......#.....M","M............M............M......#.....M","M............M.########...M......#.....M","M............M............M......#.....M","M............M............M......#.....M","M............M............M......#.....M","M.......*....M............M......#.....M","M............M..........*.M...*..O..*..M","M............M............M......O.....M","M.@........T.M..^^^^^^^...M......O...E.M","########################################"],"gold":11,"silver":19},
+/* カギの倉庫エリア（57〜）：keys のカギをひろって L のじょう前にさわると開く */
+{"name":"カギとじょう前","sub":"カギをもって さわる","ab":"j","keys":[[13,10]],"signs":[[4,6.6,"カギをひろって\nじょう前にさわると開く"]],"map":["..................#...........","..................#...........","..................#...........","..................#...........","..................#...........","..................#...........",".........*........#...........","..................#...........","........###.......L...........",".....*.........*..L...*.......","..@...............L.......E...","##############################"],"gold":7,"silver":12},
+{"name":"二つのじょう前","sub":"カギは どこ？","ab":"j","keys":[[8,11],[18,8]],"signs":[[4,8.6,"カギ1本で\nじょう前ひとつ"]],"map":["............#...........#...........","............#...........#...........","............#...........#...........","............#...........#...........","............#...........#...........","............#...........#...........","............#...........#...........","............#.....*.....#...........","............#...........#...........","............L...#####...L...........","......*.....L...........L....*......","..@.........L.......*...L........E..","####################################"],"gold":8,"silver":14},
+{"name":"カギの順番","sub":"どれから開ける？","ab":"j","keys":[[8,12],[28,12],[20,12]],"wp":[[28,12],[15,12],[20,12]],"signs":[[4,9.6,"カギを使う順番を\nまちがえると…"]],"map":["............#...................#.......","............#...................#.......","............#...................#.......","............#...................#.......","............#...................#.......","............#...................#.......","............#...................#.......","............#...................#.......","............#...................#.......","............#.......*...........#.......","............L...#########.......L.......",".......*....L...L.......#...*...L..*....","..@.........L...L.....*.#.......L....E..","########################################"],"gold":19,"silver":32},
+{"name":"高いカギ","sub":"ためて とぶ","ab":"jq","keys":[[5,9]],"signs":[[4,13.6,"長おしで ためると\n高くとべる"]],"map":["M.................#......M","M.................#......M","M.................#......M","M.................#......M","M.................#......M","M.................#......M","M.................#......M","M.................#......M","M...*.............#......M","M.................#......M","M..#####..........#......M","M.................#......M","M...........*.....#......M","M.................#......M","M..........####...L......M","M........*........L..*...M","M.@...............L...E..M","##########################"],"gold":8,"silver":14},
+{"name":"カギと輪","sub":"輪の先の カギ","ab":"j","keys":[[20,10]],"ring":[[9,12,15,12]],"signs":[[4,9.6,"カギは かべの向こう。\n輪でとりに行こう"]],"map":["............M...........#...........","............M...........#...........","............M...........#...........","............M...........#...........","............M...........#...........","............M...........#...........","............M...........#...........","............M...........#...........","............M...........#...........","............M...........#...........","............M...........L...........","......*.....M...*.......L...*.......","..@.........M.......*...L.......E...","####################################"],"gold":6,"silver":10},
+{"name":"カギと時計","sub":"開けてから 急げ","ab":"j","tm":6,"keys":[[7,12]],"signs":[[4,9.6,"じょう前の先に時計。\nおしたら走れ"]],"map":["............#...............#...........","............#...............#...........","............#...............#...........","............#...............#...........","............#...............#...........","............#...............#...........","............#...............#...........","............#...............#...........","............#...............#...........","............#...............#...........","............L...............O...........","......*.....L.....*.....*...O...*.......","..@.........L...T...........O.......E...","########################################"],"gold":9,"silver":15},
+{"name":"カギとアリ","sub":"アリの上のカギ","ab":"j","keys":[[10,8]],"signs":[[4,8.6,"アリは上からふめる"]],"map":["....................#.............","....................#.............","....................#.............","....................#.............","....................#.............","....................#.............","....................#.............","..............*.....#.............","............a.......#.............","........########....L.............","......*.............L...*....*....","..@.................L.....A....E..","##################################"],"gold":11,"silver":19},
+{"name":"カギの倉庫","sub":"ぜんぶのカギで","ab":"j","tm":6,"keys":[[5,14],[17,11],[27,14]],"signs":[[4,11.6,"最後の倉庫。\nカギの使いみちを よく考えて"]],"map":["..........#...........#...........#.........#.....","..........#...........#...........#.........#.....","..........#...........#...........#.........#.....","..........#...........#...........#.........#.....","..........#...........#...........#.........#.....","..........#...........#...........#.........#.....","..........#...........#...........#.........#.....","..........#...........#...........#.........#.....","..........#########...#...........#.........#.....","..........#...........#...........#.........#.....","..........#.....*.....#...........#.........#.....","..........#...........#...........#.........#.....","..........L########...L...........L.........O.....","......*...L.....*.....L.....*.....L.....*...O.*...","..@.......L...........L...........L...T.....O..E..","##################################################"],"gold":15,"silver":25}
 ];
 /* きょうりょくステージ（2人用）。load(100+k) で読む */
 const COOP=[
@@ -415,7 +424,7 @@ const COOP=[
 ];
 
 LEVELS.forEach(parseMap);
-const SOLID={'#':1,M:1,B:1,C:1,'<':1,'>':1,F:1,X:1,R:1,U:1,S:1,D:1,G:1,W:1,I:1,Y:1,Z:1,O:1,T:1};
+const SOLID={'#':1,M:1,B:1,C:1,'<':1,'>':1,F:1,X:1,R:1,U:1,S:1,D:1,G:1,W:1,I:1,Y:1,Z:1,O:1,T:1,L:1};
 /* 音楽のテンポ。プレス・泡・大砲・動く足場はすべてこの拍に合わせて動く（音はめ） */
 const BEAT=.65,BAR=BEAT*4,STEP8=BEAT/2;
 const FANH=9;
@@ -435,13 +444,13 @@ function parseMap(Lv){if(!Lv.map||Lv.W)return;Lv.H=Lv.map.length;Lv.W=Lv.map[0].
   a.push(ch)}g.push(a)});Lv.grid0=g;if(!Lv.cp.length)delete Lv.cp;if(!Lv.box.length)delete Lv.box;if(!Lv.bub.length)delete Lv.bub;if(!Lv.en.length)delete Lv.en}
 function build(Lv){if(Lv.map){parseMap(Lv);return Lv.grid0.map(r=>r.slice())}const g=[];for(let r=0;r<Lv.H;r++)g.push(new Array(Lv.W).fill('.'));
  for(const [ch,x,y,w,h] of Lv.ops)for(let r=y;r<y+h;r++)for(let c=x;c<x+w;c++)if(r>=0&&r<Lv.H&&c>=0&&c<Lv.W)g[r][c]=ch;return g}
-let mates=[],swN=0,mateN=0,freezeT=0,coopWait=0,boxes=[],boxMap=new Map(),cs=0,swHold=new Set(),doorHold=new Set(),plateOn={P:0,Q:0},wfB=-1e9,swCd=0,swTouch=false,swFlash=0,swCells=[],doorCells=[],plateCells=[],bbCells=[],bbHold=new Set(),bbLast=-1,tmEnd=-1,tmTouch=false,tmHold=new Set(),tmLB=-1,tmCells=[];
+let mates=[],swN=0,mateN=0,freezeT=0,coopWait=0,boxes=[],boxMap=new Map(),cs=0,swHold=new Set(),doorHold=new Set(),plateOn={P:0,Q:0},wfB=-1e9,swCd=0,swTouch=false,swFlash=0,swCells=[],doorCells=[],plateCells=[],bbCells=[],bbHold=new Set(),bbLast=-1,tmEnd=-1,tmTouch=false,tmHold=new Set(),tmLB=-1,tmCells=[],kN=0,kGot=new Set(),lkOpen=new Set();
 const tile=(c,r)=>{if(r<0||c<0||r>=L.H||c>=L.W)return'M';const k=r*L.W+c;if(boxMap.has(k))return'X';const t=grid[r][c];
  switch(t){case'R':return cs===0&&!swHold.has(k)?'R':'r';case'U':return cs===1&&!swHold.has(k)?'U':'u';
   case'D':return plateOn.P||doorHold.has(k)?'d':'D';case'G':return plateOn.Q||doorHold.has(k)?'g':'G';
   case'W':return(!P||!P.sq)&&r>=wfB-.02?'W':'w';
   case'Y':return bbPh()===0&&!bbHold.has(k)?'Y':'y';case'Z':return bbPh()===1&&!bbHold.has(k)?'Z':'z';
-  case'O':return gt<tmEnd||tmHold.has(k)?'0':'O'}return t};
+  case'O':return gt<tmEnd||tmHold.has(k)?'0':'O';case'L':return lkOpen.has(k)?'0':'L'}return t};
 const bbPh=()=>Math.floor(gt/BAR)&1;
 let crumb={},fans=[],cpAt=null,cps=[];
 let gt=0,hitStop=0,ft=0,floodY0=0,floodY=1e9,ens=[],bubs=[],vents=[],mvs=[],cans=[],combo=0,comboT=0,padHit={},kickY=0,crCells=[];const BUBV=3.4;
@@ -662,7 +671,23 @@ function drawRings(){if(!L.ring)return;for(let i=0;i<L.ring.length;i++){const g=
  cx.fillStyle=col+'40';cx.beginPath();cx.arc(0,0,T*.62,0,TAU);cx.fill();
  for(let k=0;k<3;k++){cx.strokeStyle=k?col:'#fff';cx.globalAlpha=k?.9-k*.2:.9;cx.lineWidth=Math.max(1.5,T*(k?.07:.1));cx.beginPath();const a0=(j?-1:1)*gt*(2.4+k*.8)+k*2;cx.arc(0,0,T*(.56-k*.12),a0,a0+TAU*.72);cx.stroke()}
  cx.globalAlpha=1;cx.fillStyle='#fff';cx.font=`800 ${Math.max(9,T*.3)|0}px "M PLUS Rounded 1c",sans-serif`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText(j?'B':'A',0,1);cx.fillStyle=col;cx.fillText(j?'B':'A',0,0);cx.restore()}}}
-function touch(dt){ringStep();
+// カギ L.keys:[[x,y],...] をひろうと1本もてる。カギをもってじょう前 L にさわると、つながったじょう前がまとめて開く（カギは1本へる）。やられると元にもどる
+function keyStep(){if(!L.keys||P.dead)return;
+ L.keys.forEach(([c,r],i)=>{if(kGot.has(i))return;if(Math.abs(P.x-(c+.5))<.55+P.w/2-.2&&Math.abs(P.y-(r+.5))<.55+P.h/2-.2){kGot.add(i);kN++;
+  tone('triangle',880,1320,.1,.1);tone('sine',1320,1760,.16,.07,.07);buzz(12);ring(c+.5,r+.5,'#ffcf3a');for(let k=0;k<10;k++)parts.push({x:c+.5,y:r+.5,vx:(Math.random()-.5)*5,vy:-Math.random()*4,life:.5,max:.5,r:.08,col:'#ffcf3a',g:1});P.vhv+=4}});
+ if(kN<=0)return;const L0=P.x-P.w/2-.08,R0=P.x+P.w/2+.08,T0=P.y-P.h/2-.08,B0=P.y+P.h/2+.08;
+ for(let r=Math.floor(T0);r<=Math.floor(B0);r++)for(let c=Math.floor(L0);c<=Math.floor(R0);c++){if(r<0||c<0||r>=L.H||c>=L.W||grid[r][c]!=='L'||lkOpen.has(r*L.W+c))continue;
+  kN--;const q=[[c,r]];lkOpen.add(r*L.W+c);while(q.length){const [a,b]=q.pop();for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=a+dx,y=b+dy;if(x>=0&&y>=0&&x<L.W&&y<L.H&&grid[y][x]==='L'&&!lkOpen.has(y*L.W+x)){lkOpen.add(y*L.W+x);q.push([x,y])}}
+   for(let k=0;k<5;k++)parts.push({x:a+Math.random(),y:b+Math.random(),vx:(Math.random()-.5)*4,vy:-Math.random()*3,life:.45,max:.45,r:.09,col:k%2?'#ffcf3a':'#c98a00',g:1})}
+  tone('square',660,990,.06,.07);tone('triangle',1320,1320,.2,.07,.06);tone('triangle',1760,1760,.25,.05,.14);buzz(16);shake(.08);return}}
+function drawKeyTag(){if(!L.keys||!kN||P.dead)return;const x=sx(P.x),y=sy(P.y-P.h/2)-T*.55;cx.save();cx.translate(x+T*.5,y);const s=T*.28;
+ cx.fillStyle='#fff';cx.beginPath();cx.arc(0,0,s*1.25,0,TAU);cx.fill();drawKeyIcon(0,0,s*.9);if(kN>1){cx.fillStyle='#5a3a00';cx.font=`800 ${s*.9|0}px "M PLUS Rounded 1c",sans-serif`;cx.textAlign='left';cx.textBaseline='middle';cx.fillText('×'+kN,s*1.35,0)}cx.restore()}
+function drawKeyIcon(x,y,s){cx.save();cx.translate(x,y);cx.rotate(-.6);cx.strokeStyle='#c98a00';cx.fillStyle='#ffcf3a';cx.lineWidth=Math.max(1,s*.18);
+ cx.beginPath();cx.arc(-s*.45,0,s*.42,0,TAU);cx.fill();cx.stroke();cx.fillStyle='#fff3c4';cx.beginPath();cx.arc(-s*.45,0,s*.16,0,TAU);cx.fill();
+ cx.fillStyle='#ffcf3a';cx.fillRect(-s*.05,-s*.12,s*1.05,s*.24);cx.strokeRect(-s*.05,-s*.12,s*1.05,s*.24);cx.fillRect(s*.62,s*.1,s*.16,s*.26);cx.fillRect(s*.85,s*.1,s*.14,s*.2);cx.restore()}
+function drawKeys(){if(!L.keys)return;L.keys.forEach(([c,r],i)=>{if(kGot.has(i))return;const x=sx(c+.5),y=sy(r+.5+Math.sin(gt*3+i)*.08);
+ cx.fillStyle='rgba(255,207,58,.25)';cx.beginPath();cx.arc(x,y,T*.42,0,TAU);cx.fill();drawKeyIcon(x,y,T*.36)})}
+function touch(dt){ringStep();keyStep();
  const L0=P.x-P.w/2,R0=P.x+P.w/2,T0=P.y-P.h/2,B0=P.y+P.h/2;
  for(let r=Math.floor(T0);r<=Math.floor(B0);r++)for(let c=Math.floor(L0);c<=Math.floor(R0);c++){const t=tile(c,r);
   if(t==='^'&&R0>c+.12&&L0<c+.88&&B0>r+.45){die();return false}
@@ -773,7 +798,7 @@ function drawTiles(w,h){
   if(ch==='.'||ch==='E')continue;
   const x=Math.floor(sx(c)),y=Math.floor(sy(r)),s=Math.ceil(t)+1;
   if(ch==='O'){if(r<0)continue;cx.fillStyle='#12040f';cx.fillRect(x,y,s,s);continue}
-  if('RUSPQDGWYZOT'.includes(ch)&&drawPuzzleTile(ch,c,r,x,y,t,s))continue;
+  if('RUSPQDGWYZOTL'.includes(ch)&&drawPuzzleTile(ch,c,r,x,y,t,s))continue;
   if(ch==='#'){
    cx.fillStyle='#f0cfa0';cx.fillRect(x,y,s,s);
    const up=!SOLID[tile(c,r-1)],dn=!SOLID[tile(c,r+1)],lf=!SOLID[tile(c-1,r)],rt=!SOLID[tile(c+1,r)];
@@ -966,7 +991,7 @@ function render(dt){
  const m=matchMedia('(prefers-reduced-motion:reduce)').matches?0:shakeA*shakeA*T*.6;
  kickY*=Math.exp(-dt*10);const ky=RM.matches?0:kickY*T*.5;
  cx.setTransform(dpr,0,0,dpr,(Math.random()-.5)*m*dpr,((Math.random()-.5)*m+ky)*dpr);
- drawBG(w,h);if(state!=='title')drawSigns();drawWind();drawTiles(w,h);drawMovers();drawBoxes();drawCps();drawRings();drawExit();drawSugar();drawCans(0);drawEnemies();drawShades();if(!P.can)drawPlayer();drawCans(1);drawBubbles();drawPress();drawFlood(w,h);drawParts();
+ drawBG(w,h);if(state!=='title')drawSigns();drawWind();drawTiles(w,h);drawMovers();drawBoxes();drawCps();drawRings();drawKeys();drawExit();drawSugar();drawCans(0);drawEnemies();drawShades();if(!P.can)drawPlayer();drawCans(1);drawBubbles();drawPress();drawFlood(w,h);drawParts();if(state==='play')drawKeyTag();
  if(flashA>0){cx.setTransform(dpr,0,0,dpr,0,0);cx.fillStyle=`rgba(255,80,120,${flashA*.5})`;cx.fillRect(0,0,w,h)}
 }
 
@@ -1055,11 +1080,11 @@ function drawAcc(X,Y,rx,ry,fx,ey,er,gap){const a=save.acc,top=Y-ry*T*.92,u=T;if(
 
 /* ---------- 倉庫の仕掛け：角砂糖・感圧板と扉・赤青スイッチ・ウエハース ---------- */
 function resetPuzzle(){boxMap=new Map();boxes=(L.box||[]).map(([c,r])=>({c,r,ox:0,oy:0,ct:0}));for(const b of boxes)boxMap.set(b.r*L.W+b.c,b);
- if(!L.coop){swN=0;mateN=0}cs=(swN+mateN)&1;swHold=new Set();doorHold=new Set();plateOn={P:0,Q:0};swCd=0;swTouch=false;swFlash=0;tmEnd=-1;tmTouch=false;tmHold=new Set();tmLB=-1}
+ if(!L.coop){swN=0;mateN=0}cs=(swN+mateN)&1;swHold=new Set();doorHold=new Set();plateOn={P:0,Q:0};swCd=0;swTouch=false;swFlash=0;tmEnd=-1;tmTouch=false;tmHold=new Set();tmLB=-1;kN=0;kGot=new Set();lkOpen=new Set()}
 const ovP=(c,r)=>P&&!P.dead&&P.x+P.w/2>c+.02&&P.x-P.w/2<c+.98&&P.y+P.h/2>r+.02&&P.y-P.h/2<r+.98;
 function boxFree(c,r){if(r<0||c<0||r>=L.H||c>=L.W)return false;const k=r*L.W+c;if(boxMap.has(k))return false;const t=grid[r][c];
  if(t==='R')return cs!==0;if(t==='U')return cs!==1;if(t==='D')return!!plateOn.P;if(t==='G')return!!plateOn.Q;
- if(t==='Y'||t==='Z')return false;if(t==='O')return gt<tmEnd;
+ if(t==='Y'||t==='Z')return false;if(t==='O')return gt<tmEnd;if(t==='L')return lkOpen.has(k);
  if(SOLID[t])return false;return!ovP(c,r)}
 function moveBox(b,c,r){boxMap.delete(b.r*L.W+b.c);b.ox+=b.c-c;b.oy+=b.r-r;b.c=c;b.r=r;boxMap.set(r*L.W+c,b)}
 function toggleSw(){swN++;swCd=.3;applyCs()}
@@ -1092,6 +1117,9 @@ function updPuzzle(dt){swCd-=dt;swFlash=Math.max(0,swFlash-dt*3);updBeatBlocks()
  for(const k of [...doorHold]){const c=k%L.W,r=(k-c)/L.W;if(!ovP(c,r))doorHold.delete(k)}}
 function drawPuzzleTile(ch,c,r,x,y,t,s){
  const tc=tile(c,r);
+ if(ch==='L'){if(lkOpen.has(r*L.W+c)){cx.strokeStyle='rgba(201,138,0,.5)';cx.lineWidth=Math.max(1,t*.05);cx.setLineDash([t*.1,t*.1]);rr(x+t*.1,y+t*.1,t*.8,t*.8,t*.12);cx.stroke();cx.setLineDash([]);return true}
+  cx.fillStyle='#a8740a';rr(x+1,y+1,t-2,t-2,t*.14);cx.fill();cx.fillStyle='#ffcf3a';rr(x+t*.08,y+t*.06,t*.84,t*.8,t*.12);cx.fill();
+  cx.strokeStyle='#a8740a';cx.lineWidth=Math.max(1.5,t*.08);cx.beginPath();cx.arc(x+t/2,y+t*.42,t*.16,Math.PI,0);cx.stroke();cx.fillStyle='#a8740a';rr(x+t*.28,y+t*.42,t*.44,t*.34,t*.06);cx.fill();cx.fillStyle='#ffcf3a';cx.beginPath();cx.arc(x+t/2,y+t*.56,t*.06,0,TAU);cx.fill();cx.fillRect(x+t*.48,y+t*.56,t*.04,t*.12);return true}
  if(ch==='T'){const on=gt<tmEnd,fr=on?Math.max(0,(tmEnd-gt)/((L.tm||6)*BEAT)):0;cx.fillStyle='#3b3f4a';rr(x+1,y+1,t-2,t-2,t*.16);cx.fill();
   cx.fillStyle='#fff6e0';cx.beginPath();cx.arc(x+t/2,y+t/2,t*.34,0,TAU);cx.fill();if(on){cx.fillStyle='#ff9f1c';cx.beginPath();cx.moveTo(x+t/2,y+t/2);cx.arc(x+t/2,y+t/2,t*.34,-Math.PI/2,-Math.PI/2+TAU*fr);cx.closePath();cx.fill()}
   const a=-Math.PI/2+(on?TAU*(1-fr):0);cx.strokeStyle='#3b2a20';cx.lineWidth=Math.max(1.5,t*.07);cx.lineCap='round';cx.beginPath();cx.moveTo(x+t/2,y+t/2);cx.lineTo(x+t/2+Math.cos(a)*t*.26,y+t/2+Math.sin(a)*t*.26);cx.stroke();return true}
@@ -1542,16 +1570,16 @@ function coopWin(){state='clear';hideToast();SFX.clear();for(let i=0;i<30;i++)sp
 toTitle(false);requestAnimationFrame(frame);
 /* 自動テスト用：状態の保存と復元（ソルバーが全ステージを実際の物理で解くのに使う） */
 function __snap(){const p=Object.assign({},P);p.mvOn=P.mvOn?mvs.indexOf(P.mvOn):-1;p.bub=P.bub?bubs.indexOf(P.bub):-1;p.can=P.can?cans.indexOf(P.can):-1;delete p.off;delete p.ov;
- return{p,time,gt,deadT,hitStop,freezeT,state,deaths,crumb:Object.keys(crumb).length?JSON.stringify(crumb):'',boxes:boxes.map(b=>({...b})),swN,mateN,cs,swHold:[...swHold],doorHold:[...doorHold],bbHold:[...bbHold],bbLast,tmEnd,tmTouch,tmHold:[...tmHold],tmLB,plateOn:{...plateOn},swCd,swTouch,
+ return{p,time,gt,deadT,hitStop,freezeT,state,deaths,crumb:Object.keys(crumb).length?JSON.stringify(crumb):'',boxes:boxes.map(b=>({...b})),swN,mateN,cs,swHold:[...swHold],doorHold:[...doorHold],bbHold:[...bbHold],bbLast,tmEnd,tmTouch,tmHold:[...tmHold],tmLB,kN,kGot:[...kGot],lkOpen:[...lkOpen],plateOn:{...plateOn},swCd,swTouch,
   cps:cps.map(k=>k.on),cpAt,sug:sug.map(s=>[s.got,s.px,s.py]),ens:ens.map(e=>({...e})),bubs:bubs.map(b=>({...b})),vk:vents.map(v=>v.k),mvs:mvs.map(m=>[m.x,m.y,m.px,m.py,m.vx]),ft,floodY0,floodY,stick:In.stick,combo,comboT,swFlash}}
 function __restore(S){const off=P.off,ov=P.ov;time=S.time;gt=S.gt;deadT=S.deadT;hitStop=S.hitStop;freezeT=S.freezeT;state=S.state;deaths=S.deaths;
  crumb=S.crumb?JSON.parse(S.crumb):{};for(const [c,r] of crCells){const q=crumb[c+','+r];grid[r][c]=q&&q.gone?'c':'C'}
  boxes=S.boxes.map(b=>({...b}));boxMap=new Map();for(const b of boxes)boxMap.set(b.r*L.W+b.c,b);
- swN=S.swN;mateN=S.mateN;cs=S.cs;swHold=new Set(S.swHold);doorHold=new Set(S.doorHold);bbHold=new Set(S.bbHold||[]);bbLast=S.bbLast==null?-1:S.bbLast;tmEnd=S.tmEnd==null?-1:S.tmEnd;tmTouch=!!S.tmTouch;tmHold=new Set(S.tmHold||[]);tmLB=S.tmLB==null?-1:S.tmLB;plateOn={...S.plateOn};swCd=S.swCd;swTouch=S.swTouch;swFlash=S.swFlash;
+ swN=S.swN;mateN=S.mateN;cs=S.cs;swHold=new Set(S.swHold);doorHold=new Set(S.doorHold);bbHold=new Set(S.bbHold||[]);bbLast=S.bbLast==null?-1:S.bbLast;tmEnd=S.tmEnd==null?-1:S.tmEnd;kN=S.kN||0;kGot=new Set(S.kGot||[]);lkOpen=new Set(S.lkOpen||[]);tmTouch=!!S.tmTouch;tmHold=new Set(S.tmHold||[]);tmLB=S.tmLB==null?-1:S.tmLB;plateOn={...S.plateOn};swCd=S.swCd;swTouch=S.swTouch;swFlash=S.swFlash;
  cps.forEach((k,i)=>k.on=S.cps[i]);cpAt=S.cpAt;sug.forEach((s,i)=>{[s.got,s.px,s.py]=S.sug[i]});ens=S.ens.map(e=>({...e}));bubs=S.bubs.map(b=>({...b}));vents.forEach((v,i)=>v.k=S.vk[i]);
  mvs.forEach((m,i)=>{[m.x,m.y,m.px,m.py,m.vx]=S.mvs[i]});ft=S.ft;floodY0=S.floodY0;floodY=S.floodY;setStick(S.stick);combo=S.combo;comboT=S.comboT;
  P=Object.assign({},S.p,{off,ov});P.mvOn=S.p.mvOn>=0?mvs[S.p.mvOn]:null;P.bub=S.p.bub>=0?bubs[S.p.bub]:null;P.can=S.p.can>=0?cans[S.p.can]:null}
-window.__game={snap:__snap,restore:__restore,get gt(){return gt},get ens(){return ens},get bubs(){return bubs},get mvs(){return mvs},get cans(){return cans},get floodY(){return floodY},get grid(){return grid},tile:(c,r)=>tile(c,r),set parts(v){parts=v},COOP,LEVELS,get sw(){return [swN,mateN,cs]},get MP(){return MP},get boxes(){return boxes},get cs(){return cs},get plateOn(){return plateOn},save,get P(){return P},get cps(){return cps},In,start,step,toTitle,openSheet,get state(){return state},get L(){return L},get sug(){return sug},get tmLeft(){return tmEnd>gt?Math.ceil((tmEnd-gt)/BEAT):0}};
+window.__game={snap:__snap,restore:__restore,get gt(){return gt},get ens(){return ens},get bubs(){return bubs},get mvs(){return mvs},get cans(){return cans},get floodY(){return floodY},get grid(){return grid},tile:(c,r)=>tile(c,r),set parts(v){parts=v},COOP,LEVELS,get sw(){return [swN,mateN,cs]},get MP(){return MP},get boxes(){return boxes},get cs(){return cs},get plateOn(){return plateOn},save,get P(){return P},get cps(){return cps},In,start,step,toTitle,openSheet,get state(){return state},get L(){return L},get sug(){return sug},get tmLeft(){return tmEnd>gt?Math.ceil((tmEnd-gt)/BEAT):0},get kN(){return kN},get lk(){return lkOpen.size},get kg(){return kGot.size}};
 }
 </script>
 </body>

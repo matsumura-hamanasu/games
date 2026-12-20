@@ -276,12 +276,12 @@ const unlockStage=k=>{for(const i in UNLOCK)if(UNLOCK[i]===k)return +i;return -1
 const KEYS=Object.keys(GU);let RND=Math.random;const GOLD='#e0a000';
 const BT={s:{hp:4,c:'#fffdf7',c2:'#efe4cf',e:'#d9cbb3'},c:{hp:9,c:'#93603c',c2:'#6d4127',e:'#4f2e1a'},h:{hp:16,c:'rgba(255,190,70,.85)',c2:'rgba(230,140,10,.85)',e:'#c97a00'},
  m:{hp:1e9,inv:1,fix:1,c:'#c9d3dc',c2:'#8e9aa6',e:'#5f6b77'},j:{hp:1e9,inv:1,fix:1,c:'#ff9ec4',c2:'#ff5f97',e:'#d93a76'},g:{hp:1e9,inv:1,fix:1,c:'#ffe08a',c2:'#ffc23d',e:'#c98a00'},
- r:{hp:1e9,inv:1,c:'#ff6b8e',c2:'#e0245a',e:'#a3123f'},x:{hp:1.5,c:'#4fb6ff',c2:'#1f86d6',e:'#1263a6'},t:{hp:1e9,inv:1,fix:1,c:'rgba(255,255,255,.35)',c2:'rgba(255,255,255,.2)',e:'#fff'},b:{hp:.5,fix:1,c:'#ff5f6e',c2:'#d93a4a',e:'#a5202f'},q:{hp:1e9,inv:1,fix:1,c:'#ffd36b',c2:'#f0a020',e:'#b86b00'},v:{hp:1e9,inv:1,fix:1,c:'#6b7a8a',c2:'#4a5664',e:'#2f3842'}};
+ i:{hp:1e9,inv:1,fix:1,c:'#dff6ff',c2:'#9fdcf5',e:'#5fb4dc'},r:{hp:1e9,inv:1,c:'#ff6b8e',c2:'#e0245a',e:'#a3123f'},x:{hp:1.5,c:'#4fb6ff',c2:'#1f86d6',e:'#1263a6'},t:{hp:1e9,inv:1,fix:1,c:'rgba(255,255,255,.35)',c2:'rgba(255,255,255,.2)',e:'#fff'},b:{hp:.5,fix:1,c:'#ff5f6e',c2:'#d93a4a',e:'#a5202f'},q:{hp:1e9,inv:1,fix:1,c:'#ffd36b',c2:'#f0a020',e:'#b86b00'},v:{hp:1e9,inv:1,fix:1,c:'#6b7a8a',c2:'#4a5664',e:'#2f3842'}};
 // ステージの部品（x, 地面からの高さ, 幅, 高さ, 種類）
 const tw=(x,n,t='s',w=30,h=60,y0=0)=>Array.from({length:n},(_,i)=>[x,y0+i*h,w,h,t]);
 const tb=(x,w,leg,t='s',top='c',y0=0)=>[[x,y0,20,leg,t],[x+w-20,y0,20,leg,t],[x-6,y0+leg,w+12,18,top]];
 const cg=(x,w,h,t='h',y0=0)=>[[x,y0,18,h,t],[x+w-18,y0,18,h,t],[x,y0+h,w,18,t]];
-const AREA=[{n:'お菓子の丘',c:'#ff6f9c',from:0},{n:'チョコの谷',c:'#a0603a',from:8},{n:'飴の城',c:'#f0a020',from:16},{n:'ソーダの海',c:'#2f9fe0',from:24},{n:'ゼリーの雲',c:'#9a6ad8',from:32},{n:'わたあめの森',c:'#e86fb5',from:40},{n:'グミ工場',c:'#2fb39a',from:48},{n:'キャラメル遊園地',c:'#e0892f',from:56},{n:'シーソー公園',c:'#ff7a9c',from:64},{n:'おかし配送センター',c:'#5a8fd8',from:72},{n:'あめ玉ボウリング場',c:'#e0245a',from:80}];
+const AREA=[{n:'お菓子の丘',c:'#ff6f9c',from:0},{n:'チョコの谷',c:'#a0603a',from:8},{n:'飴の城',c:'#f0a020',from:16},{n:'ソーダの海',c:'#2f9fe0',from:24},{n:'ゼリーの雲',c:'#9a6ad8',from:32},{n:'わたあめの森',c:'#e86fb5',from:40},{n:'グミ工場',c:'#2fb39a',from:48},{n:'キャラメル遊園地',c:'#e0892f',from:56},{n:'シーソー公園',c:'#ff7a9c',from:64},{n:'おかし配送センター',c:'#5a8fd8',from:72},{n:'あめ玉ボウリング場',c:'#e0245a',from:80},{n:'アイスのみずうみ',c:'#2fa8e0',from:88}];
 const ST=[
  // ---- エリア1 お菓子の丘 ----
  {n:'はじめの一粒',hint:'画面のどこでも、引っぱって離すと飛ぶよ',bag:['tough','kaju','pure'],
@@ -473,6 +473,23 @@ const ST=[
   b:[[300,150,170,16,'v'],[300,0,14,150,'m'],[400,166,46,46,'r'],[456,166,20,40,'s','f'],[530,50,70,14,'m','f']],e:[[555,0,'n'],[585,0,'n'],[380,0,'w']]},
  {n:'ボウリング場の王さま',hint:'ボス！ 王さまはトンネルの奥。大玉を何回も ぶつけよう',bag:['tough','tsubu','bear','fettu','ninja'],boss:1,
   b:[[300,0,46,46,'r'],[360,0,46,46,'r'],[420,62,180,14,'m','f'],[420,76,14,60,'m','f']],e:[[540,0,'b'],[470,0,'n'],[500,76,'h']]},
+ // ---- エリア12 アイスのみずうみ：氷の台 'i'（のっている敵は当てるとすべる。はしから落とせば大ダメージ） ----
+ {n:'つるつるの台',hint:'大きい菌は かたい。氷の台から すべらせて落とそう',bag:['tough','tsubu','poi'],
+  b:[[360,320,140,14,'i']],e:[[430,334,'b'],[420,0,'n'],[560,0,'n']]},
+ {n:'氷のドミノ',hint:'先頭の菌を押すと、となりの菌が押し出される',bag:['tough','tsubu','poi'],
+  b:[[330,300,170,14,'i']],e:[[380,314,'h'],[425,314,'h'],[470,314,'h']]},
+ {n:'ボムでおしだせ',hint:'ばくだんの爆風は、氷の上の敵を ふきとばす',bag:['tough','tsubu','poi'],
+  b:[[340,330,170,14,'i'],[350,344,30,30,'x']],e:[[420,344,'b'],[480,344,'b']]},
+ {n:'2だんの氷',hint:'上の台から落ちても、下の氷で またすべる',bag:['tough','tsubu','ninja'],
+  b:[[330,380,110,14,'i'],[380,220,120,14,'i']],e:[[380,394,'b'],[420,234,'h'],[465,234,'h']]},
+ {n:'すきまをねらえ',hint:'氷の上には屋根。低く まっすぐ当てよう',bag:['tough','tsubu','poi'],
+  b:[[340,260,170,14,'i'],[340,330,170,14,'m','f']],e:[[400,274,'h'],[450,274,'h'],[490,274,'h']]},
+ {n:'よろいとスケート',hint:'よろい菌は前からだと かたい。でも氷の上なら…',bag:['tough','tsubu','fettu'],
+  b:[[330,320,180,14,'i']],e:[[380,334,'d'],[430,334,'d'],[480,334,'d']]},
+ {n:'氷の上の大玉',hint:'大玉は氷の上を よくころがる',bag:['tough','tsubu','poi'],
+  b:[[320,250,190,14,'i'],[328,264,46,46,'r'],[320,314,190,12,'m','f']],e:[[420,264,'h'],[460,264,'h'],[495,264,'h']]},
+ {n:'氷の女王',hint:'ボス！ 女王はとても重い。何度も当てて 台から落とせ',bag:['tough','bear','tsubu','fettu','ninja'],boss:1,
+  b:[[340,340,180,14,'i'],[340,354,14,40,'m','f']],e:[[440,354,'k'],[385,354,'h'],[560,0,'n']]},
  {n:'おためし広場',hint:'手に入れたグミを何回でも試せる練習場',bag:[],free:1,
   b:[[300,0,30,80,'s'],[400,0,30,120,'c'],[480,0,20,160,'h'],[290,80,150,20,'s'],[540,0,40,60,'s']],e:[[350,100],[440,120],[560,60],[350,0],[450,0]]}
 ];
@@ -684,6 +701,9 @@ function drawGim(){
   for(let i=0;i<3;i++){ctx.strokeStyle=`rgba(${PC.map(c=>Math.min(255,c+i*30))},${.9-i*.25})`;ctx.lineWidth=5-i;ctx.beginPath();ctx.arc(0,0,22-i*6,i,i+4.6);ctx.stroke()}ctx.restore()}));
 }
 function drawBlock(b){
+ if(b.t==='i'){const g=ctx.createLinearGradient(b.x,b.y,b.x,b.y+b.h);g.addColorStop(0,'#f4fcff');g.addColorStop(1,'#a8def5');ctx.fillStyle=g;rr(ctx,b.x,b.y,b.w,b.h,Math.min(6,b.h/2));ctx.fill();ctx.strokeStyle='#5fb4dc';ctx.lineWidth=2;ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.9)';for(let i=b.x+10;i<b.x+b.w-14;i+=38){ctx.beginPath();ctx.moveTo(i,b.y+3);ctx.lineTo(i+10,b.y+3);ctx.lineTo(i+4,b.y+b.h-3);ctx.lineTo(i-6,b.y+b.h-3);ctx.closePath();ctx.globalAlpha=.55;ctx.fill();ctx.globalAlpha=1}
+  ctx.fillStyle='#e9f9ff';for(let i=b.x+6;i<b.x+b.w-6;i+=16){ctx.beginPath();ctx.moveTo(i,b.y+b.h);ctx.lineTo(i+6,b.y+b.h);ctx.lineTo(i+3,b.y+b.h+6+((i*7)%5));ctx.closePath();ctx.fill()}return}
  if(b.t==='r'){const R=b.w/2,cx=b.x+R,cy=b.y+b.h/2;ctx.fillStyle='rgba(80,20,40,.18)';ctx.beginPath();ctx.ellipse(cx,b.y+b.h+1,R*.8,4,0,0,7);ctx.fill();
   ctx.save();ctx.translate(cx,cy);ctx.rotate(b.rot||0);ctx.beginPath();ctx.arc(0,0,R,0,7);ctx.fillStyle=b.hit>0?'#fff':'#fff3f6';ctx.fill();ctx.clip();
   ctx.fillStyle='#ff4f7e';for(let i=0;i<6;i++){ctx.beginPath();ctx.moveTo(0,0);for(let k=0;k<=8;k++){const t=k/8,a=i*Math.PI/3+t*1.6,rr2=t*R*1.1;ctx.lineTo(Math.cos(a)*rr2,Math.sin(a)*rr2)}for(let k=8;k>=0;k--){const t=k/8,a=i*Math.PI/3+.45+t*1.6,rr2=t*R*1.1;ctx.lineTo(Math.cos(a)*rr2,Math.sin(a)*rr2)}ctx.fill()}
@@ -810,7 +830,7 @@ function burst(x,y,c,n,sp=5){for(let i=0;i<n;i++){const a=Math.random()*7,s=Math
 function callout(x,y,t,c){TX.push({x:Math.max(80,Math.min(W-70,x)),y,t,c,l:60,s:.6,v:0})}
 function blast(x,y,R,dmg,bf,col){
  if(!RM)shake=10;FX.push({ring:1,x,y,R,l:20,c:col});burst(x,y,col,28,8);sfx('boom');
- E.forEach(e=>{const d=Math.hypot(e.x-x,e.y-y)-e.r;if(d<R)hurtEnemy(e,dmg*(d<R*.5?1:.7));if(e.bal&&!e.dead&&Math.hypot(e.x-x,e.y-e.r-22-y)<R+12)popBal(e)});
+ E.forEach(e=>{const d=Math.hypot(e.x-x,e.y-y)-e.r;if(d<R){hurtEnemy(e,dmg*(d<R*.5?1:.7));if(!e.dead&&onIce(e))slideE(e,Math.sign(e.x-x||1)*dmg*.9)}if(e.bal&&!e.dead&&Math.hypot(e.x-x,e.y-e.r-22-y)<R+12)popBal(e)});
  B.forEach(b=>{const cx=Math.max(b.x,Math.min(x,b.x+b.w)),cy=Math.max(b.y,Math.min(y,b.y+b.h));if(Math.hypot(x-cx,y-cy)<R){if(b.t==='r'){const d=b.x+b.w/2-x;rollPush(b,Math.sign(d||1)*Math.min(9,dmg*1.1))}hurtBlock(b,dmg*bf);if(b.t==='q'&&y<b.y+b.h&&Math.abs(x-(b.x+b.w/2))>b.w*.15)seesaw(b,x<b.x+b.w/2?-1:1,12)}if(b.rope&&Math.abs(b.x+b.w/2-x)<R&&y>b.rope-R*.7&&y<b.y+R*.7)cutRope(b)});
 }
 function mk(k,x,y,vx,vy,o={}){const g=GU[k];return Object.assign({k,x,y,vx,vy,r:g.r,m:g.m,e:g.e,a:0,t:0,alive:1,main:0,used:0,rest:0,sq:0,ghost:g.ghost,hitE:new Set()},o)}
@@ -867,7 +887,7 @@ function stepP(p){
     if(p.k==='shige'&&!p.used){ability(p);return}
     let dm=sp*p.m*.62+(p.dash?9:0)+(p.fizz?5:0)+(p.grow?6:0);
     if(e.k==='d'&&dx<0&&dy>-e.r*.6&&!p.grow){dm*=.25;callout(e.x,e.y-34,'カキン！','#7a8796');sfx('clank');e.sq=.25;burst(e.x-e.r,e.y,'#fff',8,4)}
-    hurtEnemy(e,dm,0,p);p.sq=.3;if(p.k==='sour')souring(e.x,e.y,130);if(p.stomp){blast(p.x,p.y,130,7,1.3,'#e8dcf5');p.stomp=0}
+    hurtEnemy(e,dm,0,p);if(!e.dead&&onIce(e))slideE(e,p.vx*.75);p.sq=.3;if(p.k==='sour')souring(e.x,e.y,130);if(p.stomp){blast(p.x,p.y,130,7,1.3,'#e8dcf5');p.stomp=0}
     if(p.k==='kaju'&&!p.stuck){p.stuck=1;p.st=40;p.vx=p.vy=0;sfx('thud');return}
     if(!p.dash&&!p.grow){const nx=dx/(d||1),ny=dy/(d||1),vn=p.vx*nx+p.vy*ny;if(vn<0){p.vx-=(1+p.e)*vn*nx;p.vy-=(1+p.e)*vn*ny}}
    }});
@@ -929,6 +949,16 @@ function convey(){let m=0;
   if(E.some(e=>!e.dead&&e.y+e.r>o.y+2&&e.y-e.r<o.y+o.h-2&&Math.abs(e.x-(nx+o.w/2))<o.w/2+e.r*.7&&Math.abs(e.x-(o.x+o.w/2))>=o.w/2+e.r*.6))continue;
   o.x=nx;m=1}
  return m}
+// 氷 'i'：のっている敵は、当てると つるーっとすべる（はしから落ちると落下ダメージ。ほかの敵にぶつかると押し出す）
+function onIce(e){if(e.bal||e.vy!==0)return false;for(const b of B)if(!b.dead&&b.t==='i'&&e.x>b.x-2&&e.x<b.x+b.w+2&&Math.abs(e.y+e.r-b.y)<2)return true;return false}
+function slideE(e,v){if(Math.abs(v)<.8||window.__iOff)return;e.vx=Math.max(-10,Math.min(10,(e.vx||0)+v));if(Math.abs(v)>2.5){callout(e.x,e.y-e.r-18,'ツルーッ','#2f9fe0');sfx('tap')}}
+function slideStep(){let m=0;for(const e of E){if(e.dead||e.bal||!e.vx)continue;m=1;const nx=e.x+e.vx,bot=e.y+e.r;let blk=nx<SX+140||nx>W-e.r;
+  if(!blk)for(const b of B){if(b.dead||b.t==='t')continue;if(b.y<bot-2&&b.y+b.h>e.y-e.r&&nx+e.r*.8>b.x&&nx-e.r*.8<b.x+b.w){blk=1;break}}
+  if(!blk)for(const o of E){if(o===e||o.dead||o.bal)continue;if(Math.abs(o.x-nx)<e.r+o.r-2&&Math.abs(o.y-e.y)<Math.max(e.r,o.r)){const v=e.vx;o.vx=(o.vx||0)+v*.95;e.vx=v*.05;hurtEnemy(o,Math.abs(v)*.6,1);burst((e.x+o.x)/2,e.y,'#bfeaff',6,3);sfx('thud');blk=2;break}}
+  if(blk===1){if(Math.abs(e.vx)>2){sfx('thud');burst(e.x+Math.sign(e.vx)*e.r,e.y,'#bfeaff',6,3)}e.vx=-e.vx*.3}else if(!blk){e.x=nx;e.bx=nx}
+  if(e.vy===0&&supported(e,e.x-e.r*.5,e.x+e.r*.5,e.y+e.r)!==null){e.vx*=onIce(e)?.992:.75;if(frame%3===0&&onIce(e)&&Math.abs(e.vx)>1.5)FX.push({x:e.x-Math.sign(e.vx)*e.r*.6,y:e.y+e.r-2,vx:-e.vx*.1,vy:-.3,l:16,c:'#e6f8ff',s:4,rot:0,ng:1})}
+  if(Math.abs(e.vx)<.15)e.vx=0}
+ return m}
 // あめ玉 'r'：たたくと ころがる大玉。ころがった先の敵をはね、ブロックにぶつかると こわす（速いほど強い）
 function rollPush(b,v){if(Math.abs(v)<.6||window.__rOff)return;b.vx=Math.max(-11,Math.min(11,(b.vx||0)+v));if(Math.abs(v)>2.5){b.hit=4;callout(b.x+b.w/2,b.y-24,'ゴロン！','#e0245a');sfx('boing')}}
 function roll(){let m=0;
@@ -952,6 +982,7 @@ function physWorld(){
   b.x=nx;b.y=ny}
  if(convey())moving=1;
  if(roll())moving=1;
+ if(slideStep())moving=1;
  if(BOOM.length){moving=1;BOOM.forEach(o=>o.f--);const go=BOOM.filter(o=>o.f<=0);BOOM=BOOM.filter(o=>o.f>0);go.forEach(o=>{if(o.z){blast(o.x,o.y,125,8,1.4,'#ff9a3d');callout(o.x,o.y-30,'ドカーン！','#e05a00')}else{blast(o.x,o.y,95,6,1.4,'#7fd3ff');callout(o.x,o.y-30,'シュワーン！','#1f86d6')}})}
  const sorted=B.filter(b=>!b.dead).sort((a,c)=>(c.y+c.h)-(a.y+a.h));
  for(const b of sorted){

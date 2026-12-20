@@ -26,6 +26,7 @@
     { k: 'like', t: 'ここが好き', ph: '例: 跳ねる音が気持ちいい' },
     { k: 'other', t: 'その他', ph: '自由に書いてね' }
   ];
+  var GAME_CHIPS = GAMES.map(function (g) { return { k: g, t: NAMES[g] }; }).concat([{ k: 'portal', t: 'ゲーム全体' }]);
   var WHERE = ['タイトル画面', 'あそんでいる時', 'クリア・ゲームオーバーの時', 'メニュー・設定', 'オンライン対戦・協力'];
   var MAXLEN = 800;
   var POS = { 'gummy-game': [12, 64], 'gumi-bridge': [10, 97], 'gummy-stick': [14, 64], 'gummy-escape': [14, 64, 1], 'gummy-fps': [72, 16] };
@@ -149,13 +150,14 @@
 
   /* ---------- 送る ---------- */
   function canSend() { var h = Date.now() - 3600e3; return load().filter(function (x) { return x.t > h; }).length < 5; }
-  function send(cat, where, text, chat) {
+  function send(game, cat, where, text, chat) {
+    game = NAMES[game] ? game : APP;
     var m = mask(text), cm = (chat || []).map(function (s) { return mask(s); });
     var hit = m.hit || cm.some(function (x) { return x.hit; });
     var it = {
-      id: rid(16), t: Date.now(), cat: cat, app: APP, text: m.s || (chat || []).join(' / ').slice(0, 80),
+      id: rid(16), t: Date.now(), cat: cat, app: game, text: m.s || (chat || []).join(' / ').slice(0, 80),
       p: {
-        v: 1, app: APP, cat: cat, where: String(where || '').slice(0, 40), text: m.s,
+        v: 1, app: game, from: APP, cat: cat, where: String(where || '').slice(0, 40), text: m.s,
         chat: cm.map(function (x) { return x.s.slice(0, 300); }).filter(Boolean).slice(0, 12),
         ctx: { w: innerWidth, h: innerHeight, dpr: devicePixelRatio || 1, ua: navigator.userAgent.slice(0, 160), lang: navigator.language, path: location.pathname.slice(0, 60), err: ERRS.slice() },
         u: UID, at: new Date().toISOString()
@@ -182,7 +184,7 @@
     '.ggfb-hd h2{flex:1;margin:0;font-size:18px;font-weight:800;letter-spacing:.01em}' +
     '.ggfb-x{width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:#7a6280;cursor:pointer;display:grid;place-items:center}.ggfb-x svg{width:22px;height:22px}' +
     '.ggfb-tabs{display:flex;gap:4px;margin:0 14px;padding:4px;background:#f6e3ee;border-radius:999px}' +
-    '.ggfb-tab{flex:1;height:38px;border:0;border-radius:999px;background:transparent;color:#7a6280;font:800 14px/1 "M PLUS Rounded 1c",system-ui,"Hiragino Sans",sans-serif;cursor:pointer;transition:background .15s,color .15s}' +
+    '.ggfb-tab{flex:1;height:38px;white-space:nowrap;padding:0 4px;border:0;border-radius:999px;background:transparent;color:#7a6280;font:800 14px/1 "M PLUS Rounded 1c",system-ui,"Hiragino Sans",sans-serif;cursor:pointer;transition:background .15s,color .15s}' +
     '.ggfb-tab[aria-selected=true]{background:#fff;color:#2a1630;box-shadow:0 2px 0 rgba(42,22,48,.08)}' +
     '.ggfb-tab .n{display:inline-block;min-width:18px;margin-left:4px;padding:0 5px;border-radius:9px;background:#ff4f86;color:#fff;font-size:11px;line-height:18px;font-variant-numeric:tabular-nums}' +
     '.ggfb-body{flex:1;overflow:auto;padding:14px 16px 8px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}' +
@@ -251,7 +253,7 @@
 
   /* ---------- 組み立て ---------- */
   var fab, back, sheet, tabs = {}, bodyEl, footEl, cur = 'easy', isOpen = false, toastEl;
-  var easy = { cat: null, where: null, text: '' };
+  var easy = { game: APP === 'portal' ? null : APP, cat: null, where: null, text: '' };
   var chat = { step: 0, cat: null, where: null, lines: [], log: [] };
 
   function build() {
@@ -334,6 +336,8 @@
     return row;
   }
   function renderEasy() {
+    bodyEl.appendChild(el('div', 'ggfb-lbl', 'どのゲーム？'));
+    bodyEl.appendChild(chipRow(GAME_CHIPS, easy.game, function (k) { easy.game = k; keepText(); show('easy'); }));
     bodyEl.appendChild(el('div', 'ggfb-lbl', 'どんなこと？'));
     bodyEl.appendChild(chipRow(CATS, easy.cat, function (k) { easy.cat = k; keepText(); show('easy'); }));
     var l2 = el('div', 'ggfb-lbl', 'どこで？'); l2.appendChild(el('small', '', 'えらばなくてもOK')); bodyEl.appendChild(l2);
@@ -343,18 +347,18 @@
     var cat = CATS.filter(function (c) { return c.k === easy.cat; })[0];
     ta.placeholder = cat ? cat.ph : 'あったこと・こうしてほしいことを自由に';
     bodyEl.appendChild(ta);
-    var meta = el('div', 'ggfb-meta'); var where = el('span', '', 'ゲーム: ' + (NAMES[APP] || APP)); var cnt = el('span', '', ta.value.length + ' / ' + MAXLEN); cnt.style.fontVariantNumeric = 'tabular-nums';
+    var meta = el('div', 'ggfb-meta'); var where = el('span', '', easy.game ? 'ゲーム: ' + NAMES[easy.game] : 'ゲームをえらんでね'); var cnt = el('span', '', ta.value.length + ' / ' + MAXLEN); cnt.style.fontVariantNumeric = 'tabular-nums';
     meta.appendChild(where); meta.appendChild(cnt); bodyEl.appendChild(meta);
     bodyEl.appendChild(el('p', 'ggfb-note', '名前・住所・メールなど自分のことは書かないでね（書いても自動でけします）。送った内容は公開の場所で開発に使います。画面の大きさや端末の種類も一緒に届きます。'));
     var go = el('button', 'ggfb-go', 'おくる'); go.type = 'button';
-    function upd() { easy.text = ta.value; cnt.textContent = ta.value.length + ' / ' + MAXLEN; go.disabled = !(easy.cat || ta.value.trim().length >= 2); }
+    function upd() { easy.text = ta.value; cnt.textContent = ta.value.length + ' / ' + MAXLEN; go.disabled = !easy.game || !(easy.cat || ta.value.trim().length >= 2); }
     ta.addEventListener('input', upd); upd();
     go.addEventListener('click', function () {
       if (go.disabled) return;
       if (!canSend()) { toast('たくさん送ってくれてありがとう！ 少し時間をおいてね'); return; }
       var c = easy.cat || 'other';
-      var hit = send(c, easy.where || '', ta.value, []);
-      easy = { cat: null, where: null, text: '' };
+      var hit = send(easy.game, c, easy.where || '', ta.value, []);
+      easy = { game: easy.game, cat: null, where: null, text: '' };
       done(hit);
     });
     footEl.appendChild(go);
@@ -376,8 +380,9 @@
   /* --- チャット --- */
   function botSay(t, then) { chat.log.push({ who: 'bot', t: t, wait: 1 }); if (then) chat.log[chat.log.length - 1].qr = then; }
   function startChat() {
-    chat = { step: 1, cat: null, where: null, lines: [], log: [] };
-    botSay('こんにちは！ ' + (NAMES[APP] || 'ゲーム') + 'で気になったこと、なんでも教えてね。どんなこと？', CATS.map(function (c) { return c.t; }));
+    chat = { step: 1, game: APP === 'portal' ? null : APP, cat: null, where: null, lines: [], log: [] };
+    if (!chat.game) { chat.step = 0; botSay('こんにちは！ ゲームで気になったこと、なんでも教えてね。どのゲームのこと？', GAME_CHIPS.map(function (c) { return c.t; })); }
+    else botSay('こんにちは！ ' + NAMES[chat.game] + 'で気になったこと、なんでも教えてね。どんなこと？', CATS.map(function (c) { return c.t; }).concat(['ほかのゲームのこと']));
   }
   function renderChat() {
     if (!chat.step) startChat();
@@ -416,6 +421,13 @@
     blip('msg');
     chat.log.push({ who: 'me', t: t });
     var catHit = CATS.filter(function (c) { return c.t === t; })[0];
+    if (chat.step === 1 && quick && t === 'ほかのゲームのこと') { chat.step = 0; return reply('どのゲームのこと？', GAME_CHIPS.map(function (c) { return c.t; })); }
+    if (chat.step === 0) {
+      var g = GAME_CHIPS.filter(function (c) { return c.t === t; })[0];
+      if (!g) { chat.game = chat.game || 'portal'; chat.lines.push(t); } else chat.game = g.k;
+      chat.step = 1;
+      return reply(NAMES[chat.game] === NAMES.portal ? 'どんなこと？' : NAMES[chat.game] + 'のことだね！ どんなこと？', CATS.map(function (c) { return c.t; }));
+    }
     if (chat.step === 1) {
       if (catHit) chat.cat = catHit.k; else { chat.cat = 'other'; chat.lines.push(t); }
       chat.step = 2;
@@ -432,6 +444,7 @@
       reply('ほかにもある？ なければ「これで送る」を押してね。', ['これで送る', 'もっと書く']);
     } else {
       chat.step = 1; chat.cat = null; chat.where = null; chat.lines = [];
+      if (quick && t === 'ほかにも送る') { startChat(); return redrawChat(false); }
       if (!quick) { chat.log.pop(); return userSay(t); }
       reply('じゃあ、もう一度聞くね。どんなこと？', CATS.map(function (c) { return c.t; }));
     }
@@ -444,7 +457,7 @@
   function finishChat() {
     if (!canSend()) { reply('たくさん送ってくれてありがとう！ 少し時間をおいてからまた教えてね。', null); return; }
     if (!chat.lines.length && chat.cat !== 'like' && chat.cat !== 'hard' && chat.cat !== 'easy') { reply('ひとことでいいので、くわしく書いてから送ってね！', null); return; }
-    var hit = send(chat.cat || 'other', chat.where || '', chat.lines.join('\n'), chat.log.filter(function (m) { return m.who === 'me' && ['これで送る', 'もっと書く', 'ほかにも送る'].indexOf(m.t) < 0; }).map(function (m) { return m.t; }));
+    var hit = send(chat.game || APP, chat.cat || 'other', chat.where || '', chat.lines.join('\n'), chat.log.filter(function (m) { return m.who === 'me' && ['これで送る', 'もっと書く', 'ほかにも送る', 'ほかのゲームのこと'].indexOf(m.t) < 0; }).map(function (m) { return m.t; }));
     chat.step = 4;
     reply('とどけたよ！ ありがとう。' + (hit ? 'メールアドレスや電話番号のような所はけしておいたよ。' : '') + '\n進み具合は「おくったもの」で見られるよ。ほかにもあったら、また書いてね。', ['ほかにも送る']);
     setTimeout(function () { blip('ok'); buzz(); tabs.mine.textContent = 'おくったもの'; tabs.mine.appendChild(el('span', 'n', String(load().length))); }, 560);

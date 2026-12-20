@@ -755,8 +755,11 @@ function stepP(p){
   }
   if(p.x+p.r>W+5&&p.vx>0){p.vx=-p.vx*p.e;p.x=W+5-p.r}
  }
- if(Math.hypot(p.vx,p.vy)<.5&&p.y+p.r>=G-1)p.rest++;else p.rest=0;
- if(p.rest>40||p.t>(p.k==='tough'?760:600)||p.x<-200||p.y>G+300)p.alive=0;
+ // 止まったら早めにターン終了：床だけでなく、ブロックや敵の上で止まっても数える（能力の最中は数えない）
+ const sp=Math.hypot(p.vx,p.vy),act=p.pull>0||p.whip>0||p.dash>0;
+ if(!act&&sp<.5)p.rest++;else p.rest=0;
+ if(!act&&sp<1.4)p.slow=(p.slow||0)+1;else p.slow=0;
+ if(p.rest>20||p.slow>75||p.t>(p.k==='tough'?480:420)||p.x<Math.min(0,-ox/sc)-p.r-10||p.y>G+300)p.alive=0;/* 画面の左に出たらすぐ終わり */
 }
 function supported(o,l,r,bot){
  if(bot>=G-.5)return G;
@@ -778,7 +781,7 @@ function physWorld(){
  }
  for(const e of E){
   if(e.dead)continue;e.ph+=.06;if(e.hit>0)e.hit--;if(e.weak>0){e.weak--;if(frame%8===0)FX.push({x:e.x+(Math.random()-.5)*e.r*2,y:e.y-e.r,vx:0,vy:-.6,l:24,c:'#ff8fb8',s:4,rot:1,ng:1})}
-  if(e.sour>0){e.sour--;hurtEnemy(e,.045,1);if(e.sour%60===0)souring(e.x,e.y,60);moving=1;if(frame%6===0)FX.push({x:e.x+(Math.random()-.5)*e.r,y:e.y,vx:0,vy:1,l:20,c:'#b070e0',s:4,rot:0});if(e.dead)continue}
+  if(e.sour>0){const ff=state==='fly'&&!P.length?Math.min(3,e.sour):1;const s0=e.sour;e.sour-=ff;hurtEnemy(e,.045*ff,1);/* グミが止まった後は酸を早送り（合計ダメージは同じ） */if(e.sour>0&&Math.floor(s0/60)!==Math.floor(e.sour/60))souring(e.x,e.y,60);moving=1;if(frame%6===0)FX.push({x:e.x+(Math.random()-.5)*e.r,y:e.y,vx:0,vy:1,l:20,c:'#b070e0',s:4,rot:0});if(e.dead)continue}
   if(e.bal){e.y=e.by+Math.sin(e.ph*.8)*6;if(e.dx)e.x=e.bx+Math.sin(e.ph*.35)*e.dx;continue}
   if(e.sq>0)e.sq=Math.max(0,e.sq-.03);
   if(supported(e,e.x-e.r*.5,e.x+e.r*.5,e.y+e.r)!==null&&e.vy===0){
@@ -806,7 +809,7 @@ function step(){
  FX.forEach(f=>{f.l--;if(f.heal){f.y-=.8}else if(!f.ring&&!f.die){if(f.puff){f.vx*=.88;f.vy*=.88;f.s*=1.04}else if(!f.ng)f.vy+=.22;f.x+=f.vx;f.y+=f.vy;f.rot+=.2}});FX=FX.filter(f=>f.l>0);
  TX.forEach(t=>{t.l--;const a=-300*(t.s-1)-20*t.v;t.v+=a/60;t.s+=t.v/60;t.y-=.4});TX=TX.filter(t=>t.l>0);
  if(shake>0)shake--;
- if(state==='fly'){if(!P.length&&!mv){if(++still>35)settle()}else still=0}
+ if(state==='fly'){if(!P.length&&!mv){if(++still>16)settle()}else still=0}
 }
 function settle(){
  if(VS&&VS.mode==='coop')return coopSettle();

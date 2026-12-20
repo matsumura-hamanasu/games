@@ -330,7 +330,7 @@ input[type=range]{width:55%;accent-color:var(--pink);height:32px}
 <div class="scrim" id="chal" hidden>
   <div class="sheet">
     <div class="handle"><div class="grab"></div><h2>チャレンジ <span class="chtot" id="chtot"></span></h2></div>
-    <p class="chintro">ルールがちがう28のステージ。条件を満たすと★がもらえる。★を1つとると次のステージへ。</p>
+    <p class="chintro">ルールがちがう32のステージ。条件を満たすと★がもらえる。★を1つとると次のステージへ。</p>
     <div id="chlist"></div>
   </div>
 </div>
@@ -1633,35 +1633,46 @@ const CHS=[
  {name:'はじめからライフル',rule:'ライフルを持って着地・手ごわいベア15体',n:15,give:'rifle',diff:1.4,s:[['rank',3],['win'],['kills',5]]},
  {name:'夜のスナイパー',rule:'夜・スナイパーだけ。暗がりのシルエットをねらえ',n:10,night:1,loot:['sniper'],s:[['rank',3],['win'],['hs',3]]},
  {name:'ピストル無双',rule:'ピストルを持って着地・ピストルだけ・胴への弾は半分',n:15,give:'pistol',loot:['pistol'],body:.5,s:[['rank',3],['win'],['hs',5]]},
- {name:'夜明けの決戦',rule:'夜・手ごわいベア15体・嵐が速い・受けるダメージ1.3倍',n:15,night:1,diff:1.8,zone:1.4,ptake:1.3,s:[['win'],['kills',6],['hs',5]]}
+ {name:'夜明けの決戦',rule:'夜・手ごわいベア15体・嵐が速い・受けるダメージ1.3倍',n:15,night:1,diff:1.8,zone:1.4,ptake:1.3,s:[['win'],['kills',6],['hs',5]]},
+ {name:'きんのベア',rule:'金色のベアを1体たおせば その場で優勝。金のベアは頭もかたい',n:8,gold:300,goldWin:1,s:[['gold'],['time',150],['taken',40]]},
+ {name:'夜のきんのベア',rule:'夜。光る金のベアをさがしてたおせ',n:10,night:1,gold:300,goldWin:1,s:[['gold'],['hs',2],['taken',50]]},
+ {name:'きんのベアと嵐',rule:'ショットガンだけ・嵐が速い。金のベアに近づいてたおせ',n:12,loot:['shotgun'],zone:1.8,gold:400,goldWin:1,s:[['gold'],['time',120],['kills',3]]},
+ {name:'王者ときんのベア',rule:'手ごわいベア15体。金のベアをたおして、さらに優勝せよ',n:15,diff:1.5,gold:400,s:[['win'],['gold'],['hs',4]]}
 ];
 let CH=null,CHI=-1;
 const chSave=()=>{try{return JSON.parse(localStorage.getItem('gummybr-ch')||'{}')}catch(e){return{}}};
 const chStars=()=>{const s=chSave();return CHS.reduce((a,_,i)=>a+(s[i]||0),0)};
-const chText=([k,v])=>k=='win'?'優勝する':k=='rank'?v+'位以内に入る':k=='kills'?v+'体以上たおす':k=='hs'?'ヘッドショット'+v+'回':k=='time'?Math.floor(v/60)+'分'+(v%60?v%60+'秒':'')+'以内に優勝':k=='taken'?'受けたダメージ'+v+'以下で優勝':'たおすのは'+v+'体以下で優勝';
-function chOk([k,v],r){return k=='win'?r.win:k=='rank'?r.rank<=v:k=='kills'?r.kills>=v:k=='hs'?r.hs>=v:k=='time'?r.win&&r.t<=v:k=='taken'?r.win&&r.taken<=v:r.win&&r.kills<=v}
+const chText=([k,v])=>k=='gold'?'金のベアをたおす':k=='win'?'優勝する':k=='rank'?v+'位以内に入る':k=='kills'?v+'体以上たおす':k=='hs'?'ヘッドショット'+v+'回':k=='time'?Math.floor(v/60)+'分'+(v%60?v%60+'秒':'')+'以内に優勝':k=='taken'?'受けたダメージ'+v+'以下で優勝':'たおすのは'+v+'体以下で優勝';
+function chOk([k,v],r){return k=='gold'?!!r.gold:k=='win'?r.win:k=='rank'?r.rank<=v:k=='kills'?r.kills>=v:k=='hs'?r.hs>=v:k=='time'?r.win&&r.t<=v:k=='taken'?r.win&&r.taken<=v:r.win&&r.kills<=v}
 
-const _reset=resetActors;resetActors=function(){_reset();P.taken=0;
+// 金のベア：見た目を金色に（もとの色は userData に保存して、ふだんの試合でもどす）
+function goldTint(b,on){b.gold=on?1:0;b.g.traverse(o=>{if(!o.isMesh||!o.material||!o.material.color)return;if(!o.userData.gm){o.material=o.material.clone();o.userData.gm=1;o.userData.c0=o.material.color.getHex();o.userData.e0=o.material.emissive?o.material.emissive.getHex():0}
+  if(on&&o.userData.c0===b.col){o.material.color.set(0xffc23a);if(o.material.emissive)o.material.emissive.set(0x6a4000)}else{o.material.color.set(o.userData.c0);if(o.material.emissive)o.material.emissive.set(o.userData.e0)}})}
+const _reset=resetActors;resetActors=function(){_reset();P.taken=0;P.goldK=0;BOTS.forEach(b=>{if(b.gold||b._gt)goldTint(b,false)});
   if(!CH){BOTS.forEach(b=>b.out=false);return}
-  BOTS.forEach((b,i)=>{b.out=i>=CH.n;if(b.out){b.alive=false;b.phase='out';b.g.visible=false;b.umb.visible=false;const k=A.indexOf(b);if(k>=0)A.splice(k,1)}})};
+  BOTS.forEach((b,i)=>{b.out=i>=CH.n;if(b.out){b.alive=false;b.phase='out';b.g.visible=false;b.umb.visible=false;const k=A.indexOf(b);if(k>=0)A.splice(k,1)}});
+  if(CH.gold){const gb=BOTS.find(b=>!b.out);if(gb){gb.hp=CH.gold;gb._gt=1;goldTint(gb,true)}}};
 const _loot=scatterLoot;scatterLoot=function(){_loot();if(!CH)return;
   const guns=['pistol','rifle','shotgun','sniper'];
   for(const it of [...IT]){if(CH.heal===false&&it.k=='heal'){removeItem(it);continue}
     if(CH.loot&&guns.includes(it.k)&&!CH.loot.includes(it.k)){const y=it.y,x=it.x,z=it.z;removeItem(it);addItem(CH.loot[(Math.random()*CH.loot.length)|0],x,z,y)}}
   for(let i=IT.length-1;i>=0;i--)if(!IT[i].alive)IT.splice(i,1)};
 const _zs=zoneStep;zoneStep=function(dt){_zs(dt*(CH&&CH.zone||1))};
-const _dmg=damage;damage=function(t,amt,src,head,...r){if(CH&&CH.body&&src&&src.isP&&!head)amt*=CH.body;if(CH&&CH.ptake&&t.isP)amt*=CH.ptake;const h0=t.hp,o=_dmg(t,amt,src,head,...r);if(t.isP)P.taken=(P.taken||0)+Math.max(0,h0-t.hp);return o};
+const _dmg=damage;damage=function(t,amt,src,head,...r){if(t.gold&&head)amt=Math.min(amt,90);if(CH&&CH.body&&src&&src.isP&&!head)amt*=CH.body;if(CH&&CH.ptake&&t.isP)amt*=CH.ptake;const h0=t.hp,o=_dmg(t,amt,src,head,...r);if(t.isP)P.taken=(P.taken||0)+Math.max(0,h0-t.hp);return o};
 const _start=start;start=function(){DIFF=CH&&CH.diff||1.15;{const F=CH&&CH.fog,nt=CH&&CH.night;S.fog.near=F?F[0]:nt?30:50;S.fog.far=F?F[1]:nt?110:150;
    S.background.set(nt?0x1c2448:SKY);S.fog.color.set(nt?0x1c2448:0xc9f0ff);const hl=S.children.find(o=>o.isHemisphereLight);if(hl){hl.intensity=nt?.5:.78;hl.color.set(nt?0x9fb4ff:0xffffff)}sun.intensity=nt?.38:.72;sun.color.set(nt?0xb8c4ff:0xfff4e8)}_start();
   $('chres').hidden=true;$('chnext').hidden=true;
   if(CH){$('alvn').textContent=A.length;setTimeout(()=>{if(state=='play')banner('ステージ'+(CHI+1)+'　'+CH.name,CH.rule)},600);
     const g=$('chgoal');g.innerHTML='';CH.s.forEach(c=>{const d=document.createElement('div');d.textContent='★ '+chText(c);g.appendChild(d)})}
   $('chgoal').hidden=true};
+const _die=die;die=function(t,src,head){_die(t,src,head);if(!CH||!t.gold)return;t.gold=0;
+  if(src&&src.isP){P.goldK=1;banner('金のベアをたおした！',CH.goldWin?'優勝！':'このまま 勝ちのこれ');sfx('star',1.3);vib([20,40,20]);if(CH.goldWin)setTimeout(()=>{if(state=='play')gameOver(true)},1100)}
+  else hint('金のベアは ほかのベアに たおされた…',2400)};
 // 目標は着地してから出す（降下中は地図と案内でいっぱいなので）
-const _land=landP;landP=function(){_land();if(!CH)return;if(CH.give&&!P.guns[0]&&!P.guns[1]){P.guns[0]=mkGun(CH.give);setCur(1);hint(WP[CH.give].n+'を持っている！',2000)}const g=$('chgoal');clearTimeout(g._t);g._t=setTimeout(()=>{if(state!='play')return;g.hidden=false;g.classList.remove('in');void g.offsetWidth;g.classList.add('in');g._t=setTimeout(()=>g.hidden=true,7000)},2800)};
-const _over=gameOver;gameOver=function(win){if(state=='over')return;_over(win);$('chgoal').hidden=true;
+const _land=landP;landP=function(){_land();if(!CH)return;if(CH.give&&!P.guns[0]&&!P.guns[1]){P.guns[0]=mkGun(CH.give);setCur(1);hint(WP[CH.give].n+'を持っている！',2000)}if(CH.gold)setTimeout(()=>{if(state=='play')hint('金色のベアが どこかにいる。頭もかたいぞ',2600)},CH.give?2200:300);const g=$('chgoal');clearTimeout(g._t);g._t=setTimeout(()=>{if(state!='play')return;g.hidden=false;g.classList.remove('in');void g.offsetWidth;g.classList.add('in');g._t=setTimeout(()=>g.hidden=true,7000)},2800)};
+const _over=gameOver;gameOver=function(win){if(state=='over')return;_over(win);if(win&&CH&&CH.goldWin&&P.goldK)$('okiller').textContent='金のベアをたおして 優勝！';$('chgoal').hidden=true;
   $('again').classList.remove('sub');if(!CH){$('again').textContent='もう一回';return}
-  const r={win,rank:win?1:P.rank||2,kills:P.kills,hs:P.hs,t:gameT,taken:Math.round(P.taken||0)};
+  const r={win,rank:win?1:P.rank||2,kills:P.kills,hs:P.hs,t:gameT,taken:Math.round(P.taken||0),gold:P.goldK};
   const sv=chSave(),old=sv[CHI]||0;let got=0;const box=$('chres');box.innerHTML='';
   const h=document.createElement('div');h.className='chh';h.textContent='ステージ'+(CHI+1)+'　'+CH.name;box.appendChild(h);
   CH.s.forEach((c,i)=>{const ok=chOk(c,r);if(ok)got=Math.max(got,i+1);const d=document.createElement('div');d.className='chc'+(ok?' ok':'');

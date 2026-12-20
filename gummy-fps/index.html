@@ -330,7 +330,7 @@ input[type=range]{width:55%;accent-color:var(--pink);height:32px}
 <div class="scrim" id="chal" hidden>
   <div class="sheet">
     <div class="handle"><div class="grab"></div><h2>チャレンジ <span class="chtot" id="chtot"></span></h2></div>
-    <p class="chintro">ルールがちがう12のステージ。条件を満たすと★がもらえる。★を1つとると次のステージへ。</p>
+    <p class="chintro">ルールがちがう20のステージ。条件を満たすと★がもらえる。★を1つとると次のステージへ。</p>
     <div id="chlist"></div>
   </div>
 </div>
@@ -1617,7 +1617,15 @@ const CHS=[
  {name:'ライフルの島',rule:'ライフルだけ・ベア15体',n:15,loot:['rifle'],s:[['rank',3],['win'],['kills',5]]},
  {name:'少数精鋭',rule:'手ごわいベア4体だけ',n:4,diff:1.7,s:[['win'],['time',150],['taken',40]]},
  {name:'無傷の王者',rule:'できるだけ撃たれずに勝ちのこれ',n:12,s:[['rank',3],['win'],['taken',30]]},
- {name:'グミ王者への道',rule:'手ごわいベア15体・嵐が速い',n:15,diff:1.5,zone:1.3,s:[['win'],['kills',5],['hs',3]]}
+ {name:'グミ王者への道',rule:'手ごわいベア15体・嵐が速い',n:15,diff:1.5,zone:1.3,s:[['win'],['kills',5],['hs',3]]},
+ {name:'きりの島',rule:'こいきりで遠くが見えない。足音と影をたよりに',n:10,fog:[14,62],s:[['rank',3],['win'],['kills',3]]},
+ {name:'ガラスのグミ',rule:'あなたは2倍のダメージを受ける。見つかる前に動け',n:8,ptake:2,s:[['rank',3],['win'],['taken',40]]},
+ {name:'きりの接近戦',rule:'ショットガンだけ・こいきり・嵐が速い',n:12,loot:['shotgun'],fog:[12,52],zone:1.4,s:[['rank',3],['win'],['kills',4]]},
+ {name:'ガラスのスナイパー',rule:'スナイパーだけ。撃たれると大ダメージ',n:10,loot:['sniper'],ptake:1.6,s:[['rank',3],['win'],['hs',3]]},
+ {name:'回復なしのガラス',rule:'回復なし・受けるダメージ1.5倍',n:8,heal:false,ptake:1.5,s:[['rank',3],['win'],['taken',45]]},
+ {name:'大混戦',rule:'ベア15体・嵐がとても速い。早く動け',n:15,zone:2.4,diff:1.3,s:[['rank',5],['rank',2],['win']]},
+ {name:'ピストルの達人',rule:'ピストルだけ・胴への弾は半分・手ごわいベア',n:12,loot:['pistol'],body:.5,diff:1.4,s:[['rank',3],['win'],['hs',4]]},
+ {name:'グミ島の伝説',rule:'手ごわいベア15体・きり・嵐が速い・受けるダメージ1.3倍',n:15,diff:1.7,ptake:1.3,fog:[22,100],zone:1.3,s:[['win'],['kills',6],['hs',4]]}
 ];
 let CH=null,CHI=-1;
 const chSave=()=>{try{return JSON.parse(localStorage.getItem('gummybr-ch')||'{}')}catch(e){return{}}};
@@ -1634,8 +1642,8 @@ const _loot=scatterLoot;scatterLoot=function(){_loot();if(!CH)return;
     if(CH.loot&&guns.includes(it.k)&&!CH.loot.includes(it.k)){const y=it.y,x=it.x,z=it.z;removeItem(it);addItem(CH.loot[(Math.random()*CH.loot.length)|0],x,z,y)}}
   for(let i=IT.length-1;i>=0;i--)if(!IT[i].alive)IT.splice(i,1)};
 const _zs=zoneStep;zoneStep=function(dt){_zs(dt*(CH&&CH.zone||1))};
-const _dmg=damage;damage=function(t,amt,src,head,...r){if(CH&&CH.body&&src&&src.isP&&!head)amt*=CH.body;const h0=t.hp,o=_dmg(t,amt,src,head,...r);if(t.isP)P.taken=(P.taken||0)+Math.max(0,h0-t.hp);return o};
-const _start=start;start=function(){DIFF=CH&&CH.diff||1.15;_start();
+const _dmg=damage;damage=function(t,amt,src,head,...r){if(CH&&CH.body&&src&&src.isP&&!head)amt*=CH.body;if(CH&&CH.ptake&&t.isP)amt*=CH.ptake;const h0=t.hp,o=_dmg(t,amt,src,head,...r);if(t.isP)P.taken=(P.taken||0)+Math.max(0,h0-t.hp);return o};
+const _start=start;start=function(){DIFF=CH&&CH.diff||1.15;{const F=CH&&CH.fog;S.fog.near=F?F[0]:50;S.fog.far=F?F[1]:150}_start();
   $('chres').hidden=true;$('chnext').hidden=true;
   if(CH){$('alvn').textContent=A.length;setTimeout(()=>{if(state=='play')banner('ステージ'+(CHI+1)+'　'+CH.name,CH.rule)},600);
     const g=$('chgoal');g.innerHTML='';CH.s.forEach(c=>{const d=document.createElement('div');d.textContent='★ '+chText(c);g.appendChild(d)})}

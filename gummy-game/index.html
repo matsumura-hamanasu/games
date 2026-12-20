@@ -276,12 +276,12 @@ const unlockStage=k=>{for(const i in UNLOCK)if(UNLOCK[i]===k)return +i;return -1
 const KEYS=Object.keys(GU);let RND=Math.random;const GOLD='#e0a000';
 const BT={s:{hp:4,c:'#fffdf7',c2:'#efe4cf',e:'#d9cbb3'},c:{hp:9,c:'#93603c',c2:'#6d4127',e:'#4f2e1a'},h:{hp:16,c:'rgba(255,190,70,.85)',c2:'rgba(230,140,10,.85)',e:'#c97a00'},
  m:{hp:1e9,inv:1,fix:1,c:'#c9d3dc',c2:'#8e9aa6',e:'#5f6b77'},j:{hp:1e9,inv:1,fix:1,c:'#ff9ec4',c2:'#ff5f97',e:'#d93a76'},g:{hp:1e9,inv:1,fix:1,c:'#ffe08a',c2:'#ffc23d',e:'#c98a00'},
- x:{hp:1.5,c:'#4fb6ff',c2:'#1f86d6',e:'#1263a6'},t:{hp:1e9,inv:1,fix:1,c:'rgba(255,255,255,.35)',c2:'rgba(255,255,255,.2)',e:'#fff'},b:{hp:.5,fix:1,c:'#ff5f6e',c2:'#d93a4a',e:'#a5202f'},q:{hp:1e9,inv:1,fix:1,c:'#ffd36b',c2:'#f0a020',e:'#b86b00'}};
+ x:{hp:1.5,c:'#4fb6ff',c2:'#1f86d6',e:'#1263a6'},t:{hp:1e9,inv:1,fix:1,c:'rgba(255,255,255,.35)',c2:'rgba(255,255,255,.2)',e:'#fff'},b:{hp:.5,fix:1,c:'#ff5f6e',c2:'#d93a4a',e:'#a5202f'},q:{hp:1e9,inv:1,fix:1,c:'#ffd36b',c2:'#f0a020',e:'#b86b00'},v:{hp:1e9,inv:1,fix:1,c:'#6b7a8a',c2:'#4a5664',e:'#2f3842'}};
 // ステージの部品（x, 地面からの高さ, 幅, 高さ, 種類）
 const tw=(x,n,t='s',w=30,h=60,y0=0)=>Array.from({length:n},(_,i)=>[x,y0+i*h,w,h,t]);
 const tb=(x,w,leg,t='s',top='c',y0=0)=>[[x,y0,20,leg,t],[x+w-20,y0,20,leg,t],[x-6,y0+leg,w+12,18,top]];
 const cg=(x,w,h,t='h',y0=0)=>[[x,y0,18,h,t],[x+w-18,y0,18,h,t],[x,y0+h,w,18,t]];
-const AREA=[{n:'お菓子の丘',c:'#ff6f9c',from:0},{n:'チョコの谷',c:'#a0603a',from:8},{n:'飴の城',c:'#f0a020',from:16},{n:'ソーダの海',c:'#2f9fe0',from:24},{n:'ゼリーの雲',c:'#9a6ad8',from:32},{n:'わたあめの森',c:'#e86fb5',from:40},{n:'グミ工場',c:'#2fb39a',from:48},{n:'キャラメル遊園地',c:'#e0892f',from:56},{n:'シーソー公園',c:'#ff7a9c',from:64}];
+const AREA=[{n:'お菓子の丘',c:'#ff6f9c',from:0},{n:'チョコの谷',c:'#a0603a',from:8},{n:'飴の城',c:'#f0a020',from:16},{n:'ソーダの海',c:'#2f9fe0',from:24},{n:'ゼリーの雲',c:'#9a6ad8',from:32},{n:'わたあめの森',c:'#e86fb5',from:40},{n:'グミ工場',c:'#2fb39a',from:48},{n:'キャラメル遊園地',c:'#e0892f',from:56},{n:'シーソー公園',c:'#ff7a9c',from:64},{n:'おかし配送センター',c:'#5a8fd8',from:72}];
 const ST=[
  // ---- エリア1 お菓子の丘 ----
  {n:'はじめの一粒',hint:'画面のどこでも、引っぱって離すと飛ぶよ',bag:['tough','kaju','pure'],
@@ -439,6 +439,23 @@ const ST=[
   b:[[320,30,220,14,'q'],[335,230,56,18,'c','',430],[488,44,10,90,'t','','kororo'],[488,134,62,10,'t','','kororo'],[540,44,10,90,'t','','kororo']],e:[[363,248],[512,44,'d'],[528,44,'d'],[588,0,'p']]},
  {n:'シーソー公園の王さま',hint:'ボス！ 王さまはかごの中。上のボムをシーソーに落とすと、爆発で王さまがとぶ',bag:['shige','bear','tough','sour','fettu'],boss:1,
   b:[[330,30,240,16,'q'],[342,300,36,34,'x','',470],[490,46,10,100,'t','','marosh'],[490,146,82,10,'t','','marosh'],[562,46,10,100,'t','','marosh']],e:[[531,46,'b'],[588,0,'c'],[300,330,'f']]},
+ // ---- エリア10 おかし配送センター：ベルトコンベア（のったものを運ぶ。止めているブロックをこわすと、はしから落ちる） ----
+ {n:'はじめてのベルト',hint:'ベルトの敵は、はしのストッパーで止まっている。ストッパーをこわすと…',bag:['tough','kaju','pure'],
+  b:[[320,200,210,16,'v'],[320,0,14,200,'m'],[512,216,30,64,'s','f']],e:[[380,216,'h'],[430,216,'h'],[580,0]]},
+ {n:'木箱の配達',hint:'ベルトの木箱を下の敵の上に落とそう',bag:['tough','tsubu','poi'],
+  b:[[300,260,200,16,'v'],[300,0,14,260,'m'],[340,276,44,40,'c'],[490,276,22,40,'s','f'],[480,0,120,12,'m','f']],e:[[512,12],[548,12],[584,12]]},
+ {n:'ボムの配達',hint:'ボムがベルトのはしから落ちると…ドカン！',bag:['tough','kaju','ninja'],
+  b:[[330,300,180,16,'v'],[330,0,14,300,'m'],[360,316,34,34,'x'],[496,316,24,56,'s','f']],e:[[526,0],[560,0],[420,0]]},
+ {n:'ベルトとシーソー',hint:'左むきのベルトから落ちた敵が、シーソーをふむ',bag:['tough','tsubu','pure'],
+  b:[[420,260,170,16,'v','l'],[400,276,20,40,'s','f'],[388,30,206,14,'q']],e:[[470,276,'h'],[520,276],[540,44,'h'],[566,44,'d']]},
+ {n:'2だんベルト',hint:'上のベルトから下のベルトへ。いちばん下まで運ぼう',bag:['kaju','tough','tsubu'],
+  b:[[360,330,170,16,'v'],[530,346,20,40,'s','f'],[300,180,200,16,'v','l'],[280,196,20,40,'s','f']],e:[[420,346,'h'],[470,346],[400,196,'h'],[450,0,'w']]},
+ {n:'かごの出口',hint:'かごはマロッシュしか入れない。でもベルトは かごの外へ運んでくれる',bag:['shige','tough','poi'],
+  b:[[330,220,230,16,'v'],[330,0,14,220,'m'],[340,236,10,90,'t','','marosh'],[340,326,170,10,'t','','marosh'],[500,236,10,60,'t','','marosh'],[500,296,10,30,'s','f']],e:[[400,236,'h'],[450,236,'d'],[585,0]]},
+ {n:'あるく敵とベルト',hint:'てくてく菌はベルトの上で足ぶみ。止まったところをねらう？ それとも落とす？',bag:['tough','fettu','tsubu'],
+  b:[[310,240,250,16,'v'],[310,0,14,240,'m'],[546,256,22,36,'s','f']],e:[[380,256,'w'],[440,256,'w'],[500,256,'h'],[585,0,'p']]},
+ {n:'配送センター長',hint:'ボス！ ベルトのはしまで運んで、高い所から落とせ',bag:['shige','bear','tough','sour','fettu'],boss:1,
+  b:[[300,360,250,18,'v'],[300,0,14,360,'m'],[535,378,30,60,'h','f'],[330,378,10,80,'t','','marosh'],[330,458,200,10,'t','','marosh']],e:[[440,378,'b'],[585,0,'c'],[400,0,'h']]},
  {n:'おためし広場',hint:'手に入れたグミを何回でも試せる練習場',bag:[],free:1,
   b:[[300,0,30,80,'s'],[400,0,30,120,'c'],[480,0,20,160,'h'],[290,80,150,20,'s'],[540,0,40,60,'s']],e:[[350,100],[440,120],[560,60],[350,0],[450,0]]}
 ];
@@ -522,7 +539,7 @@ let B0=0,VS=null,st=0,bag=[],used=[],cur=-1,B=[],E=[],P=[],FX=[],TX=[],trail=[],
 
 function load(i){
  st=i;const s=ST[i];
- B=s.b.map(([x,y,w,h,t,fl='',ex])=>({x,y:G-y-h,w,h,t,hp:BT[t].hp,vy:0,hit:0,fix:!!(BT[t].fix||fl.includes('f')||typeof ex==='number'),rope:typeof ex==='number'?G-ex:0,key:typeof ex==='string'?ex:''}));
+ B=s.b.map(([x,y,w,h,t,fl='',ex])=>({x,y:G-y-h,w,h,t,hp:BT[t].hp,vy:0,hit:0,fix:!!(BT[t].fix||fl.includes('f')||typeof ex==='number'),rope:typeof ex==='number'?G-ex:0,key:typeof ex==='string'?ex:'',dir:fl.includes('l')?-1:1}));
  WP=(s.w||[]).map(([a,b,c,d])=>({ax:a,ay:G-b,bx:c,by:G-d}));WD=(s.wd||[]).map(([x,y,w,h,fx,fy])=>({x,y:G-y-h,w,h,fx,fy}));BOOM=[];mvT=0;
  // 動く足場：mv:[[ブロック番号, 横のゆれ幅, 縦のゆれ幅, 周期(フレーム), 位相(0〜1), 'c'なら円]]
  (s.mv||[]).forEach(([bi,dx,dy,per,ph=0,md=''])=>{const b=B[bi];if(b){const m=b.mv={x0:b.x,y0:b.y,dx,dy:-dy,per,ph,c:md==='c'};b.fix=true;const a=ph*Math.PI*2;b.x=m.x0+Math.sin(a)*dx;b.y=m.y0+(m.c?Math.cos(a):Math.sin(a))*m.dy}});
@@ -650,6 +667,10 @@ function drawGim(){
   for(let i=0;i<3;i++){ctx.strokeStyle=`rgba(${PC.map(c=>Math.min(255,c+i*30))},${.9-i*.25})`;ctx.lineWidth=5-i;ctx.beginPath();ctx.arc(0,0,22-i*6,i,i+4.6);ctx.stroke()}ctx.restore()}));
 }
 function drawBlock(b){
+ if(b.t==='v'){ctx.fillStyle='#2f3842';rr(ctx,b.x,b.y,b.w,b.h,b.h/2);ctx.fill();ctx.fillStyle='#55616e';rr(ctx,b.x+2,b.y+2,b.w-4,b.h-4,(b.h-4)/2);ctx.fill();
+  ctx.save();rr(ctx,b.x+2,b.y+2,b.w-4,b.h-4,(b.h-4)/2);ctx.clip();ctx.strokeStyle='#ffd24a';ctx.lineWidth=3;ctx.lineCap='round';const sp=18,off=((frame*CV*b.dir)%sp+sp)%sp;
+  for(let i=b.x-sp+off;i<b.x+b.w+sp;i+=sp){const d=b.dir*4;ctx.beginPath();ctx.moveTo(i-d,b.y+3);ctx.lineTo(i+d,b.y+b.h/2);ctx.lineTo(i-d,b.y+b.h-3);ctx.stroke()}ctx.restore();
+  ctx.fillStyle='#c9d3dc';[b.x+b.h/2,b.x+b.w-b.h/2].forEach(cx=>{ctx.beginPath();ctx.arc(cx,b.y+b.h/2,b.h*.3,0,7);ctx.fill()});return}
  if(b.t==='q'){const cx=b.x+b.w/2,by=b.y+b.h;b.ta=(b.ta||0)+(((b.tilt||0)*.13)-(b.ta||0))*.25+(b.kick>0?0:0);if(b.kick>0)b.kick=Math.max(0,b.kick-.06);
   ctx.fillStyle='#b86b00';ctx.beginPath();ctx.moveTo(cx,by-4);ctx.lineTo(cx-20,G);ctx.lineTo(cx+20,G);ctx.closePath();ctx.fill();ctx.fillStyle='#f0a020';ctx.beginPath();ctx.moveTo(cx,by);ctx.lineTo(cx-13,G-2);ctx.lineTo(cx+13,G-2);ctx.closePath();ctx.fill();
   ctx.save();ctx.translate(cx,b.y+b.h/2);ctx.rotate(b.ta+(b.kick>0?Math.sin(b.kick*20)*.03*b.kick:0));rr(ctx,-b.w/2,-b.h/2,b.w,b.h,b.h/2);ctx.fillStyle='#fff3d6';ctx.fill();ctx.save();ctx.clip();ctx.fillStyle='#ff7a9c';for(let i=-b.w/2-10;i<b.w/2;i+=22){ctx.beginPath();ctx.moveTo(i,b.h/2);ctx.lineTo(i+10,b.h/2);ctx.lineTo(i+20,-b.h/2);ctx.lineTo(i+10,-b.h/2);ctx.fill()}ctx.restore();
@@ -871,6 +892,18 @@ function supported(o,l,r,bot){
  for(const b of B){if(b.dead||b===o)continue;if(r>b.x+3&&l<b.x+b.w-3&&Math.abs(bot-b.y)<1)return b.y}
  return null;
 }
+// ベルトコンベア 'v'：上にのった敵・ブロックを dir の向きへ運ぶ（はしから落ちると落下ダメージ）
+const CV=.9;
+function onBelt(l,r,bot){for(const b of B)if(!b.dead&&b.t==='v'&&r>b.x&&l<b.x+b.w&&Math.abs(bot-b.y)<1.5)return b;return null}
+function sideHit(o,l,r,top,bot){for(const b of B){if(b.dead||b===o||b.t==='t')continue;if(b.y<bot-2&&b.y+b.h>top+2&&r>b.x&&l<b.x+b.w)return 1}return 0}
+function convey(){let m=0;
+ for(const e of E){if(e.dead||e.bal||e.vy!==0)continue;const v=onBelt(e.x-e.r*.5,e.x+e.r*.5,e.y+e.r);if(!v)continue;const nx=e.x+v.dir*CV;
+  if(nx<SX+140||nx>W-e.r||sideHit(null,nx-e.r*.8,nx+e.r*.8,e.y-e.r,e.y+e.r))continue;e.x=nx;e.bx=nx;if(e.k!=='w')m=1}
+ for(const o of B){if(o.dead||o.fix||o.vy!==0)continue;const v=onBelt(o.x,o.x+o.w,o.y+o.h);if(!v)continue;const nx=o.x+v.dir*CV;
+  if(nx<SX+100||nx+o.w>W+40||sideHit(o,nx,nx+o.w,o.y,o.y+o.h))continue;
+  if(E.some(e=>!e.dead&&e.y+e.r>o.y+2&&e.y-e.r<o.y+o.h-2&&Math.abs(e.x-(nx+o.w/2))<o.w/2+e.r*.7&&Math.abs(e.x-(o.x+o.w/2))>=o.w/2+e.r*.6))continue;
+  o.x=nx;m=1}
+ return m}
 function physWorld(){
  let moving=0;mvT++;
  for(const b of B){if(!b.mv||b.dead)continue;const m=b.mv,a=(mvT/m.per+m.ph)*Math.PI*2,nx=m.x0+Math.sin(a)*m.dx,ny=m.y0+(m.c?Math.cos(a):Math.sin(a))*m.dy,ddx=nx-b.x,ddy=ny-b.y;
@@ -878,6 +911,7 @@ function physWorld(){
   for(const e of E)if(!e.dead&&!e.bal&&Math.abs(e.y+e.r-b.y)<3&&e.x>b.x-4&&e.x<b.x+b.w+4){e.x+=ddx;e.y+=ddy;e.bx+=ddx}
   for(const o of B)if(o!==b&&!o.dead&&!o.mv&&!o.fix&&Math.abs(o.y+o.h-b.y)<2&&o.x+o.w>b.x&&o.x<b.x+b.w){o.x+=ddx;o.y+=ddy}
   b.x=nx;b.y=ny}
+ if(convey())moving=1;
  if(BOOM.length){moving=1;BOOM.forEach(o=>o.f--);const go=BOOM.filter(o=>o.f<=0);BOOM=BOOM.filter(o=>o.f>0);go.forEach(o=>{if(o.z){blast(o.x,o.y,125,8,1.4,'#ff9a3d');callout(o.x,o.y-30,'ドカーン！','#e05a00')}else{blast(o.x,o.y,95,6,1.4,'#7fd3ff');callout(o.x,o.y-30,'シュワーン！','#1f86d6')}})}
  const sorted=B.filter(b=>!b.dead).sort((a,c)=>(c.y+c.h)-(a.y+a.h));
  for(const b of sorted){
@@ -1038,6 +1072,8 @@ window.__api={
  shoot(ci,dx,dy,tap){cur=ci;const k=bag[ci],L0=launchOf(k,dx,dy);combo=0;P.push(mk(k,L0.x,L0.y,L0.vx,L0.vy,{main:1,slot:ci}));shots++;if(!ST[st].free)used[ci]=1;state='fly';still=0;
   let f=0;while(state==='fly'&&f<2400){step();f++;if(tap&&f===tap){const p=P.find(p=>p.main&&!p.used&&p.alive);if(p)ability(p)}}return f},
  fire(ci,dx,dy){cur=ci;const k=bag[ci],L0=launchOf(k,dx,dy);combo=0;P.push(mk(k,L0.x,L0.y,L0.vx,L0.vy,{main:1,slot:ci}));shots++;if(!ST[st].free)used[ci]=1;state='fly';still=0},
+ dbg:()=>({E:E.map(e=>[e.k,Math.round(e.x),Math.round(G-e.y-e.r),e.dead?1:0,e.vy]),B:B.map(b=>[b.t,Math.round(b.x),Math.round(G-b.y-b.h),b.w,b.h,b.dead?1:0])}),
+ kill:i=>{B[i].dead=1;B=B.filter(b=>!b.dead)},
  get:()=>({state,st,bag:bag.slice(),used:used.slice(),alive:E.filter(e=>!e.dead).length,hp:E.reduce((a,e)=>a+(e.dead?0:Math.max(0,e.hp)),0),blocks:B.length,bal:E.filter(e=>e.bal&&!e.dead).length,stars:stars[st]||0}),
  reset(){stars={};seen={};save()}
 };

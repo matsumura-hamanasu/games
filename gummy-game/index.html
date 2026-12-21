@@ -282,7 +282,7 @@ const BT={s:{hp:4,c:'#fffdf7',c2:'#efe4cf',e:'#d9cbb3'},c:{hp:9,c:'#93603c',c2:'
 const tw=(x,n,t='s',w=30,h=60,y0=0)=>Array.from({length:n},(_,i)=>[x,y0+i*h,w,h,t]);
 const tb=(x,w,leg,t='s',top='c',y0=0)=>[[x,y0,20,leg,t],[x+w-20,y0,20,leg,t],[x-6,y0+leg,w+12,18,top]];
 const cg=(x,w,h,t='h',y0=0)=>[[x,y0,18,h,t],[x+w-18,y0,18,h,t],[x,y0+h,w,18,t]];
-const AREA=[{n:'お菓子の丘',c:'#ff6f9c',from:0},{n:'チョコの谷',c:'#a0603a',from:8},{n:'飴の城',c:'#f0a020',from:16},{n:'ソーダの海',c:'#2f9fe0',from:24},{n:'ゼリーの雲',c:'#9a6ad8',from:32},{n:'わたあめの森',c:'#e86fb5',from:40},{n:'グミ工場',c:'#2fb39a',from:48},{n:'キャラメル遊園地',c:'#e0892f',from:56},{n:'シーソー公園',c:'#ff7a9c',from:64},{n:'おかし配送センター',c:'#5a8fd8',from:72},{n:'あめ玉ボウリング場',c:'#e0245a',from:80},{n:'アイスのみずうみ',c:'#2fa8e0',from:88},{n:'ふりこの時計塔',c:'#d0902a',from:96},{n:'土管大砲の港',c:'#3f9a5a',from:104},{n:'あかあおの館',c:'#c0406e',from:112},{n:'グミのプール',c:'#1fa8c8',from:120},{n:'シャボン玉通り',c:'#9a6fe0',from:128},{n:'ななめ板の館',c:'#ff8a3d',from:136},{n:'ろうそくの台所',c:'#c0601e',from:144},{n:'ガムのブランコ',c:'#e0559a',from:152}];
+const AREA=[{n:'お菓子の丘',c:'#ff6f9c',from:0},{n:'チョコの谷',c:'#a0603a',from:8},{n:'飴の城',c:'#f0a020',from:16},{n:'ソーダの海',c:'#2f9fe0',from:24},{n:'ゼリーの雲',c:'#9a6ad8',from:32},{n:'わたあめの森',c:'#e86fb5',from:40},{n:'グミ工場',c:'#2fb39a',from:48},{n:'キャラメル遊園地',c:'#e0892f',from:56},{n:'シーソー公園',c:'#ff7a9c',from:64},{n:'おかし配送センター',c:'#5a8fd8',from:72},{n:'あめ玉ボウリング場',c:'#e0245a',from:80},{n:'アイスのみずうみ',c:'#2fa8e0',from:88},{n:'ふりこの時計塔',c:'#d0902a',from:96},{n:'土管大砲の港',c:'#3f9a5a',from:104},{n:'あかあおの館',c:'#c0406e',from:112},{n:'グミのプール',c:'#1fa8c8',from:120},{n:'シャボン玉通り',c:'#9a6fe0',from:128},{n:'ななめ板の館',c:'#ff8a3d',from:136},{n:'ろうそくの台所',c:'#c0601e',from:144},{n:'ガムのブランコ',c:'#e0559a',from:152},{n:'ふしぎな輪',c:'#2f8fc0',from:160}];
 const ST=[
  // ---- エリア1 お菓子の丘 ----
  {n:'はじめの一粒',hint:'画面のどこでも、引っぱって離すと飛ぶよ',bag:['tough','kaju','pure'],
@@ -627,6 +627,23 @@ const ST=[
   b:[[366,200,14,154,'m','f'],[380,200,70,14,'m','f'],[450,200,100,14,'s','f'],[550,200,50,14,'m','f'],[380,260,70,14,'m','f'],[450,260,100,14,'s','f'],[550,260,50,14,'m','f'],[366,340,234,14,'m','f']],e:[[475,214,'n'],[520,214,'n'],[475,274,'n'],[520,274,'n']]},
  {n:'ガムの 王さま',hint:'ボス！ 白い床を こわして 王さまを 下へ落とそう',bag:['poi','tsubu','gzl','tough','bear'],boss:1,gm:[[420,140,80]],
   b:[[366,240,14,124,'m','f'],[380,240,50,14,'m','f'],[430,240,140,14,'s','f'],[570,240,30,14,'m','f'],[366,350,234,14,'m','f']],e:[[500,254,'b'],[560,0,'h']]},
+ // ---- エリア21 ふしぎな輪：sh=[[x,高さ,大]]。青い輪をくぐると 小さく（せまい すき間を 通れる）、オレンジの輪は 大きく重く ----
+ {n:'ちいさくなる輪',hint:'青い輪を くぐると 小さくなる。小さければ 屋根の すき間を 通れるよ',bag:['ninja','gzl','tough'],sh:[[468,300]],
+  b:[[380,0,14,174,'m','f'],[586,0,14,174,'m','f'],[394,110,14,64,'m','f'],[448,110,14,64,'m','f'],[502,110,14,64,'m','f'],[556,110,30,64,'m','f']],e:[[425,0,'n'],[478,0,'n'],[532,0,'n']]},
+ {n:'かべの下の すき間',hint:'かべの下に 低い すき間。小さくなって ころがりこもう',bag:['ninja','gzl','tough'],sh:[[330,40]],
+  b:[[400,40,14,134,'m','f'],[400,160,200,14,'m','f']],e:[[465,0,'n'],[520,0,'n'],[570,0,'n']]},
+ {n:'大きくなる輪',hint:'オレンジの輪は 大きく 重くなる。重ければ 水に しずむ',bag:['poi','tsubu','poi'],sh:[[450,390,1]],wt:[[360,0,240,280]],
+  b:[[346,0,14,290,'m','f']],e:[[430,0,'n'],[490,0,'h'],[550,0,'n']]},
+ {n:'どっちの輪',hint:'すき間には 青い輪、水の底には オレンジの輪',bag:['ninja','gzl','tough','ramune'],sh:[[262,50],[500,360,1]],wt:[[440,0,160,250]],
+  b:[[300,40,14,134,'m','f'],[300,160,126,14,'m','f'],[426,0,14,260,'m','f']],e:[[350,0,'n'],[395,0,'n'],[500,0,'n'],[560,0,'n']]},
+ {n:'すき間の スイッチ',hint:'スイッチは 低い すき間の奥。押せば 塔の床が消える',bag:['ninja','gzl'],sh:[[265,45]],
+  b:[[330,40,14,114,'m','f'],[330,140,90,14,'m','f'],[406,0,14,154,'m','f'],[392,4,14,32,'b','f'],[470,0,14,454,'m','f'],[470,440,130,14,'m','f'],[484,250,116,16,'g']],e:[[515,266,'h'],[552,266,'h'],[585,266,'n']]},
+ {n:'炎と 輪',hint:'炎で あつあつ、輪で 小さく。すき間の奥は 板チョコ',bag:['ninja','gzl','tough'],fi:[[245,46,46]],sh:[[320,45]],
+  b:[[380,40,14,134,'m','f'],[380,160,220,14,'m','f'],[470,0,20,160,'k']],e:[[525,0,'n'],[570,0,'n']]},
+ {n:'すき間と ボム',hint:'グミは2つ。すき間の奥に ボムが ある',bag:['ninja','gzl'],sh:[[300,45]],
+  b:[[360,40,14,134,'m','f'],[360,160,240,14,'m','f'],[470,0,30,34,'x']],e:[[420,0,'n'],[530,0,'n'],[575,0,'n']]},
+ {n:'輪の 王さま',hint:'ボス！ 王さまは すき間の奥、なかまは 水の底',bag:['ninja','gzl','tough','poi','ramune'],boss:1,sh:[[272,45],[520,380,1]],wt:[[470,0,130,250]],
+  b:[[320,40,14,134,'m','f'],[320,160,136,14,'m','f'],[456,0,14,260,'m','f']],e:[[395,0,'b'],[535,0,'n']]},
  {n:'おためし広場',hint:'手に入れたグミを何回でも試せる練習場',bag:[],free:1,
   b:[[300,0,30,80,'s'],[400,0,30,120,'c'],[480,0,20,160,'h'],[290,80,150,20,'s'],[540,0,40,60,'s']],e:[[350,100],[440,120],[560,60],[350,0],[450,0]]}
 ];
@@ -636,7 +653,7 @@ const EK={n:{r:18,hp:5},h:{r:18,hp:9},b:{r:30,hp:20},k:{r:34,hp:28},f:{r:18,hp:5
 // 敵の種類（初登場のステージで紹介）
 const EN={h:'ヘルメット菌：かたい。重い一撃や爆発で',f:'ふうせん菌：風船を割ると落ちる',w:'てくてく菌：足場の上を歩きまわる',p:'ぴょんぴょん菌：リズムに合わせて跳ねる',d:'たて菌：正面のアメの盾でガード。上や後ろ、爆発でねらえ',z:'ばくだん菌：倒すと大爆発。まわりを巻きこむ',c:'ナース菌：ターンの終わりに仲間を回復。先に倒そう'};
 const firstOf={};
-let WP=[],WD=[],WT=[],BB=[],DF=[],FI=[],GM=[],BOOM=[],mvT=0;
+let WP=[],WD=[],WT=[],BB=[],DF=[],FI=[],GM=[],SH=[],BOOM=[],mvT=0;
 ST.forEach((s,i)=>(s.e||[]).forEach(([,,k='n'])=>{if(!(k in firstOf)&&EN[k])firstOf[k]=i}));
 
 let stars={},seen={};try{stars=JSON.parse(localStorage.getItem('gs3')||'{}');seen=JSON.parse(localStorage.getItem('gs3seen')||'{}');
@@ -713,7 +730,7 @@ function load(i){
  B=s.b.map(([x,y,w,h,t,fl='',ex])=>({x,y:G-y-h,w,h,t,hp:BT[t].hp,vy:0,hit:0,fix:!!(BT[t].fix||fl.includes('f')||typeof ex==='number'),rope:typeof ex==='number'?G-ex:0,key:typeof ex==='string'?ex:'',dir:fl.includes('l')?-1:1,col:t==='o'?(fl.includes('B')?1:0):-1}));
  // 赤青ブロック：1発ごとに入れかわる。いまの色でないほうは OFF に外しておく（当たり判定なし）
  TG=0;OFF=B.filter(b=>b.t==='o'&&b.col!==TG);B=B.filter(b=>!(b.t==='o'&&b.col!==TG));
- WP=(s.w||[]).map(([a,b,c,d])=>({ax:a,ay:G-b,bx:c,by:G-d}));WT=(s.wt||[]).map(([x,y,w,h])=>({x,y:G-y-h,w,h}));/* 水のプール */BB=(s.bb||[]).map(([x,h,dx,dy,n=130])=>({x,y:G-h,dx,dy:-dy,n,cd:0,u:0,on:null}));/* シャボン玉 */DF=(s.df||[]).map(([x1,h1,x2,h2,fl=0])=>({x1,y1:G-h1,x2,y2:G-h2,fl,hit:0}));/* ななめ板 */FI=(s.fi||[]).map(([x,h,L=46])=>({x,y:G-h,L}));/* ろうそく */GM=(s.gm||[]).map(([x,h,L=80])=>({x,y:G-h,L,on:null}));/* ガム */CN=(s.cn||[]).map(([x,he,hm,a,v=13,sp=0])=>({x,ey:G-he,my:G-hm,a0:a*Math.PI/180,a:a*Math.PI/180,v,sp,t:0,fire:0,in:0}));PEN=(s.pd||[]).map(([x,h,L,r=24,a0=0])=>({px:x,py:G-h,L,r,a:a0,w:0,hit:0}));WD=(s.wd||[]).map(([x,y,w,h,fx,fy])=>({x,y:G-y-h,w,h,fx,fy}));BOOM=[];mvT=0;
+ WP=(s.w||[]).map(([a,b,c,d])=>({ax:a,ay:G-b,bx:c,by:G-d}));WT=(s.wt||[]).map(([x,y,w,h])=>({x,y:G-y-h,w,h}));/* 水のプール */BB=(s.bb||[]).map(([x,h,dx,dy,n=130])=>({x,y:G-h,dx,dy:-dy,n,cd:0,u:0,on:null}));/* シャボン玉 */DF=(s.df||[]).map(([x1,h1,x2,h2,fl=0])=>({x1,y1:G-h1,x2,y2:G-h2,fl,hit:0}));/* ななめ板 */FI=(s.fi||[]).map(([x,h,L=46])=>({x,y:G-h,L}));/* ろうそく */GM=(s.gm||[]).map(([x,h,L=80])=>({x,y:G-h,L,on:null}));/* ガム */SH=(s.sh||[]).map(([x,h,big=0])=>({x,y:G-h,big,hit:0}));/* ちいさくなる輪 */CN=(s.cn||[]).map(([x,he,hm,a,v=13,sp=0])=>({x,ey:G-he,my:G-hm,a0:a*Math.PI/180,a:a*Math.PI/180,v,sp,t:0,fire:0,in:0}));PEN=(s.pd||[]).map(([x,h,L,r=24,a0=0])=>({px:x,py:G-h,L,r,a:a0,w:0,hit:0}));WD=(s.wd||[]).map(([x,y,w,h,fx,fy])=>({x,y:G-y-h,w,h,fx,fy}));BOOM=[];mvT=0;
  // 動く足場：mv:[[ブロック番号, 横のゆれ幅, 縦のゆれ幅, 周期(フレーム), 位相(0〜1), 'c'なら円]]
  (s.mv||[]).forEach(([bi,dx,dy,per,ph=0,md=''])=>{const b=B[bi];if(b){const m=b.mv={x0:b.x,y0:b.y,dx,dy:-dy,per,ph,c:md==='c'};b.fix=true;const a=ph*Math.PI*2;b.x=m.x0+Math.sin(a)*dx;b.y=m.y0+(m.c?Math.cos(a):Math.sin(a))*m.dy}});
  E=s.e.map(([x,y,k='n',dx=0],i)=>{const d=EK[k];return{x,y:G-y-d.r,r:d.r,hp:d.hp,max:d.hp,k,vy:0,hit:0,sour:0,ph:Math.random()*6,bl:Math.random()*200,bal:k==='f'?1:0,bx:x,by:G-y-d.r,dx,dir:-1,hop:(i*37)%90,sq:0}});
@@ -1044,10 +1061,15 @@ function drawGM(a){ctx.save();if(!a.on){ctx.strokeStyle='rgba(224,85,154,.35)';c
  if(a.on&&a.on.alive){const p=a.on,mx=(a.x+p.x)/2,my=(a.y+p.y)/2+6;ctx.strokeStyle='#ff8fc4';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.quadraticCurveTo(mx,my,p.x,p.y);ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=1.5;ctx.stroke()}
  else if(a.snap>0){a.snap--;const k=a.snap/12;ctx.strokeStyle='#ff8fc4';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(a.x+Math.sin(frame)*10*k,a.y+22*k);ctx.stroke()}
  ctx.fillStyle='#8e9aa6';ctx.beginPath();ctx.arc(a.x,a.y,5,0,7);ctx.fill();const w=Math.sin(frame*.1)*1.5;ctx.fillStyle='#ff9fca';ctx.beginPath();ctx.ellipse(a.x,a.y+3,14+w,10-w*.5,0,0,7);ctx.fill();ctx.strokeStyle='#e0559a';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='rgba(255,255,255,.7)';ctx.beginPath();ctx.ellipse(a.x-5,a.y,4,2.5,-.4,0,7);ctx.fill();ctx.restore()}
+// ちいさくなる輪 sh=[[x,高さ,大]]：くぐったグミは 半分の大きさに（3番目が1なら 1.6倍で 重くなる）。せまい すき間を 通れる
+function drawSH(q){const h=q.hit>0?q.hit--/14:0,R=24+h*6;ctx.save();ctx.translate(q.x,q.y);const c=q.big?['#ffb36b','#e0702a']:['#9fe0ff','#2f8fc0'];ctx.strokeStyle='rgba(0,0,0,.15)';ctx.lineWidth=9;ctx.beginPath();ctx.ellipse(0,3,R,R,0,0,7);ctx.stroke();
+ ctx.strokeStyle=c[1];ctx.lineWidth=8;ctx.beginPath();ctx.arc(0,0,R,0,7);ctx.stroke();ctx.strokeStyle=c[0];ctx.lineWidth=4;ctx.setLineDash([6,6]);ctx.lineDashOffset=-frame*.6;ctx.beginPath();ctx.arc(0,0,R,0,7);ctx.stroke();ctx.setLineDash([]);
+ ctx.fillStyle='#fff';ctx.font='bold 13px Mochiy Pop One';ctx.textAlign='center';ctx.textBaseline='middle';const a=q.big?1:-1;for(let i=0;i<4;i++){const t=i*Math.PI/2+frame*.03;ctx.save();ctx.translate(Math.cos(t)*(R+10),Math.sin(t)*(R+10));ctx.rotate(t+Math.PI/2*(a>0?0:2));ctx.fillStyle=c[1];ctx.beginPath();ctx.moveTo(0,-5*a);ctx.lineTo(4,3*a);ctx.lineTo(-4,3*a);ctx.closePath();ctx.fill();ctx.restore()}ctx.restore()}
 function stepP(p){
  const g=GU[p.k];p.t++;if(p.sq>0)p.sq=Math.max(0,p.sq-.03);
  if(p.stuck){p.st--;if(p.st<=0){blast(p.x,p.y,145,7,1.3,'#ffc27a');p.alive=0;callout(p.x,p.y-30,'果汁はじける！',g.c)}return}
  if(p.grow&&p.r<GU.bear.r*2.6)p.r+=2.4;
+ if(p.rT&&!p.grow&&p.r!==p.rT)p.r+=Math.sign(p.rT-p.r)*Math.min(2,Math.abs(p.rT-p.r));
  if(p.fire>0){p.fire--;if(frame%2===0)FX.push({x:p.x+(Math.random()-.5)*p.r,y:p.y-p.r*.4,vx:(Math.random()-.5)*.8-p.vx*.15,vy:-1.6-Math.random(),l:22,c:Math.random()<.5?'#ffb43d':'#ff6a2a',s:5+Math.random()*4,rot:0,ng:1});if(p.fire===0)callout(p.x,p.y-30,'火が消えた','#a0a0a0')}
  if(p.gum){p.gum.t++;p.vx*=.998;p.vy*=.998;if(p.gum.t>260)gumOff(p)}
  if(p.bub){const q=p.bub,b=q.b;q.t++;const u=Math.min(1,q.t/b.n),k=Math.max(.3,Math.min(1,q.t/10));b.u=u;const tx=b.x+b.dx*u,ty=b.y+b.dy*u+Math.sin(q.t*.12)*3;p.x+=(tx-p.x)*k;p.y+=(ty-p.y)*k;p.vx=p.vy=0;p.a+=.03;if(p.main&&p.t%3===0)trail.push([p.x,p.y]);if(u>=1)popBub(p);return}
@@ -1074,6 +1096,7 @@ function stepP(p){
   if(!(p.tp>0))for(const w of WP){let to=null;if(Math.hypot(p.x-w.ax,p.y-w.ay)<30)to=[w.bx,w.by];else if(Math.hypot(p.x-w.bx,p.y-w.by)<30)to=[w.ax,w.ay];
    if(to){burst(p.x,p.y,'#b98cff',10,4);p.x=to[0];p.y=to[1];p.tp=24;burst(p.x,p.y,'#b98cff',10,4);sfx('ability');if(p.main)trail.push([NaN,NaN]);break}}
   if(!p.gum&&!(p.whip>0)&&!window.__gmOff)for(const a of GM)if(!a.on&&!(p.gmU&&p.gmU.has(a))&&Math.hypot(p.x-a.x,p.y-a.y)<a.L){gumOn(p,a);break}
+  if(!window.__shOff)for(const q of SH)if(!p.shr&&Math.hypot(p.x-q.x,p.y-q.y)<28){p.shr=q.big?2:1;p.rT=Math.round(GU[p.k].r*(q.big?1.6:.5));if(q.big)p.m*=2;q.hit=14;sfx(q.big?'boing':'tap');callout(q.x,q.y-40,q.big?'ドーン！ 大きく':'シュン！ 小さく',q.big?'#e0702a':'#2f8fc0');burst(q.x,q.y,q.big?'#ffb36b':'#9fe0ff',14,4)}
   if(!window.__fiOff)for(const c of FI)if(Math.hypot(p.x-c.x,p.y-(c.y-14))<p.r+14){if(!(p.fire>0)){callout(c.x,c.y-50,'あつあつ！','#ff6a2a');sfx('ability');burst(p.x,p.y,'#ffb43d',12,4)}p.fire=200}
   if(!(p.whip>0)&&!window.__bbOff)for(const b of BB)if(b.cd<=0&&!b.on&&Math.hypot(p.x-b.x,p.y-b.y)<p.r*.6+BR){catchBub(p,b);return}
   E.forEach(e=>{if(e.bal&&!e.dead&&Math.hypot(p.x-e.x,p.y-(e.y-e.r-22))<p.r+14)popBal(e)});
@@ -1335,7 +1358,7 @@ function draw(){
  if(fz>0){const k=1+fz*.38;ctx.translate(612,G);ctx.scale(k,k);ctx.translate(-612,-G)}
  if(zp>0){ctx.translate(zx,zy);ctx.scale(1+zp,1+zp);ctx.translate(-zx,-zy)}
  drawGim();
- OFF.forEach(drawOff);B.forEach(drawBlock);DF.forEach(drawDF);FI.forEach(drawFI);GM.forEach(drawGM);PEN.forEach(drawPen);CN.forEach(drawCn);
+ OFF.forEach(drawOff);B.forEach(drawBlock);DF.forEach(drawDF);FI.forEach(drawFI);GM.forEach(drawGM);SH.forEach(drawSH);PEN.forEach(drawPen);CN.forEach(drawCn);
  E.filter(e=>!e.dead).forEach(e=>{shadow(e.x,e.y+e.r,e.r);drawEnemy(e)});
  ctx.fillStyle='rgba(255,255,255,.55)';lastTrail.forEach(([x,y],i)=>{if(i%2===0){ctx.beginPath();ctx.arc(x,y,2.5,0,7);ctx.fill()}});
  ctx.fillStyle='rgba(255,255,255,.85)';trail.forEach(([x,y],i)=>{if(i%2===0){ctx.beginPath();ctx.arc(x,y,3,0,7);ctx.fill()}});

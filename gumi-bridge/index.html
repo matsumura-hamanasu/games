@@ -714,15 +714,15 @@ let toastT,toastUndo=null;function toast(t,ms=4200,undo){$('tt').textContent=t;t
 function hideToast(){$('toast').classList.remove('on');go(toastSp,0,1,.2)}
 $('tb').onclick=()=>{if(toastUndo){toastUndo();toastUndo=null}hideToast()};
 // ---- play ----
-// stars measure thinking: a 'try' runs from a fresh start until a win; a failed GO caps it at ★2, a used hint at ★1
+// stars measure thinking: a 'try' runs from a fresh start until a win; a failed GO caps it at ★2, a used hint also caps it at ★2 (same as くっつきグミ: hints help, they do not punish)
 let tries={};
 function tryKey(){return mode=='daily'?'d'+(S&&S.daily||''):mode=='stage'?'s'+cur:null}
 function tryRec(){const k=tryKey();return k?(tries[k]=tries[k]||{f:0,h:0}):{f:0,h:0}}
-function skillCap(){const t=tryRec();return t.h?1:t.f?2:3}
+function skillCap(){const t=tryRec();return t.h||t.f?2:3}
 function ropeStars(n){return n<=S.par?3:n<=S.par+1?2:1}
 function ropeGoal(){return !!S.budget||Object.values(S.myStock||S.stock||{}).reduce((a,b)=>a+b,0)>S.par}
 function goalHtml(){const t=(mode=='stage'||mode=='daily')?tryRec():{f:0,h:0};
- if(t.h)return ['<em>ヒント</em>を使って★1','<em>ヒント</em>で★1'];if(t.f)return ['<em>やり直し</em>なので★2','<em>やり直し</em>★2'];
+ if(t.h||t.f)return ['<em>わたれば★2</em>・つぎは1回で★3','<em>わたれば</em>★2'];
  if(mode!='stage'&&mode!='daily')return [`<em>グミ${S.par}本</em>で★3つ`,`<em>${S.par}本</em>で★3`];
  return ropeGoal()?[`<em>${S.par}本</em>・1回で★3`,`<em>${S.par}本1回</em>★3`]:['<em>1回で</em>わたれば★3','<em>1回で</em>★3']}
 function startStage(i,keep){mode='stage';cur=i;begin(STAGES[i],keep)}

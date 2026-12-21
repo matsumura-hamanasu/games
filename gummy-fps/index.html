@@ -600,17 +600,22 @@ function house(cx,cz,w,d,door){
   solid(cx-(w-.6)/2,cx+(w-.6)/2,HH+.32,HH+.64,cz-(d-.6)/2,cz+(d-.6)/2,rc,'roof');
   addGeo(NI.box,cx,HH+.36,cz,w+.9,.12,d+.9,0xffffff);
   solid(x0+.85,x0+1.55,HH+.4,HH+1.6,z0+.85,z0+1.55,0xfff3c4,'roof');
-  // 外階段（屋根にのぼれる）: ドアのない壁ぞいに。マップの乱数は使わない（ほかの配置が変わらないように）
+  // 外階段（屋根にのぼれる）: ドアのない壁にぴったりつけて、低い段・外側に手すり・上は屋根と同じ高さの踊り場。マップの乱数は使わない
   const hn=HOUSES.length;if(hn%3!=1){const sides=[0,1,2,3].filter(s=>!doors.includes(s));const s=sides[hn%sides.length];
-    const N=8,R=(HH+.32-.45)/N,D=.6,run=N*D,along=s%2==0?w:d;if(along>=run+1){
-      const dir=hn%2?1:-1,a0=-dir*run/2;const off0=TW*0+.85,off1=off0+1.15;
-      for(let k=0;k<N;k++){const a=a0+dir*k*D,b=a+dir*D,lo=Math.min(a,b),hi=Math.max(a,b),top=(k+1)*R,c=k%2?0xffd1e0:0xfff3c4;
-        if(s==0)solid(cx+lo,cx+hi,0,top,z0-off1,z0-off0,c,'stair');else if(s==2)solid(cx+lo,cx+hi,0,top,z1+off0,z1+off1,c,'stair');
-        else if(s==1)solid(x1+off0,x1+off1,0,top,cz+lo,cz+hi,c,'stair');else solid(x0-off1,x0-off0,0,top,cz+lo,cz+hi,c,'stair');
-        const mx=s%2==0?cx+(lo+hi)/2:(s==1?x1+(off0+off1)/2:x0-(off0+off1)/2),mz=s%2==0?(s==0?z0-(off0+off1)/2:z1+(off0+off1)/2):cz+(lo+hi)/2;
-        addGeo(NI.box,mx,top+.02,mz,s%2==0?D+.04:1.19,.06,s%2==0?1.19:D+.04,0xffffff);}
+    const RT=HH+.32,N=12,R=RT/N,D=.42,LD=1.1,run=(N-1)*D+LD,along=s%2==0?w:d;if(along>=run+.6){
+      const dir=hn%2?1:-1,a0=-dir*run/2;const off0=.3,off1=off0+1.7;
+      const box=(lo,hi,o0,o1,y0,y1,c,kd='stair')=>{if(s==0)solid(cx+lo,cx+hi,y0,y1,z0-o1,z0-o0,c,kd);else if(s==2)solid(cx+lo,cx+hi,y0,y1,z1+o0,z1+o1,c,kd);
+        else if(s==1)solid(x1+o0,x1+o1,y0,y1,cz+lo,cz+hi,c,kd);else solid(x0-o1,x0-o0,y0,y1,cz+lo,cz+hi,c,kd);};
       const at=(a,o)=>s==0?{x:cx+a,z:z0-o}:s==2?{x:cx+a,z:z1+o}:s==1?{x:x1+o,z:cz+a}:{x:x0-o,z:cz+a};const om=(off0+off1)/2;
-      H.stair={s,top:N*R,pts:[at(a0-dir*1.1,om),{...at(a0+dir*D*.5,om),st:1},{...at(a0+dir*D*(N-.5),om),st:1},{...at(a0+dir*D*(N-.5),-1.2),st:1}]};}}
+      for(let k=0;k<N;k++){const dd=k==N-1?LD:D,a=a0+dir*k*D,b=a+dir*dd,lo=Math.min(a,b),hi=Math.max(a,b),top=(k+1)*R,c=k%2?0xffd1e0:0xfff3c4;
+        box(lo,hi,off0,off1,0,top,c);
+        // 外側の手すり（落ちない）
+        box(lo,hi,off1-.12,off1,top,top+.85,0xff9ec2,'rail');
+        const m=at((lo+hi)/2,om);addGeo(NI.box,m.x,top+.02,m.z,s%2==0?dd+.04:1.72,.05,s%2==0?1.72:dd+.04,0xffffff);}
+      // 踊り場の先の手すり
+      {const e=a0+dir*((N-1)*D+LD);box(Math.min(e,e+dir*.12),Math.max(e,e+dir*.12),off0,off1,RT,RT+.85,0xff9ec2,'rail');}
+      const aT=a0+dir*((N-1)*D+LD*.5);
+      H.stair={s,top:RT,pts:[at(a0-dir*1.1,om),{...at(a0+dir*D*.5,om),st:1},{...at(aT,om),st:1},{...at(aT,-1.2),st:1}]};}}
   for(const[px,pz]of[[x0,z0],[x1,z0],[x0,z1],[x1,z1]])addGeo(NI.box,px,HH/2,pz,.55,HH,.55,rc);
   addGeo(NI.box,cx,.18,z0,w+.1,.36,TW+.12,0xffffff);addGeo(NI.box,cx,.18,z1,w+.1,.36,TW+.12,0xffffff);addGeo(NI.box,x0,.18,cz,TW+.12,.36,d+.1,0xffffff);addGeo(NI.box,x1,.18,cz,TW+.12,.36,d+.1,0xffffff);
   // interior: a candy crate as cover + loot spots
@@ -1557,7 +1562,9 @@ function update(dt){
         const g=P.vy>0?JUMP.gu:JUMP.gd;P.vy=Math.max(-24,P.vy-g*dt);P.y+=P.vy*dt;
         if(P.y<=gy){P.y=gy;P.vy=0;P.mant=0;if(pv<-3){const f=Math.min(1,-pv/13);K.land.kick(.5+f*2.6);K.cr.kick(.25+f*.5);sfx('land',1,.35+f*.8);vib(8+f*14);
           if(f>.45){puff(P.x,P.y+.05,P.z,0xfff3c4);puff(P.x,P.y+.05,P.z,0xffd6e6);}if(f>.7)shake=Math.max(shake,.05);}}}
-      else{P.y=gy;P.vy=0;P.airT=0;}
+      else{const up=gy-P.y;P.y=gy;P.vy=0;P.airT=0;if(up>.04&&up<.5)P.so=(P.so||0)-up;}
+      // 段を上がった分は目線をなめらかに追いつかせる（するっと上れる）
+      P.so=(P.so||0)*Math.exp(-dt*16);if(P.so>-.002)P.so=0;
       speed=Math.hypot(P.vx,P.vz);
       // footsteps on the bob cycle
       if(onG&&speed>1){const ph=Math.floor(bobT/Math.PI);if(ph!==stepPh){stepPh=ph;sfx('step',1,P.crouch?.3:.7);}}
@@ -1588,7 +1595,7 @@ function update(dt){
     // camera
     const eye=P.phase=='ground'?1.6-.62*P.cr:1.6;
     const bobY=P.phase=='ground'&&speed>.5?Math.abs(Math.sin(bobT))*.045*(1-K.ads.x*.8):0;
-    if(P.phase!='fly')cam.position.set(P.x,P.y+eye-bobY-K.land.x*.08,P.z);
+    if(P.phase!='fly')cam.position.set(P.x,P.y+eye-bobY-K.land.x*.08+(P.phase=='ground'?(P.so||0):0),P.z);
     if(P.phase!='fly'){}
     cam.rotation.set(P.pitch+K.rec.x*.01,P.yaw,K.roll.x*.5);
     if(shake>0&&!RM){cam.position.x+=(Math.random()-.5)*shake;cam.position.y+=(Math.random()-.5)*shake;shake=Math.max(0,shake-dt*1.4);}

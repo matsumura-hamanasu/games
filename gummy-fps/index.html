@@ -4,7 +4,7 @@
 <meta charset="utf-8"><script src="../net/audiofix.js"></script><script src="../net/nozoom.js"></script><script>window.GG_APP="gummy-fps"</script><script src="../net/mqtt.min.js"></script><script src="../net/net.js"></script><script src="../net/feedback.js" defer></script><script src="../net/more-games.js" defer></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#ff4f86">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="グミファイト">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="グミファイト">
 <title>グミファイト サバイバル</title>
 <script>try{if(localStorage.getItem('gummybr-map')=='big'&&!/[?&]map=big/.test(location.search))location.replace(location.pathname+(location.search?location.search+'&':'?')+'map=big'+location.hash);}catch(e){}</script>
 <meta name="claude:search" content="グミ島に気球から降りて、拾った武器で最後の1体まで生きのこるスマホ向けFPS。半透明のグミベアたちが物陰に隠れて顔を出して撃ってくる。頭に当てれば1発、胴体は2〜3発。建物の窓や木箱を盾に撃ち合い、ちぢむ嵐から逃げながら勝ち残る。グミピストル、グミライフル、グミショットガン、グミスナイパー、しゃがみ、ズーム、リロード、回復グミつき。">
@@ -244,6 +244,12 @@ input[type=range]{width:55%;accent-color:var(--pink);height:32px}
 #chgoal.in{animation:chin .4s cubic-bezier(.23,1,.32,1)}
 @keyframes chin{0%{opacity:0;transform:translateX(-16px)}100%{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.chc.ok .chs.pop{animation:none}}
+#fsgo{position:fixed;z-index:30;top:calc(var(--st) + 10px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;min-height:44px;padding:0 16px 0 12px;border-radius:999px;color:#fff;font-weight:800;font-size:15px;pointer-events:auto;box-shadow:0 4px 14px rgba(74,15,42,.25)}#fsgo svg{width:22px;height:22px;fill:#fff}#fsgo[hidden]{display:none}#fsgo.pulse{animation:fsp 1.6s ease-in-out 3}@keyframes fsp{50%{transform:translateX(-50%) scale(1.08);background:rgba(255,79,134,.85)}}
+body.playing #fsgo{left:auto;transform:none;right:calc(var(--sr) + 184px);width:44px;padding:0;justify-content:center}body.playing #fsgo span{display:none}@media (orientation:portrait){body.playing #fsgo{top:calc(var(--st) + 62px);right:calc(var(--sr) + 186px)}}body.playing #fsgo.pulse{animation:none}
+#fsg{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(74,15,42,.45);padding:calc(var(--st) + 12px) calc(var(--sr) + 12px) calc(var(--sb) + 12px) calc(var(--sl) + 12px)}#fsg[hidden]{display:none}
+#fsg .card{background:#fff;color:var(--ink);border-radius:24px;padding:18px 20px;max-width:560px;width:100%;max-height:100%;overflow:auto;box-shadow:0 10px 40px rgba(74,15,42,.35)}#fsg h2{margin:0 0 6px;font-size:20px}#fsg .lead{margin:0 0 10px;font-size:14px;line-height:1.5}
+#fsg ol{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px}#fsg li{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.45}#fsg .n{flex:none;width:28px;height:28px;border-radius:999px;background:var(--pink);color:#fff;display:grid;place-items:center;font-weight:800}#fsg small{display:block;font-size:12px;opacity:.75}#fsg .ic{display:inline-block;width:20px;height:20px;vertical-align:-4px;fill:#2f9bff}#fsgx{width:100%}
+@media (orientation:landscape){#fsg ol{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -260,6 +266,7 @@ input[type=range]{width:55%;accent-color:var(--pink);height:32px}
   <symbol id="i-crouch" viewBox="0 0 24 24"><path d="M4 4h4l4 4 4-4h4l-8 8zm0 8h4l4 4 4-4h4l-8 8z"/></symbol>
   <symbol id="i-cam" viewBox="0 0 24 24"><path d="M12 4a3.2 3.2 0 110 6.4A3.2 3.2 0 0112 4zm0 7.6c3.9 0 7 1.9 7 4.2V18H5v-2.2c0-2.3 3.1-4.2 7-4.2z"/><path d="M3 9.5l2.2-2.2L6.6 8.7 5.6 9.7h2.2v2H3zM21 9.5l-2.2-2.2-1.4 1.4 1 1h-2.2v2H21z" opacity=".85"/></symbol>
   <symbol id="i-kart" viewBox="0 0 32 24"><path d="M6 9h13l3-4h4l-2 5h3a2 2 0 012 2v4h-3a4 4 0 00-8 0h-6a4 4 0 00-8 0H2v-4a3 3 0 014-3z"/><circle cx="8" cy="17" r="3"/><circle cx="22" cy="17" r="3"/></symbol>
+  <symbol id="i-fs" viewBox="0 0 24 24"><path d="M3 3h7v3H6v4H3zm11 0h7v7h-3V6h-4zM3 14h3v4h4v3H3zm15 0h3v7h-7v-3h4z"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 2l4.5 4.5-1.4 1.4L13 5.8V15h-2V5.8L8.9 7.9 7.5 6.5zM5 10h3v2H6v8h12v-8h-2v-2h3a1 1 0 011 1v10a1 1 0 01-1 1H5a1 1 0 01-1-1V11a1 1 0 011-1z"/></symbol>
   <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 3l9 10h-5v8H8v-8H3z"/></symbol>
   <symbol id="i-hand" viewBox="0 0 24 24"><path d="M9 2a2 2 0 0 1 2 2v7l1-.2V9a2 2 0 0 1 4 0v2.3a2 2 0 0 1 3 1.7v4c0 3-2.5 5-5.5 5H12c-2 0-3.3-.8-4.4-2.2L4 15a1.8 1.8 0 0 1 2.7-2.4L7 13V4a2 2 0 0 1 2-2z"/></symbol>
@@ -322,6 +329,15 @@ input[type=range]{width:55%;accent-color:var(--pink);height:32px}
 <div id="fl"></div>
 
 <div id="chgoal" hidden></div>
+<button id="fsgo" class="glass" hidden aria-label="全画面にする"><svg><use href="#i-fs"/></svg><span>全画面</span></button>
+<div id="fsg" hidden role="dialog" aria-modal="true" aria-labelledby="fsgh"><div class="card">
+<h2 id="fsgh">iPhoneで全画面にするには</h2>
+<p class="lead">iPhoneのSafariは、ページのままでは上のバーを消せません。<b>ホーム画面に追加</b>してアイコンから開くと、バーのない全画面で遊べます（1回だけでOK）。</p>
+<ol><li><span class="n">1</span><span>画面の<b>共有ボタン</b> <svg class="ic"><use href="#i-share"/></svg> をタップ<small>横持ちのときは画面の上、縦持ちのときは下にあるよ。見えないときは「…」から</small></span></li>
+<li><span class="n">2</span><span><b>「ホーム画面に追加」</b>をえらぶ</span></li>
+<li><span class="n">3</span><span><b>「Webアプリとして開く」</b>がオンになっているのをたしかめて「追加」</span></li>
+<li><span class="n">4</span><span>ホーム画面の<b>グミファイト</b>のアイコンから開く</span></li></ol>
+<button id="fsgx" class="candy">わかった</button></div></div>
 <div id="fstip" class="glass" hidden><svg class="fsi"><use href="#i-share"/></svg><span id="fstipt"><b>全画面で遊ぶには？</b><span class="more">Safari の共有ボタン → 「ホーム画面に追加」→ ホームにできたアイコンから開いてね。上のバーが消えて画面が広くなるよ</span></span><button id="fstipx" aria-label="とじる">×</button></div>
 <section id="title">
   <div class="tbar">
@@ -1840,7 +1856,7 @@ const fsCan=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled);
 const fsNow=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
 const IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1);
 const STANDALONE=navigator.standalone===true||matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches;
-function fsEnter(){if(!fsCan||fsNow())return;try{const r=(de.requestFullscreen||de.webkitRequestFullscreen).call(de,{navigationUI:'hide'});if(r&&r.catch)r.catch(()=>{});}catch(e){}}
+let fsEnter=function(){if(!fsCan||fsNow())return;try{const r=(de.requestFullscreen||de.webkitRequestFullscreen).call(de,{navigationUI:'hide'});if(r&&r.catch)r.catch(()=>{});}catch(e){}};
 function fsExit(){if(!fsNow())return;try{const r=(document.exitFullscreen||document.webkitExitFullscreen).call(document);if(r&&r.catch)r.catch(()=>{});}catch(e){}}
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#start,#again,#chlist button,#chlist .chi,#resume');if(!b)return;if(tip)tip.hidden=true;if(set.fs&&fsCan)fsEnter();},true);
 function fsToggle(){ac();sfx('tap');
@@ -1850,7 +1866,7 @@ function fsToggle(){ac();sfx('tap');
 // iPhone 向けの案内
 const tip=$('fstip');
 function fsTip(force){if(!tip)return;
-  if(!force&&(STANDALONE||fsCan||!IOS))return;
+  if(!force)return;
   if(!force){try{if(localStorage.getItem('gummybr-fstip')==new Date().toDateString())return;}catch(e){}}
   tip.hidden=false;tip.classList.toggle('open',!!force);tip.classList.remove('in');void tip.offsetWidth;tip.classList.add('in');}
 tip&&tip.addEventListener('click',e=>{if(e.target.closest('#fstipx'))return;tip.classList.toggle('open');sfx('tap');});
@@ -1860,7 +1876,25 @@ function tipCheck(){if(state=='title'&&landNow())fsTip(false);else if(tip&&state
 addEventListener('resize',tipCheck);setTimeout(tipCheck,900);
 const _sync2=syncSet;syncSet=function(){_sync2();['fsb','fsb2'].forEach(i=>{const b=$(i);if(!b)return;b.setAttribute('aria-pressed',fsCan||STANDALONE?set.fs||STANDALONE:false);});};
 syncSet();
-window.__FS={fsCan,STANDALONE,IOS,tip:()=>fsTip(true)};
+// いつでも押せる「全画面」ボタン（全画面でない間だけ出す）
+const fsgo=$('fsgo'),fsg=$('fsg');
+function lockLand(){try{if(screen.orientation&&screen.orientation.lock&&landNow())screen.orientation.lock('landscape').catch(()=>{});}catch(e){}}
+function fsEnter2(){if(!fsCan||fsNow())return;try{const r=(de.requestFullscreen||de.webkitRequestFullscreen).call(de,{navigationUI:'hide'});if(r&&r.then)r.then(lockLand,()=>{});else setTimeout(lockLand,300);}catch(e){}}
+fsEnter=fsEnter2;
+function fsGuide(on){if(!fsg)return;fsg.hidden=!on;if(on){if(state=='play'&&typeof pause=='function')pause();if(tip)tip.hidden=true;}}
+function fsUI(){if(!fsgo)return;const need=!fsNow()&&!STANDALONE&&(fsCan||IOS);fsgo.hidden=!need||!(state=='title'||state=='play'||state=='pause'||state=='over');
+  document.body.classList.toggle('playing',state=='play'||state=='pause');if(!fsCan&&tip)tip.hidden=true;}
+fsgo&&fsgo.addEventListener('click',e=>{e.stopPropagation();ac();sfx('tap');vib(10);if(fsCan){set.fs=true;saveSet();syncSet();fsEnter2();}else fsGuide(true);});
+$('fsgx')&&$('fsgx').addEventListener('click',()=>{sfx('tap');fsGuide(false);try{localStorage.setItem('gummybr-fstip',new Date().toDateString());}catch(e){}});
+fsg&&fsg.addEventListener('click',e=>{if(e.target===fsg)fsGuide(false);});
+['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,()=>{fsUI();if(fsNow())lockLand();}));
+// Android: 全画面がとけても、遊んでいる間に画面をさわれば全画面へもどす（設定でOFF可）
+const reFs=()=>{if(set.fs&&fsCan&&!fsNow()&&state=='play')fsEnter2();};
+addEventListener('touchend',reFs,{capture:true,passive:true});addEventListener('pointerup',e=>{if(e.pointerType!='touch')reFs();},true);
+setInterval(fsUI,500);fsUI();
+// iPhone: タイトル画面で1日1回、案内を大きく出す（縦でも横でも）
+setTimeout(()=>{if(IOS&&!STANDALONE&&!fsCan&&state=='title'){let seen=false;try{seen=localStorage.getItem('gummybr-fstip')==new Date().toDateString();}catch(e){}if(!seen){fsgo&&fsgo.classList.add('pulse');fsGuide(true);}}},1400);
+window.__FS={fsCan,STANDALONE,IOS,tip:()=>fsTip(true),guide:fsGuide,ui:fsUI};
 
 /* ================= 三人称視点・やられた時のスロー振り返り ================= */
 // 三人称: 自分のグミベアを右肩ごしに見る。ねらう（ADS）間は一人称に寄る。カメラは壁の手前で止まる。

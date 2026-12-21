@@ -259,6 +259,24 @@ input[type=range]{width:55%;accent-color:var(--pink);height:32px}
 #teamsw{display:flex;gap:0;margin:6px 0 2px;padding:4px;border-radius:999px;background:rgba(255,255,255,.55);box-shadow:inset 0 2px 0 rgba(74,15,42,.08)}#teamsw button{min-height:40px;padding:4px 14px;border-radius:999px;font-weight:800;font-size:14px;color:var(--ink);transition:background .2s,color .2s}#teamsw button[aria-pressed=true]{background:#2f9bff;color:#fff;box-shadow:0 3px 0 #1a5fb0}
 body.spec #cross,body.spec #coach,body.spec #hint{display:none}#pingb{position:absolute;top:40%;right:calc(var(--sr) + 14px);width:50px;height:50px;pointer-events:auto}#pingb svg{width:22px;height:22px;fill:#ffd23f}@media (orientation:landscape){#pingb{top:calc(var(--st) + 8px);right:calc(var(--sr) + 236px);width:48px;height:48px}}#pingb.on{transform:scale(1.18)}#pingb[hidden]{display:none}
 #specbar{position:fixed;z-index:40;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 18px);display:flex;align-items:center;gap:8px;padding:8px 8px 8px 16px;border-radius:999px;color:#fff;font-weight:800;white-space:nowrap}#specbar[hidden]{display:none}#specbar .candy{min-height:44px;padding:0 14px;font-size:14px}
+#wdb{position:relative;display:flex;align-items:center;gap:6px;min-height:48px;padding:0 14px 0 10px;border-radius:999px;color:#fff;font-weight:800;font-size:15px}#wdb svg{width:22px;height:22px;fill:#fff}#wdb em{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#ff3b6b;color:#fff;font-style:normal;font-size:12px;display:grid;place-items:center;box-shadow:0 0 0 2px #fff}#wdb em[hidden]{display:none}
+@media (max-width:420px){#wdb span{display:none}#wdb{padding:0;width:48px;justify-content:center}}
+#wd{position:fixed;inset:0;z-index:58;display:grid;grid-template-rows:1fr auto}#wd[hidden]{display:none}#wdv{touch-action:none;cursor:grab}
+#wd .sheet2{background:#fff;color:var(--ink);border-radius:26px 26px 0 0;padding:14px 16px calc(var(--sb) + 12px);max-height:52vh;display:grid;grid-template-rows:auto auto 1fr auto;gap:10px;box-shadow:0 -10px 30px rgba(74,15,42,.18)}
+#wd .hd{display:flex;align-items:center;gap:10px}#wd h2{margin:0;font-size:20px;flex:1}#wdc{font-weight:800;color:#c0628a;font-size:14px}#wdx{width:44px;height:44px;font-size:22px;color:var(--ink);background:#ffe3ee}
+#wdt{display:flex;gap:6px;padding:4px;border-radius:999px;background:#ffe3ee}#wdt button{flex:1;min-height:40px;border-radius:999px;font-weight:800;font-size:14px;color:var(--ink)}#wdt button[aria-selected=true]{background:var(--pink);color:#fff;box-shadow:0 3px 0 var(--dd)}
+#wdl{overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;padding:2px;min-height:0}
+.wdi{position:relative;display:grid;justify-items:center;align-content:start;gap:4px;padding:10px 6px 8px;border-radius:16px;background:#fff6fa;border:2px solid #ffe0ec;color:var(--ink);font-size:13px;min-height:96px;transition:transform .1s}
+.wdi b{font-weight:800}.wdi .sw{width:40px;height:40px;border-radius:999px;box-shadow:inset 0 -5px 0 rgba(0,0,0,.12),inset 0 4px 0 rgba(255,255,255,.5)}.wdi .wi{width:40px;height:40px}
+.wdi.on{border-color:var(--pink);background:#ffe3ee;box-shadow:0 3px 0 #ffb3cc}.wdi.lock{opacity:.85;background:#f6f0f3;border-color:#eee}.wdi.lock .sw,.wdi.lock .wi{filter:grayscale(.85) brightness(1.1);opacity:.55}
+.wdi small{font-size:10.5px;line-height:1.25;color:#8a5a72;text-align:center}.wdi small i{display:block;height:5px;margin-top:4px;border-radius:9px;background:linear-gradient(90deg,var(--pink) calc(var(--p)*100%),#eadde4 0)}
+.wdi .lk{position:absolute;top:8px;right:8px;width:16px;height:16px;fill:#b08aa0}.wdi em{position:absolute;top:-6px;left:-4px;background:#ff3b6b;color:#fff;font-style:normal;font-weight:800;font-size:10px;padding:2px 6px;border-radius:999px}
+.wdi.shk{animation:shk .3s}@keyframes shk{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.wdhint{margin:0;font-size:12px;color:#8a5a72;text-align:center}
+@media (orientation:landscape){#wd{grid-template-rows:none;grid-template-columns:1fr min(54vw,460px)}#wd .sheet2{border-radius:26px 0 0 26px;max-height:none;padding:12px 14px calc(var(--sb) + 10px) 14px;padding-right:calc(var(--sr) + 14px)}#wdl{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}.wdhint{display:none}}
+#wdnew{display:flex;flex-direction:column;align-items:center;gap:2px;margin:10px auto 0;padding:8px 18px;border-radius:16px;background:#fff3b0;color:var(--ink);font-size:13px;box-shadow:0 3px 0 #f0d060}#wdnew[hidden]{display:none}#wdnew b{font-size:15px}
+.trow{display:flex;flex-direction:column;align-items:center;gap:0}@media (orientation:landscape) and (max-height:500px){.trow{flex-direction:row;gap:10px}.trow #stgb,.trow #teamsw{margin:4px 0 0}.chalb{margin-top:6px}}
+body.wdopen #title,body.wdopen #fsgo,body.wdopen #fstip{visibility:hidden}
 </style>
 </head>
 <body>
@@ -275,6 +293,25 @@ body.spec #cross,body.spec #coach,body.spec #hint{display:none}#pingb{position:a
   <symbol id="i-crouch" viewBox="0 0 24 24"><path d="M4 4h4l4 4 4-4h4l-8 8zm0 8h4l4 4 4-4h4l-8 8z"/></symbol>
   <symbol id="i-cam" viewBox="0 0 24 24"><path d="M12 4a3.2 3.2 0 110 6.4A3.2 3.2 0 0112 4zm0 7.6c3.9 0 7 1.9 7 4.2V18H5v-2.2c0-2.3 3.1-4.2 7-4.2z"/><path d="M3 9.5l2.2-2.2L6.6 8.7 5.6 9.7h2.2v2H3zM21 9.5l-2.2-2.2-1.4 1.4 1 1h-2.2v2H21z" opacity=".85"/></symbol>
   <symbol id="i-kart" viewBox="0 0 32 24"><path d="M6 9h13l3-4h4l-2 5h3a2 2 0 012 2v4h-3a4 4 0 00-8 0h-6a4 4 0 00-8 0H2v-4a3 3 0 014-3z"/><circle cx="8" cy="17" r="3"/><circle cx="22" cy="17" r="3"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z"/></symbol>
+  <symbol id="i-hanger" viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 0-3 3h2a1 1 0 1 1 1.4.9c-.8.4-1.4 1.1-1.4 2v1.1L2.6 16.3A1.5 1.5 0 0 0 3.5 19h17a1.5 1.5 0 0 0 .9-2.7L13 10V9.1A3 3 0 0 0 12 3zm0 9 7.5 5h-15z"/></symbol>
+  <symbol id="i-hat-none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="#c9a9bd" stroke-width="2.5"/><path d="M6.5 17.5l11-11" stroke="#c9a9bd" stroke-width="2.5"/></symbol>
+  <symbol id="i-acc-none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="#c9a9bd" stroke-width="2.5"/><path d="M6.5 17.5l11-11" stroke="#c9a9bd" stroke-width="2.5"/></symbol>
+  <symbol id="i-hat-ribbon" viewBox="0 0 24 24"><path fill="#ff3b6b" d="M12 12 3 6v12zm0 0 9-6v12z"/><circle cx="12" cy="12" r="2.6" fill="#fff"/></symbol>
+  <symbol id="i-hat-cap" viewBox="0 0 24 24"><path fill="#2f9bff" d="M4 15a8 8 0 0 1 16 0zm12 0h7v2h-7z"/><circle cx="12" cy="6.5" r="1.4" fill="#fff"/></symbol>
+  <symbol id="i-hat-beret" viewBox="0 0 24 24"><ellipse cx="12" cy="14" rx="10" ry="4.5" fill="#b3203f"/><path d="M12 5v5" stroke="#4a0f2a" stroke-width="2"/></symbol>
+  <symbol id="i-hat-usa" viewBox="0 0 24 24"><ellipse cx="8" cy="11" rx="3" ry="9" fill="#fff" stroke="#e0b0c4"/><ellipse cx="16" cy="11" rx="3" ry="9" fill="#fff" stroke="#e0b0c4"/><ellipse cx="8" cy="11" rx="1.4" ry="6" fill="#ffb3c7"/><ellipse cx="16" cy="11" rx="1.4" ry="6" fill="#ffb3c7"/></symbol>
+  <symbol id="i-hat-chef" viewBox="0 0 24 24"><path fill="#fff" stroke="#e0b0c4" d="M7 21v-7a5 5 0 1 1 2-8 4 4 0 0 1 6 0 5 5 0 1 1 2 8v7z"/></symbol>
+  <symbol id="i-hat-party" viewBox="0 0 24 24"><path fill="#ffc44d" d="M12 2l7 20H5z"/><path d="M8 15h8M9.5 10h5" stroke="#ff4f86" stroke-width="2"/><circle cx="12" cy="3" r="2" fill="#ff4f86"/></symbol>
+  <symbol id="i-hat-helmet" viewBox="0 0 24 24"><path fill="#ffd23f" d="M3 17a9 9 0 0 1 18 0v2H3z"/><path fill="#fff" d="M11 6h2v8h-2z"/></symbol>
+  <symbol id="i-hat-crown" viewBox="0 0 24 24"><path fill="#ffc21a" d="M3 8l4.5 4L12 4l4.5 8L21 8l-2 12H5z"/><circle cx="12" cy="15" r="2" fill="#ff3b6b"/></symbol>
+  <symbol id="i-hat-halo" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="9" ry="4" fill="none" stroke="#f5c400" stroke-width="3"/></symbol>
+  <symbol id="i-acc-glasses" viewBox="0 0 24 24"><circle cx="7" cy="12" r="4" fill="none" stroke="#4a0f2a" stroke-width="2"/><circle cx="17" cy="12" r="4" fill="none" stroke="#4a0f2a" stroke-width="2"/><path d="M11 12h2" stroke="#4a0f2a" stroke-width="2"/></symbol>
+  <symbol id="i-acc-sun" viewBox="0 0 24 24"><circle cx="7" cy="12" r="4" fill="#2a1a2a"/><circle cx="17" cy="12" r="4" fill="#2a1a2a"/><path d="M11 12h2" stroke="#2a1a2a" stroke-width="2"/></symbol>
+  <symbol id="i-acc-blush" viewBox="0 0 24 24"><ellipse cx="6" cy="13" rx="4" ry="2.4" fill="#ff8fb3"/><ellipse cx="18" cy="13" rx="4" ry="2.4" fill="#ff8fb3"/></symbol>
+  <symbol id="i-acc-muffler" viewBox="0 0 24 24"><path fill="#2f9bff" d="M3 7h18v5H3zm10 4h4v10h-4z"/><path fill="#fff" d="M13 18h4v2h-4z"/></symbol>
+  <symbol id="i-acc-bow" viewBox="0 0 24 24"><path fill="#ff3b6b" d="M12 12 3 7v10zm0 0 9-5v10z"/><circle cx="12" cy="12" r="2.4" fill="#fff"/></symbol>
+  <symbol id="i-acc-cape" viewBox="0 0 24 24"><path fill="#b3203f" d="M7 3h10l4 18H3z"/><circle cx="8" cy="4" r="1.6" fill="#ffc21a"/><circle cx="16" cy="4" r="1.6" fill="#ffc21a"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 4a3 3 0 1 1 0 6 3 3 0 0 1 0-6z"/></symbol>
   <symbol id="i-fs" viewBox="0 0 24 24"><path d="M3 3h7v3H6v4H3zm11 0h7v7h-3V6h-4zM3 14h3v4h4v3H3zm15 0h3v7h-7v-3h4z"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 2l4.5 4.5-1.4 1.4L13 5.8V15h-2V5.8L8.9 7.9 7.5 6.5zM5 10h3v2H6v8h12v-8h-2v-2h3a1 1 0 011 1v10a1 1 0 01-1 1H5a1 1 0 01-1-1V11a1 1 0 011-1z"/></symbol>
@@ -357,11 +394,16 @@ body.spec #cross,body.spec #coach,body.spec #hint{display:none}#pingb{position:a
 <button data-m="park" style="--c:#ff4f86"><b>遊園地</b><span>観覧車・コースター・お城・おばけ屋敷</span></button>
 </div><button id="stgx" class="candy sub">とじる</button></div></div>
 <div id="specbar" class="glass" hidden><span id="specn">観戦中</span><button id="specnext" class="candy sub">つぎの なかま</button><button id="specx" class="candy sub">結果へ</button></div>
+<div id="wd" hidden role="dialog" aria-modal="true" aria-labelledby="wdh"><div id="wdv" aria-label="ドラッグでまわす"></div>
+<div class="sheet2"><div class="hd"><h2 id="wdh">きせかえ</h2><span id="wdc">1 / 1</span><button id="wdx" class="round lite" aria-label="とじる">×</button></div>
+<div id="wdt" role="tablist"><button data-k="c" role="tab">あじ（色）</button><button data-k="h" role="tab">ぼうし</button><button data-k="a" role="tab">こもの</button></div>
+<div id="wdl"></div><p class="wdhint">あそぶと、たおすと、勝つと、新しい着せかえが手に入るよ</p></div></div>
 <div id="fstip" class="glass" hidden><svg class="fsi"><use href="#i-share"/></svg><span id="fstipt"><b>全画面で遊ぶには？</b><span class="more">Safari の共有ボタン → 「ホーム画面に追加」→ ホームにできたアイコンから開いてね。上のバーが消えて画面が広くなるよ</span></span><button id="fstipx" aria-label="とじる">×</button></div>
 <section id="title">
   <div class="tbar">
     <span class="chips"><span class="chip glass"><svg><use href="#i-crown"/></svg><span id="wins">王者 0回</span></span><span class="chip glass" id="bestc"><span id="best">最高順位 —</span></span></span>
     <span style="display:flex;gap:8px">
+      <button class="glass" id="wdb" aria-label="きせかえ"><svg><use href="#i-hanger"/></svg><span>きせかえ</span><em id="wdbn" hidden>0</em></button>
       <button class="round lite" id="helpb" aria-label="あそびかた"><svg><use href="#i-help"/></svg></button>
       <button class="round lite" id="setb" aria-label="設定"><svg><use href="#i-gear"/></svg></button>
     </span>
@@ -371,8 +413,8 @@ body.spec #cross,body.spec #coach,body.spec #hint{display:none}#pingb{position:a
     <div class="sublogo">グミ島サバイバル</div>
     <p class="tag glass" id="tagl">気球から降りて、武器をひろって、最後の1体まで生きのこれ！</p>
     <button class="candy" id="start">しゅつげき</button>
-    <button id="stgb" class="glass" aria-haspopup="dialog"><small>ステージ</small><b id="stgn">ふつうの島</b><svg><use href="#i-arr"/></svg></button>
-    <div id="teamsw" role="group" aria-label="チーム"><button data-t="0">ソロ</button><button data-t="2">2人チーム</button><button data-t="4">4人チーム</button></div>
+    <div class="trow"><button id="stgb" class="glass" aria-haspopup="dialog"><small>ステージ</small><b id="stgn">ふつうの島</b><svg><use href="#i-arr"/></svg></button>
+    <div id="teamsw" role="group" aria-label="チーム"><button data-t="0">ソロ</button><button data-t="2">2人チーム</button><button data-t="4">4人チーム</button></div></div>
     <p id="mapnote" hidden>このステージではチャレンジはお休み</p>
     <button class="candy sub chalb" id="chalb">チャレンジ<span class="chbadge" id="chb">★ 0</span></button>
   </div>
@@ -444,6 +486,7 @@ body.spec #cross,body.spec #coach,body.spec #hint{display:none}#pingb{position:a
     <span class="nb" id="nbest" hidden>最高順位！</span>
     <div class="stats"><div><b id="s1">0</b><span>たおした</span></div><div><b id="s2">0</b><span>ヘッドショット</span></div><div><b id="s3">0</b><span>ダメージ</span></div><div><b id="s4">0:00</b><span>生きのこり</span></div></div>
     <p id="okiller" style="text-align:center;margin:8px 0 0;font-size:14px"></p>
+    <button id="wdnew" hidden></button>
     <div id="chres" hidden></div>
     <div class="btns"><button class="candy" id="chnext" hidden>つぎのステージ</button><button class="candy" id="again">もう一回</button><button class="candy sub" id="home">タイトルへ</button></div>
   </div>
@@ -2618,6 +2661,122 @@ const _st15=start;start=function(...a){document.body.classList.remove('spec');PI
   // 屋内スタートはチーム分けの後に味方をよせる
   if(INDOOR&&teamOn()&&state=='play')allyNear();return r;};
 window.__TEAM={spec:()=>specTarget(),damage:(...a)=>damage(...a),get:()=>TEAM,set:v=>{TEAM=v;},PIN,place:placePin,ally,aliveTeams,setTeams};
+/* ================= グミの着せかえ（あじ＝色・ぼうし・こもの。あそんだごほうびで解放、保存） ================= */
+const WD_KEY='gummybr-skin',ST_KEY='gummybr-stats',SEEN_KEY='gummybr-skinseen';
+function ld(k,d){try{const v=JSON.parse(localStorage.getItem(k));return v&&typeof v=='object'?Object.assign(d,v):d;}catch(e){return d;}}
+function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+const STATS=ld(ST_KEY,{g:0,k:0,hs:0,tw:0,st:{}});
+const winsN=()=>{try{return +localStorage.getItem('gummybr-wins')||0;}catch(e){return 0;}};
+const starsN=()=>{try{return typeof chStars=='function'?chStars():0;}catch(e){return 0;}};
+// 解放の条件: [説明, いま, 目標]
+const C=(t,f,n)=>({t,f,n});
+const cPlay=n=>C(n+'回あそぶ',()=>STATS.g,n),cKill=n=>C('合計'+n+'体たおす',()=>STATS.k,n),cHs=n=>C('ヘッドショット合計'+n+'回',()=>STATS.hs,n),cWin=n=>C('グミ王者'+n+'回',winsN,n),
+  cTeam=n=>C('チームで優勝'+n+'回',()=>STATS.tw,n),cStage=(s,nm)=>C(nm+'であそぶ',()=>STATS.st[s]?1:0,1),cStar=n=>C('チャレンジ★'+n,starsN,n);
+const SKIN={
+  c:[{id:'ichigo',n:'いちご',col:0xff4f86},{id:'melon',n:'メロン',col:0x2fd35a,u:cPlay(1)},{id:'lemon',n:'レモン',col:0xffd23f,u:cPlay(3)},{id:'soda',n:'ソーダ',col:0x2f9bff,u:cKill(5)},
+     {id:'budo',n:'ぶどう',col:0x9b3dff,u:cKill(15)},{id:'orange',n:'オレンジ',col:0xff9a3d,u:cHs(3)},{id:'cola',n:'コーラ',col:0x9a5a34,u:cHs(10)},{id:'milk',n:'ミルク',col:0xfff3e6,u:cWin(1)},
+     {id:'mint',n:'ミント',col:0x5fe0c8,u:cTeam(1)},{id:'ramune',n:'ラムネ',col:0xaee9ff,u:cStar(15)},{id:'gold',n:'金のグミ',col:0xf0a800,u:cWin(3),gold:1}],
+  h:[{id:'none',n:'なし'},{id:'ribbon',n:'リボン',u:cPlay(1)},{id:'cap',n:'キャップ',u:cPlay(5)},{id:'beret',n:'ベレー帽',u:cKill(10)},{id:'usa',n:'うさみみ',u:cHs(5)},
+     {id:'chef',n:'コック帽',u:cStage('mall','モール')},{id:'party',n:'パーティー帽',u:cStage('park','遊園地')},{id:'helmet',n:'ヘルメット',u:cStage('city','ビル街')},{id:'crown',n:'王冠',u:cWin(1)},{id:'halo',n:'天使のわ',u:cTeam(1)}],
+  a:[{id:'none',n:'なし'},{id:'glasses',n:'まるめがね',u:cPlay(2)},{id:'sun',n:'サングラス',u:cKill(3)},{id:'blush',n:'ほっぺ',u:cPlay(4)},{id:'muffler',n:'マフラー',u:cStage('big','ひろい島')},
+     {id:'bow',n:'ちょうネクタイ',u:cKill(20)},{id:'cape',n:'マント',u:cWin(2)}]};
+const unlocked=it=>!it.u||it.u.f()>=it.u.n;
+const SK=ld(WD_KEY,{c:'ichigo',h:'none',a:'none'});
+const SEEN=ld(SEEN_KEY,{l:[]});
+const keyOf=(k,it)=>k+':'+it.id;
+function allUnlocked(){const r=[];for(const k of['c','h','a'])for(const it of SKIN[k])if(it.u&&unlocked(it))r.push(keyOf(k,it));return r;}
+if(!SEEN.l.length&&!STATS.g)SEEN.l=allUnlocked();
+// ---------- 帽子とこものの形 ----------
+function hatModel(id,mm){const g=new THREE.Group();const M=c=>mm?mm(c):mat(c);
+  const add=(geo,m,sx,sy,sz,x,y,z,rx=0,rz=0)=>{const o=new THREE.Mesh(geo,m);o.scale.set(sx,sy,sz);o.position.set(x,y,z);o.rotation.x=rx;o.rotation.z=rz;g.add(o);return o;};
+  if(id=='ribbon'){const r=M(0xff3b6b);add(geoS,r,.16,.11,.07,-.12,1.78,.05,0,.5);add(geoS,r,.16,.11,.07,.12,1.78,.05,0,-.5);add(geoS,M(0xffffff),.06,.06,.06,0,1.77,.06);}
+  else if(id=='cap'){const c=M(0x2f9bff);add(geoS,c,.42,.22,.42,0,1.62,0);add(geoC,c,.3,.03,.26,0,1.62,.36);add(geoS,M(0xffffff),.05,.05,.05,0,1.84,0);}
+  else if(id=='beret'){add(geoS,M(0xb3203f),.46,.12,.46,-.05,1.72,-.02,0,.2);add(geoC,M(0x4a0f2a),.03,.08,.03,-.06,1.85,-.02);}
+  else if(id=='usa'){const w=M(0xffffff),p=M(0xffb3c7);for(const s of[-1,1]){add(geoS,w,.09,.34,.07,s*.14,2.0,-.02,0,-s*.15);add(geoS,p,.05,.24,.03,s*.14,2.0,.035,0,-s*.15);}}
+  else if(id=='chef'){const w=M(0xffffff);add(geoC,w,.28,.22,.28,0,1.72,0);add(geoS,w,.36,.24,.36,0,1.92,0);}
+  else if(id=='party'){const c=new THREE.Mesh(new THREE.ConeGeometry(.2,.5,12),M(0xffc44d));c.position.set(.06,1.92,0);c.rotation.z=-.15;g.add(c);add(geoS,M(0xff4f86),.07,.07,.07,.1,2.18,0);
+    for(let i=0;i<3;i++)add(geoC,M([0xff4f86,0x2f9bff,0x2fd35a][i]),.205-.04*i,.04,.205-.04*i,.06-.015*i,1.74+.12*i,0,0,-.15);}
+  else if(id=='helmet'){add(geoS,M(0xffd23f),.48,.34,.46,0,1.56,-.02);add(geoC,M(0xffd23f),.5,.03,.5,0,1.5,0);add(geoB,M(0xffffff),.06,.1,.3,0,1.85,0);}
+  else if(id=='crown'){const y=M(0xffc21a);add(geoC,y,.26,.14,.26,0,1.74,0);for(let i=0;i<5;i++){const a=i/5*Math.PI*2;const c=new THREE.Mesh(new THREE.ConeGeometry(.07,.16,4),y);c.position.set(Math.sin(a)*.22,1.86,Math.cos(a)*.22);g.add(c);}
+    add(geoS,M(0xff3b6b),.05,.05,.05,0,1.75,.26);}
+  else if(id=='halo'){const t=new THREE.Mesh(new THREE.TorusGeometry(.24,.035,8,24),M(0xfff07a));t.rotation.x=Math.PI/2;t.position.y=2.02;g.add(t);g.userData.spin=t;}
+  return g;}
+function accModel(id,mm,col){const g=new THREE.Group();const M=c=>mm?mm(c):mat(c);
+  const add=(geo,m,sx,sy,sz,x,y,z,rx=0,rz=0)=>{const o=new THREE.Mesh(geo,m);o.scale.set(sx,sy,sz);o.position.set(x,y,z);o.rotation.x=rx;o.rotation.z=rz;g.add(o);return o;};
+  if(id=='glasses'||id=='sun'){const f=M(id=='sun'?0x2a1a2a:0x4a0f2a);for(const s of[-1,1]){const r=new THREE.Mesh(new THREE.TorusGeometry(.085,.018,6,16),f);r.position.set(s*.15,1.45,.39);g.add(r);
+      if(id=='sun'){const l=new THREE.Mesh(new THREE.CircleGeometry(.085,16),M(0x2a1a2a));l.position.set(s*.15,1.45,.392);g.add(l);}}add(geoB,f,.1,.02,.02,0,1.46,.4);}
+  else if(id=='blush'){for(const s of[-1,1])add(geoS,M(0xff8fb3),.07,.04,.02,s*.25,1.33,.36);}
+  else if(id=='muffler'){const c=M(0x2f9bff),w=M(0xffffff);add(geoC,c,.52,.17,.47,0,1.1,.02);add(geoB,c,.14,.4,.07,.22,.9,.44,0,.15);add(geoB,w,.145,.06,.075,.22,.76,.445,0,.15);}
+  else if(id=='bow'){const r=M(0xff3b6b);add(geoS,r,.1,.07,.05,-.08,1.1,.36,0,.4);add(geoS,r,.1,.07,.05,.08,1.1,.36,0,-.4);add(geoS,M(0xffffff),.04,.04,.04,0,1.1,.38);}
+  else if(id=='cape'){const c=new THREE.Mesh(new THREE.CylinderGeometry(.48,.8,1.05,16,1,true,Math.PI*.55,Math.PI*.9),M(0xb3203f));c.material.side=THREE.DoubleSide;c.position.set(0,.66,-.06);c.rotation.y=Math.PI;g.add(c);
+    add(geoS,M(0xffc21a),.06,.06,.06,-.3,1.12,.36);add(geoS,M(0xffc21a),.06,.06,.06,.3,1.12,.36);}
+  return g;}
+// ---------- 自分のベアに着せる ----------
+const findIt=(k,id)=>SKIN[k].find(x=>x.id===id)||SKIN[k][0];
+const FISTC=WP.fist.col;
+function applySkin(){const c=findIt('c',SK.c),m=P.model;
+  if(!unlocked(c))SK.c='ichigo';if(!unlocked(findIt('h',SK.h)))SK.h='none';if(!unlocked(findIt('a',SK.a)))SK.a='none';
+  const col=findIt('c',SK.c).col;const em=c2=>new THREE.Color(c2).multiplyScalar(.25);m.m.color.setHex(col);m.m.emissive.copy(findIt('c',SK.c).gold?new THREE.Color(0x7a4a00):em(col));P.col=col;
+  // 一人称の手（こぶし）
+  VMS.fist.traverse(o=>{if(o.isMesh&&o.material&&o.material.userData.fist!==false){if(o.material.userData.fist==null)o.material.userData.fist=o.material.color.getHex()===FISTC;if(o.material.userData.fist){o.material.color.setHex(col);o.material.emissive&&o.material.emissive.copy(em(col));}}});
+  if(m.hat){m.inner.remove(m.hat);m.hat=null;}if(m.acc){m.inner.remove(m.acc);m.acc=null;}
+  if(SK.h!='none'){m.hat=hatModel(SK.h);m.inner.add(m.hat);}if(SK.a!='none'){m.acc=accModel(SK.a);m.inner.add(m.acc);}
+  // カサの色も
+  m.umb&&m.umb.children[0]&&m.umb.children[0].material.color&&m.umb.children[0].material.color.setHex(col);}
+applySkin();
+// ベアたちにもときどき帽子（見た目だけ、名前で決まる）
+{const HS=['ribbon','cap','beret','usa','chef','party','helmet'],AS=['glasses','sun','blush','muffler','bow'];
+ BOTS.forEach((b,i)=>{const h=(i*7+3)%10;if(h<4){const hm=hatModel(HS[(i*3)%HS.length],c=>gm(c,.9));b.inner.add(hm);}const a=(i*5+1)%9;if(a<2){b.inner.add(accModel(AS[(i*2)%AS.length],c=>gm(c,.9)));}});}
+// ---------- きせかえ画面 ----------
+const WS=new THREE.Scene();WS.background=new THREE.Color(0xffe3ee);WS.add(new THREE.HemisphereLight(0xffffff,0xffc2da,.85));{const l=new THREE.DirectionalLight(0xfff4e8,.7);l.position.set(3,6,5);WS.add(l);}
+const WC=new THREE.PerspectiveCamera(34,1,.05,50);
+{const ped=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.15,.22,40),mat(0xffffff));ped.position.y=-.11;WS.add(ped);const ring=new THREE.Mesh(new THREE.TorusGeometry(1.08,.04,8,48),mat(0xff9ec2));ring.rotation.x=Math.PI/2;WS.add(ring);
+ for(let i=0;i<26;i++){const s=new THREE.Mesh(geoS,mat(COLS[i%COLS.length]));const a=i*2.4,r=2.2+(i%5)*.5;s.position.set(Math.cos(a)*r,.2+(i%7)*.55,Math.sin(a)*r-2.5);s.scale.setScalar(.08+(i%3)*.04);WS.add(s);}}
+let wdOpen=false,wdTab='c',wdRot=0,wdDrag=null,wdBounce=0;
+const _render=R.render.bind(R);
+R.render=function(s,c){if(wdOpen&&s===S){const w=innerWidth,h=innerHeight;WC.aspect=w/h;
+    const land=w>h,sheet=land?0:Math.min(h*.52,$('wd').querySelector('.sheet2').offsetHeight||h*.5);WC.setViewOffset?WC.setViewOffset(w,h,land?w*.2:0,land?0:sheet*.5,w,h):0;WC.updateProjectionMatrix();
+    return _render(WS,WC);}return _render(s,c);};
+function wdPose(dt){const m=P.model.g;m.position.set(0,0,0);if(!wdDrag)wdRot+=dt*.5;m.rotation.y=wdRot;P.model.inner.position.y=0;
+  wdBounce=Math.max(0,wdBounce-dt*2.5);const k=wdBounce,sq=Math.sin(k*Math.PI*3)*k*.12;P.model.inner.scale.set(1+sq,1-sq,1+sq);
+  const land=innerWidth>innerHeight;WC.fov=land?30:38;WC.position.set(0,1.3,land?5.4:9.5);WC.lookAt(0,1.0,0);if(P.model.hat&&P.model.hat.userData.spin)P.model.hat.userData.spin.rotation.z+=dt*2;}
+function wdShow(on){wdOpen=on;const el=$('wd');el.hidden=!on;document.body.classList.toggle('wdopen',on);const m=P.model;
+  if(on){S.remove(m.g);WS.add(m.g);m.g.visible=true;m.sh.visible=false;m.umb.visible=false;if(m.gunM)m.gunM.visible=false;m.inner.rotation.set(0,0,0);wdRot=0;wdList();wdSeen();}
+  else{WS.remove(m.g);S.add(m.g);m.g.visible=false;m.sh.visible=true;if(m.gunM)m.gunM.visible=true;m.inner.scale.set(1,1,1);try{WC.clearViewOffset();}catch(e){}}}
+function wdSeen(){const all=allUnlocked();SEEN.l=Array.from(new Set([...SEEN.l,...all]));sv(SEEN_KEY,SEEN);wdBadge();}
+function wdBadge(){const n=allUnlocked().filter(k=>!SEEN.l.includes(k)).length;const b=$('wdbn');if(b){b.hidden=!n;b.textContent=n;}}
+function swatch(k,it){if(k=='c')return `<span class="sw" style="background:#${it.col.toString(16).padStart(6,'0')}${it.gold?';box-shadow:inset 0 -6px 0 rgba(160,90,0,.35),0 0 0 3px #fff3b0':''}"></span>`;
+  return `<svg class="wi"><use href="#i-${k=='h'?'hat':'acc'}-${it.id}"/></svg>`;}
+function wdList(){const L=$('wdl');L.innerHTML='';const cur=SK[wdTab];
+  document.querySelectorAll('#wdt button').forEach(b=>b.setAttribute('aria-selected',b.dataset.k===wdTab));
+  for(const it of SKIN[wdTab]){const ok=unlocked(it),b=document.createElement('button');b.className='wdi'+(ok?'':' lock')+(it.id===cur?' on':'');b.setAttribute('aria-pressed',it.id===cur);
+    const isNew=ok&&it.u&&!SEEN.l.includes(keyOf(wdTab,it));
+    b.innerHTML=swatch(wdTab,it)+`<b>${it.n}</b>`+(ok?'':`<small>${it.u.t}<i style="--p:${Math.min(1,it.u.f()/it.u.n)}"></i></small><svg class="lk"><use href="#i-lock"/></svg>`)+(isNew?'<em>NEW</em>':'');
+    b.addEventListener('click',()=>{if(!ok){sfx('wall');vib(8);b.classList.remove('shk');void b.offsetWidth;b.classList.add('shk');return;}
+      SK[wdTab]=it.id;sv(WD_KEY,SK);applySkin();sfx('pop',1.2);vib(10);wdBounce=1;wdList();});
+    L.appendChild(b);}
+  const got=Object.keys(SKIN).reduce((s,k)=>s+SKIN[k].filter(unlocked).length,0),tot=Object.keys(SKIN).reduce((s,k)=>s+SKIN[k].length,0);$('wdc').textContent=got+' / '+tot;}
+$('wdb')&&$('wdb').addEventListener('click',()=>{ac();sfx('tap');vib(8);wdShow(true);});
+$('wdx')&&$('wdx').addEventListener('click',()=>{sfx('tap');wdShow(false);});
+document.querySelectorAll('#wdt button').forEach(b=>b.addEventListener('click',()=>{wdTab=b.dataset.k;sfx('tap');wdList();}));
+// ドラッグでまわす
+{const el=$('wdv');if(el){el.addEventListener('pointerdown',e=>{wdDrag={x:e.clientX,r:wdRot};el.setPointerCapture(e.pointerId);});
+  el.addEventListener('pointermove',e=>{if(wdDrag)wdRot=wdDrag.r+(e.clientX-wdDrag.x)*.012;});
+  const up=()=>{wdDrag=null;};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+  el.addEventListener('click',()=>{wdBounce=1;sfx('squish',1.2,.6);});}}
+const _u16=update;update=function(dt){_u16(dt);if(wdOpen)wdPose(dt||0);};
+// ---------- あそんだ記録と、あたらしい着せかえのお知らせ ----------
+const _go16=gameOver;gameOver=function(win){const before=allUnlocked();const was=state;_go16(win);if(was=='over')return;
+  STATS.g++;STATS.k+=P.kills||0;STATS.hs+=P.hs||0;if(win&&typeof teamOn=='function'&&teamOn())STATS.tw++;STATS.st[STAGE||'norm']=1;sv(ST_KEY,STATS);
+  const nw=allUnlocked().filter(k=>!before.includes(k));const el=$('wdnew');
+  if(el){if(nw.length){const [k,id]=nw[0].split(':');const it=findIt(k,id);el.innerHTML=`<span>あたらしい着せかえ！</span><b>${it.n}${nw.length>1?' ほか'+(nw.length-1)+'こ':''}</b>`;el.hidden=false;setTimeout(()=>{sfx('star',1.4);vib([20,40,20]);},900);}
+    else{const nx=nextGoal();el.hidden=!nx;if(nx)el.innerHTML=`<span>つぎの着せかえまで</span><b>${nx.it.n}: ${nx.it.u.t}（あと${nx.left}）</b>`;}}
+  wdBadge();};
+function nextGoal(){let best=null;for(const k of['c','h','a'])for(const it of SKIN[k]){if(!it.u||unlocked(it))continue;const left=it.u.n-it.u.f();const r=left/it.u.n;if(!best||r<best.r)best={it,left,r};}return best;}
+$('wdnew')&&$('wdnew').addEventListener('click',()=>{sfx('tap');if(typeof toTitle=='function'){toTitle();setTimeout(()=>wdShow(true),60);}});
+const _tt16=toTitle;toTitle=function(){_tt16();wdBadge();};
+wdBadge();
+window.__WD={rot:v=>{wdRot=v;wdDrag=v==null?null:{x:0,r:v};},SKIN,SK,STATS,open:wdShow,unlocked,apply:applySkin,all:allUnlocked};
 }
 </script>
 </body></html>

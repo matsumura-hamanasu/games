@@ -10,7 +10,7 @@ const NS = (env.NS || 'gumigames-k7q2') + '/fb/';
 const API = (env.GH_API || 'https://api.github.com') + '/repos/' + (env.REPO || env.GITHUB_REPOSITORY);
 const TOKEN = env.GITHUB_TOKEN;
 const WAIT = +(env.WAIT_MS || 10000);
-const MAX_PER_RUN = 20, MAX_PER_USER = 3;
+const MAX_PER_RUN = 300; // 何件でも受け付ける（残りは次の回へ）。送信者ごとの上限なし
 const APPS = { portal: 'ゲーム一覧', 'gummy-game': 'グミ・ショット', 'gummy-fps': 'グミファイト', 'gumi-bridge': 'グミのびーる橋', 'gummy-stick': 'くっつきグミ', 'gummy-escape': 'ぷるぷる脱出' };
 const CATS = { bug: '不具合', hard: 'むずかしい', easy: 'かんたんすぎ', idea: '要望', like: '好きな所', other: 'その他' };
 const LABELS = { 'player-feedback': ['ff4f86', 'ゲーム内の「ご意見」窓口から届いたもの'], 'needs-approval': ['8a5cff', '危険・個人情報などで松村さんの確認待ち'], 'fb:working': ['ff8a2f', '対応中'], 'fb:done': ['3cc26b', '対応済み'], 'fb:answered': ['1fb3c9', 'へんじして終わり（直すものはなかった）'], 'fb:skip': ['b9a3c0', '対応しない（重複・内容なし・危険など）'] };
@@ -95,16 +95,17 @@ async function main() {
     for (const is of list) { const m = /<!-- fbid:([a-z0-9]+) -->/.exec(is.body || ''); if (m) known.set(m[1], is.number); }
     if (list.length < 100) break;
   }
-  let made = 0; const perUser = {};
+  let made = 0;
   for (const [id, buf] of got) {
     let n = known.get(id);
     if (!n) {
       const f = parse(id, buf);
       if (!f) { log('skip invalid', id); await pubAll(clients, NS + 'in/' + id, ''); continue; }
-      if (made >= MAX_PER_RUN || (perUser[f.u] = (perUser[f.u] || 0) + 1) > MAX_PER_USER) { log('defer', id); continue; }
+      if (made >= MAX_PER_RUN) { log('defer', id); continue; }
       const { title, body } = render(f);
       const is = await gh('/issues', { method: 'POST', body: JSON.stringify({ title, body, labels: ['player-feedback', 'fb:' + f.cat] }) });
       n = is.number; made++; log('created #' + n, id);
+      await new Promise(r => setTimeout(r, 1000)); // GitHub の連続作成制限をよける
     }
     await pubAll(clients, NS + 'ack/' + id, JSON.stringify({ issue: n }));
     await pubAll(clients, NS + 'in/' + id, '');

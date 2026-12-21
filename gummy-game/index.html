@@ -282,7 +282,7 @@ const BT={s:{hp:4,c:'#fffdf7',c2:'#efe4cf',e:'#d9cbb3'},c:{hp:9,c:'#93603c',c2:'
 const tw=(x,n,t='s',w=30,h=60,y0=0)=>Array.from({length:n},(_,i)=>[x,y0+i*h,w,h,t]);
 const tb=(x,w,leg,t='s',top='c',y0=0)=>[[x,y0,20,leg,t],[x+w-20,y0,20,leg,t],[x-6,y0+leg,w+12,18,top]];
 const cg=(x,w,h,t='h',y0=0)=>[[x,y0,18,h,t],[x+w-18,y0,18,h,t],[x,y0+h,w,18,t]];
-const AREA=[{n:'お菓子の丘',c:'#ff6f9c',from:0},{n:'チョコの谷',c:'#a0603a',from:8},{n:'飴の城',c:'#f0a020',from:16},{n:'ソーダの海',c:'#2f9fe0',from:24},{n:'ゼリーの雲',c:'#9a6ad8',from:32},{n:'わたあめの森',c:'#e86fb5',from:40},{n:'グミ工場',c:'#2fb39a',from:48},{n:'キャラメル遊園地',c:'#e0892f',from:56},{n:'シーソー公園',c:'#ff7a9c',from:64},{n:'おかし配送センター',c:'#5a8fd8',from:72},{n:'あめ玉ボウリング場',c:'#e0245a',from:80},{n:'アイスのみずうみ',c:'#2fa8e0',from:88},{n:'ふりこの時計塔',c:'#d0902a',from:96},{n:'土管大砲の港',c:'#3f9a5a',from:104},{n:'あかあおの館',c:'#c0406e',from:112},{n:'グミのプール',c:'#1fa8c8',from:120},{n:'シャボン玉通り',c:'#9a6fe0',from:128}];
+const AREA=[{n:'お菓子の丘',c:'#ff6f9c',from:0},{n:'チョコの谷',c:'#a0603a',from:8},{n:'飴の城',c:'#f0a020',from:16},{n:'ソーダの海',c:'#2f9fe0',from:24},{n:'ゼリーの雲',c:'#9a6ad8',from:32},{n:'わたあめの森',c:'#e86fb5',from:40},{n:'グミ工場',c:'#2fb39a',from:48},{n:'キャラメル遊園地',c:'#e0892f',from:56},{n:'シーソー公園',c:'#ff7a9c',from:64},{n:'おかし配送センター',c:'#5a8fd8',from:72},{n:'あめ玉ボウリング場',c:'#e0245a',from:80},{n:'アイスのみずうみ',c:'#2fa8e0',from:88},{n:'ふりこの時計塔',c:'#d0902a',from:96},{n:'土管大砲の港',c:'#3f9a5a',from:104},{n:'あかあおの館',c:'#c0406e',from:112},{n:'グミのプール',c:'#1fa8c8',from:120},{n:'シャボン玉通り',c:'#9a6fe0',from:128},{n:'ななめ板の館',c:'#ff8a3d',from:136}];
 const ST=[
  // ---- エリア1 お菓子の丘 ----
  {n:'はじめの一粒',hint:'画面のどこでも、引っぱって離すと飛ぶよ',bag:['tough','kaju','pure'],
@@ -576,6 +576,23 @@ const ST=[
   b:[[356,0,14,104,'m','f'],[370,90,230,14,'m','f'],[350,186,14,134,'n'],[440,186,14,134,'m','f'],[350,320,104,14,'m','f'],[364,186,76,14,'m','f']],e:[[470,0,'n'],[520,0,'h'],[570,0,'n'],[575,104,'n']]},
  {n:'シャボンの王さま',hint:'ボス！ シャボン玉は2つ。どこへ運ばれるか 見きわめて',bag:['tough','poi','bear','tsubu','gzl'],boss:1,bb:[[240,250,240,0,110],[250,430,315,0,150]],
   b:[[340,0,14,200,'m','f'],[340,200,14,100,'n'],[340,300,260,14,'m','f'],[425,0,30,34,'x']],e:[[495,0,'b'],[385,0,'h'],[565,0,'h'],[565,314,'c']]},
+ // ---- エリア18 ななめ板の館：df=[[x1,h1,x2,h2,入れかわり]]。ななめ板は グミを鏡のように はね返す。横向きの入口や、下からの穴にも とどく ----
+ {n:'ななめ板で 横から',hint:'オレンジの板は グミを はね返す。上から落とすと 横へ 曲がるよ',bag:['poi','tsubu','gzl'],df:[[515,5,595,85]],
+  b:[[380,0,14,174,'m','f'],[380,160,134,14,'m','f'],[500,80,14,80,'m','f']],e:[[425,0,'n'],[465,0,'n']]},
+ {n:'せんぼう鏡',hint:'低いトンネルに 入れると、板が 2回 曲げてくれる',bag:['poi','ninja','tsubu'],df:[[440,0,470,30],[390,104,482,196]],
+  b:[[240,60,150,14,'m','f'],[376,74,14,176,'m','f'],[486,0,14,60,'m','f'],[486,60,114,14,'m','f'],[376,250,224,14,'m','f']],e:[[535,74,'n'],[578,74,'n']]},
+ {n:'ボムの部屋',hint:'グミは2つだけ。部屋の中の ボムを ねらおう',bag:['poi','tsubu'],df:[[515,5,595,85]],
+  b:[[340,0,14,174,'m','f'],[340,160,174,14,'m','f'],[500,80,14,80,'m','f'],[420,0,30,34,'x']],e:[[372,0,'n'],[475,0,'n'],[450,174,'h']]},
+ {n:'下から入る部屋',hint:'部屋の入口は 床の穴。下から 入るには…？',bag:['poi','ninja','tsubu'],df:[[430,0,500,70],[370,337,420,387]],
+  b:[[340,300,35,14,'m','f'],[450,300,150,14,'m','f'],[326,300,14,114,'m','f'],[326,400,274,14,'m','f']],e:[[520,314,'n'],[575,314,'n'],[560,0,'h']]},
+ {n:'向きが変わる板',hint:'むらさきの板は 1発ごとに 向きが入れかわる。右の部屋と 左の部屋',bag:['poi','ninja','tsubu'],df:[[460,0,490,30],[410,104,502,196,1]],
+  b:[[260,60,150,14,'m','f'],[260,74,14,96,'m','f'],[260,170,150,14,'m','f'],[396,184,14,66,'m','f'],[506,0,14,60,'m','f'],[506,60,94,14,'m','f'],[396,250,204,14,'m','f']],e:[[305,74,'n'],[355,74,'n'],[548,74,'n'],[584,74,'n']]},
+ {n:'曲がるトンネル',hint:'たて穴に 落とせば、板が トンネルの奥へ 送ってくれる',bag:['poi','tsubu','gzl'],df:[[310,50,360,0]],
+  b:[[296,0,14,250,'m','f'],[380,114,14,136,'m','f'],[380,100,220,14,'m','f']],e:[[440,0,'n'],[500,0,'h'],[560,0,'n']]},
+ {n:'すみっこの スイッチ',hint:'スイッチは 部屋の奥の かべ。押せば 塔の床が消える',bag:['poi','tsubu'],df:[[445,5,515,75]],
+  b:[[340,0,14,134,'m','f'],[340,120,100,14,'m','f'],[426,70,14,50,'m','f'],[354,10,14,50,'b','f'],[530,0,14,454,'m','f'],[530,440,70,14,'m','f'],[544,250,56,16,'g']],e:[[560,266,'n'],[587,266,'n']]},
+ {n:'ななめ板の王さま',hint:'ボス！ むらさきの板の向きを 見てから 撃とう',bag:['poi','ninja','tsubu','gzl','poi'],boss:1,df:[[460,0,490,30],[410,104,502,196,1]],
+  b:[[260,60,150,14,'m','f'],[260,74,14,96,'m','f'],[260,170,150,14,'m','f'],[396,184,14,86,'m','f'],[506,0,14,60,'m','f'],[506,60,94,14,'m','f'],[396,270,204,14,'m','f'],[275,74,30,34,'x']],e:[[355,74,'n'],[562,74,'b']]},
  {n:'おためし広場',hint:'手に入れたグミを何回でも試せる練習場',bag:[],free:1,
   b:[[300,0,30,80,'s'],[400,0,30,120,'c'],[480,0,20,160,'h'],[290,80,150,20,'s'],[540,0,40,60,'s']],e:[[350,100],[440,120],[560,60],[350,0],[450,0]]}
 ];
@@ -585,7 +602,7 @@ const EK={n:{r:18,hp:5},h:{r:18,hp:9},b:{r:30,hp:20},k:{r:34,hp:28},f:{r:18,hp:5
 // 敵の種類（初登場のステージで紹介）
 const EN={h:'ヘルメット菌：かたい。重い一撃や爆発で',f:'ふうせん菌：風船を割ると落ちる',w:'てくてく菌：足場の上を歩きまわる',p:'ぴょんぴょん菌：リズムに合わせて跳ねる',d:'たて菌：正面のアメの盾でガード。上や後ろ、爆発でねらえ',z:'ばくだん菌：倒すと大爆発。まわりを巻きこむ',c:'ナース菌：ターンの終わりに仲間を回復。先に倒そう'};
 const firstOf={};
-let WP=[],WD=[],WT=[],BB=[],BOOM=[],mvT=0;
+let WP=[],WD=[],WT=[],BB=[],DF=[],BOOM=[],mvT=0;
 ST.forEach((s,i)=>(s.e||[]).forEach(([,,k='n'])=>{if(!(k in firstOf)&&EN[k])firstOf[k]=i}));
 
 let stars={},seen={};try{stars=JSON.parse(localStorage.getItem('gs3')||'{}');seen=JSON.parse(localStorage.getItem('gs3seen')||'{}');
@@ -662,7 +679,7 @@ function load(i){
  B=s.b.map(([x,y,w,h,t,fl='',ex])=>({x,y:G-y-h,w,h,t,hp:BT[t].hp,vy:0,hit:0,fix:!!(BT[t].fix||fl.includes('f')||typeof ex==='number'),rope:typeof ex==='number'?G-ex:0,key:typeof ex==='string'?ex:'',dir:fl.includes('l')?-1:1,col:t==='o'?(fl.includes('B')?1:0):-1}));
  // 赤青ブロック：1発ごとに入れかわる。いまの色でないほうは OFF に外しておく（当たり判定なし）
  TG=0;OFF=B.filter(b=>b.t==='o'&&b.col!==TG);B=B.filter(b=>!(b.t==='o'&&b.col!==TG));
- WP=(s.w||[]).map(([a,b,c,d])=>({ax:a,ay:G-b,bx:c,by:G-d}));WT=(s.wt||[]).map(([x,y,w,h])=>({x,y:G-y-h,w,h}));/* 水のプール */BB=(s.bb||[]).map(([x,h,dx,dy,n=130])=>({x,y:G-h,dx,dy:-dy,n,cd:0,u:0,on:null}));/* シャボン玉 */CN=(s.cn||[]).map(([x,he,hm,a,v=13,sp=0])=>({x,ey:G-he,my:G-hm,a0:a*Math.PI/180,a:a*Math.PI/180,v,sp,t:0,fire:0,in:0}));PEN=(s.pd||[]).map(([x,h,L,r=24,a0=0])=>({px:x,py:G-h,L,r,a:a0,w:0,hit:0}));WD=(s.wd||[]).map(([x,y,w,h,fx,fy])=>({x,y:G-y-h,w,h,fx,fy}));BOOM=[];mvT=0;
+ WP=(s.w||[]).map(([a,b,c,d])=>({ax:a,ay:G-b,bx:c,by:G-d}));WT=(s.wt||[]).map(([x,y,w,h])=>({x,y:G-y-h,w,h}));/* 水のプール */BB=(s.bb||[]).map(([x,h,dx,dy,n=130])=>({x,y:G-h,dx,dy:-dy,n,cd:0,u:0,on:null}));/* シャボン玉 */DF=(s.df||[]).map(([x1,h1,x2,h2,fl=0])=>({x1,y1:G-h1,x2,y2:G-h2,fl,hit:0}));/* ななめ板 */CN=(s.cn||[]).map(([x,he,hm,a,v=13,sp=0])=>({x,ey:G-he,my:G-hm,a0:a*Math.PI/180,a:a*Math.PI/180,v,sp,t:0,fire:0,in:0}));PEN=(s.pd||[]).map(([x,h,L,r=24,a0=0])=>({px:x,py:G-h,L,r,a:a0,w:0,hit:0}));WD=(s.wd||[]).map(([x,y,w,h,fx,fy])=>({x,y:G-y-h,w,h,fx,fy}));BOOM=[];mvT=0;
  // 動く足場：mv:[[ブロック番号, 横のゆれ幅, 縦のゆれ幅, 周期(フレーム), 位相(0〜1), 'c'なら円]]
  (s.mv||[]).forEach(([bi,dx,dy,per,ph=0,md=''])=>{const b=B[bi];if(b){const m=b.mv={x0:b.x,y0:b.y,dx,dy:-dy,per,ph,c:md==='c'};b.fix=true;const a=ph*Math.PI*2;b.x=m.x0+Math.sin(a)*dx;b.y=m.y0+(m.c?Math.cos(a):Math.sin(a))*m.dy}});
  E=s.e.map(([x,y,k='n',dx=0],i)=>{const d=EK[k];return{x,y:G-y-d.r,r:d.r,hp:d.hp,max:d.hp,k,vy:0,hit:0,sour:0,ph:Math.random()*6,bl:Math.random()*200,bal:k==='f'?1:0,bx:x,by:G-y-d.r,dx,dir:-1,hop:(i*37)%90,sq:0}});
@@ -961,7 +978,7 @@ function catchBub(p,b){b.on=p;b.u=0;p.bub={b,t:0};p.vx=p.vy=0;p.dash=0;p.sq=.3;s
  if(p.main){$('tapcue').textContent='タップで パチン！';$('tapcue').classList.add('on')}}
 function popBub(p){const b=p.bub.b;b.on=null;b.cd=170;b.u=0;p.bub=null;p.vx=0;p.vy=.5;p.sq=.35;FX.push({ring:1,x:p.x,y:p.y,R:BR+14,l:12,c:'#ffffff'});for(let i=0;i<14;i++){const a=Math.random()*7,s2=2+Math.random()*3;FX.push({x:p.x+Math.cos(a)*BR,y:p.y+Math.sin(a)*BR,vx:Math.cos(a)*s2,vy:Math.sin(a)*s2,l:20,c:i%3?'rgba(255,255,255,.95)':'#d9c6ff',s:3+Math.random()*3,rot:0,ng:1})}
  sfx('pop');callout(p.x,p.y-36,'パチン！','#7a55d0');if(p.main){if(!p.used&&GU[p.k].tap){$('tapcue').textContent=`タップで${GU[p.k].sk}！`;$('tapcue').classList.add('on')}else cueOff()}}
-function bbStep(){for(const b of BB){if(b.cd>0)b.cd--;if(b.on&&(!b.on.alive||!P.includes(b.on))){b.on=null;b.cd=60;b.u=0}}}
+function bbStep(){for(const d of DF)if(d.hit>0)d.hit--;for(const b of BB){if(b.cd>0)b.cd--;if(b.on&&(!b.on.alive||!P.includes(b.on))){b.on=null;b.cd=60;b.u=0}}}
 function flyTap(){const q=P.find(p=>p.bub&&p.alive);if(q){popBub(q);return 1}const p=P.find(p=>p.main&&!p.used&&p.alive);if(p){ability(p);return 1}return 0}
 function drawBBPath(b){const ex=b.x+b.dx,ey=b.y+b.dy;ctx.save();ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=3;ctx.setLineDash([3,9]);ctx.lineDashOffset=-frame*.4;ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(ex,ey);ctx.stroke();ctx.setLineDash([]);
  const a=Math.atan2(b.dy,b.dx);ctx.fillStyle='rgba(255,255,255,.9)';ctx.beginPath();ctx.moveTo(ex+Math.cos(a)*9,ey+Math.sin(a)*9);ctx.lineTo(ex+Math.cos(a+2.4)*9,ey+Math.sin(a+2.4)*9);ctx.lineTo(ex+Math.cos(a-2.4)*9,ey+Math.sin(a-2.4)*9);ctx.closePath();ctx.fill();
@@ -970,6 +987,12 @@ function drawBB(b){let x=b.x,y=b.y,s=1,al=1;if(b.on){x+=b.dx*b.u;y+=b.dy*b.u+Mat
  const R=(b.on?Math.max(BR,b.on.r+7):BR*s)+Math.sin(frame*.2)*.8;ctx.save();ctx.globalAlpha=al;const g=ctx.createRadialGradient(x-R*.3,y-R*.3,R*.1,x,y,R);g.addColorStop(0,'rgba(255,255,255,.06)');g.addColorStop(.75,'rgba(215,195,255,.18)');g.addColorStop(1,'rgba(190,160,255,.45)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,R,0,7);ctx.fill();
  ctx.lineWidth=2.5;ctx.strokeStyle='rgba(255,255,255,.95)';ctx.stroke();ctx.lineWidth=3;[['rgba(255,140,200,.7)',.3],['rgba(120,210,255,.7)',1.3],['rgba(255,230,120,.65)',2.3]].forEach(([c,o])=>{ctx.strokeStyle=c;ctx.beginPath();ctx.arc(x,y,R-3,o+frame*.02,o+.7+frame*.02);ctx.stroke()});
  ctx.fillStyle='rgba(255,255,255,.9)';ctx.beginPath();ctx.ellipse(x-R*.38,y-R*.42,R*.22,R*.12,-.7,0,7);ctx.fill();ctx.beginPath();ctx.arc(x+R*.42,y+R*.35,R*.07,0,7);ctx.fill();ctx.restore()}
+// ななめ板 df=[[x1,h1,x2,h2,入れかわり]]：グミを 鏡のように はね返す（ばね入りで、当たると 少なくとも速さ16で とび出す）。5番目が1の板は 1発ごとに 向きが入れかわる
+function drawDF(d){const h=d.hit>0?d.hit/10:0,w=12+h*3;ctx.save();ctx.lineCap='round';if(d.fl){ctx.strokeStyle='rgba(120,80,200,.25)';ctx.lineWidth=4;ctx.setLineDash([4,7]);ctx.beginPath();ctx.moveTo(d.x1,d.y2);ctx.lineTo(d.x2,d.y1);ctx.stroke();ctx.setLineDash([])}
+ ctx.strokeStyle='rgba(0,0,0,.18)';ctx.lineWidth=w+4;ctx.beginPath();ctx.moveTo(d.x1,d.y1+3);ctx.lineTo(d.x2,d.y2+3);ctx.stroke();
+ ctx.strokeStyle=h>0?'#fff3c4':(d.fl?'#a77cf0':'#ff8a3d');ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(d.x1,d.y1);ctx.lineTo(d.x2,d.y2);ctx.stroke();
+ const L=Math.hypot(d.x2-d.x1,d.y2-d.y1),ux=(d.x2-d.x1)/L,uy=(d.y2-d.y1)/L;ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=w*.45;ctx.setLineDash([7,9]);ctx.lineDashOffset=0;ctx.beginPath();ctx.moveTo(d.x1+ux*4,d.y1+uy*4);ctx.lineTo(d.x2-ux*4,d.y2-uy*4);ctx.stroke();ctx.setLineDash([]);
+ ctx.fillStyle=d.fl?'#6b45c0':'#c9561a';[[d.x1,d.y1],[d.x2,d.y2]].forEach(([x,y])=>{ctx.beginPath();ctx.arc(x,y,w*.32,0,7);ctx.fill()});ctx.restore()}
 function stepP(p){
  const g=GU[p.k];p.t++;if(p.sq>0)p.sq=Math.max(0,p.sq-.03);
  if(p.stuck){p.st--;if(p.st<=0){blast(p.x,p.y,145,7,1.3,'#ffc27a');p.alive=0;callout(p.x,p.y-30,'果汁はじける！',g.c)}return}
@@ -1037,6 +1060,8 @@ function stepP(p){
     if(imp>3&&p.k==='tough')burst(p.x-c.nx*p.r,p.y-c.ny*p.r,'#b48cff',4,3);
    }
   }
+  if(!window.__dfOff)for(const d of DF){const ex=d.x2-d.x1,ey=d.y2-d.y1,t=Math.max(0,Math.min(1,((p.x-d.x1)*ex+(p.y-d.y1)*ey)/(ex*ex+ey*ey))),cx=d.x1+ex*t,cy=d.y1+ey*t,dx=p.x-cx,dy=p.y-cy,dd=Math.hypot(dx,dy),R=p.r+6;
+   if(dd<R&&dd>0){const nx=dx/dd,ny=dy/dd;p.x+=nx*(R-dd);p.y+=ny*(R-dd);const vn=p.vx*nx+p.vy*ny;if(vn<0){p.vx-=2*vn*nx;p.vy-=2*vn*ny;if(vn<-1.5){const sp=Math.hypot(p.vx,p.vy);if(sp<16){p.vx*=16/sp;p.vy*=16/sp}}if(-vn>1.5&&d.hit<=0){d.hit=10;p.sq=.3;sfx('boing');burst(cx,cy,'#ffd27a',8,3)}}}}
   if(p.y+p.r>G){
    if(p.k==='shige'&&!p.used){ability(p);return}
    if(p.k==='kaju'&&!p.stuck){p.stuck=1;p.st=40;p.vx=p.vy=0;p.y=G-p.r;sfx('thud');return}
@@ -1185,7 +1210,7 @@ function toggleRB(){if(!OFF.length&&!B.some(b=>b.t==='o'))return;TG^=1;const on=
  on.forEach(b=>{b.hit=8;burst(b.x+b.w/2,b.y+b.h/2,TG?'#3f8fff':'#ff4f6e',6,2)});const c=on[0]||off[0];if(c)callout(c.x+c.w/2,c.y-24,TG?'青が出た！':'赤が出た！',TG?'#2a6fd9':'#d9304f');sfx('star',1);rbTag()}
 function settle(){
  if(VS&&VS.mode==='coop')return coopSettle();
- still=0;lastTrail=trail;trail=[];cueOff();BB.forEach(b=>{b.cd=0;b.on=null;b.u=0});
+ still=0;lastTrail=trail;trail=[];cueOff();BB.forEach(b=>{b.cd=0;b.on=null;b.u=0});DF.forEach(d=>{if(d.fl){const t=d.y1;d.y1=d.y2;d.y2=t;d.hit=14}});
  if(!E.some(e=>!e.dead))return result(true);
  const alive=E.filter(e=>!e.dead),miss=hpSum()>=hpMark-.01;
  if(!ST[st].free&&used.every(u=>u)){state='lose';$('dock').classList.add('off');
@@ -1252,7 +1277,7 @@ function draw(){
  if(fz>0){const k=1+fz*.38;ctx.translate(612,G);ctx.scale(k,k);ctx.translate(-612,-G)}
  if(zp>0){ctx.translate(zx,zy);ctx.scale(1+zp,1+zp);ctx.translate(-zx,-zy)}
  drawGim();
- OFF.forEach(drawOff);B.forEach(drawBlock);PEN.forEach(drawPen);CN.forEach(drawCn);
+ OFF.forEach(drawOff);B.forEach(drawBlock);DF.forEach(drawDF);PEN.forEach(drawPen);CN.forEach(drawCn);
  E.filter(e=>!e.dead).forEach(e=>{shadow(e.x,e.y+e.r,e.r);drawEnemy(e)});
  ctx.fillStyle='rgba(255,255,255,.55)';lastTrail.forEach(([x,y],i)=>{if(i%2===0){ctx.beginPath();ctx.arc(x,y,2.5,0,7);ctx.fill()}});
  ctx.fillStyle='rgba(255,255,255,.85)';trail.forEach(([x,y],i)=>{if(i%2===0){ctx.beginPath();ctx.arc(x,y,3,0,7);ctx.fill()}});
@@ -1509,7 +1534,7 @@ function coopAfter(){
  if(coopMine())hint('あなたの番！',1500);
 }
 function coopSettle(){
- still=0;lastTrail=trail;trail=[];cueOff();BB.forEach(b=>{b.cd=0;b.on=null;b.u=0});
+ still=0;lastTrail=trail;trail=[];cueOff();BB.forEach(b=>{b.cd=0;b.on=null;b.u=0});DF.forEach(d=>{if(d.fl){const t=d.y1;d.y1=d.y2;d.y2=t;d.hit=14}});
  if(VS.remote){state='cwait';const o=vsOther();if(o)coopSync(o.presence||{});if(state==='cwait'){$('vsWait').classList.add('on');$('vsWaitT').firstChild.textContent='盤面をそろえています';$('vsWaitT').querySelector('small').textContent='あいての画面から結果を受け取り中'}return}
  VS.seq++;VS.R.presence({snap:Object.assign(coopSnap(),{seq:VS.seq})}).catch(()=>{});coopAfter();
 }

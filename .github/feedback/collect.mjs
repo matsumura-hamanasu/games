@@ -1,6 +1,7 @@
 // プレイヤーの「ご意見」を公開MQTTブローカーから拾い、GitHub Issue にする。
 // 各ゲームの net/feedback.js が <NS>/fb/in/<id> に retained で置いたものを読み、
 // Issue を作ったら <NS>/fb/ack/<id> に {issue} を置き、in/<id> を空にする。
+// 毎回、最近の Issue の状態ラベルを整え、解決済みにへんじが無ければ決まり文句でへんじし、fb/st/<id> で知らせる。
 // プレイヤーの文面はデータとして扱う: コードブロックに入れ、メンション・リンクを無効にする。
 import mqtt from 'mqtt';
 
@@ -13,7 +14,7 @@ const WAIT = +(env.WAIT_MS || 10000);
 const MAX_PER_RUN = 300; // 何件でも受け付ける（残りは次の回へ）。送信者ごとの上限なし
 const APPS = { portal: 'ゲーム一覧', 'gummy-game': 'グミ・ショット', 'gummy-fps': 'グミファイト', 'gumi-bridge': 'グミのびーる橋', 'gummy-stick': 'くっつきグミ', 'gummy-escape': 'ぷるぷる脱出' };
 const CATS = { bug: '不具合', hard: 'むずかしい', easy: 'かんたんすぎ', idea: '要望', like: '好きな所', other: 'その他' };
-const LABELS = { 'player-feedback': ['ff4f86', 'ゲーム内の「ご意見」窓口から届いたもの'], 'needs-approval': ['8a5cff', '危険・個人情報などで松村さんの確認待ち'], 'fb:working': ['ff8a2f', '対応中'], 'fb:done': ['3cc26b', '対応済み'], 'fb:answered': ['1fb3c9', 'へんじして終わり（直すものはなかった）'], 'fb:skip': ['b9a3c0', '対応しない（重複・内容なし・危険など）'] };
+const LABELS = { 'player-feedback': ['ff4f86', 'ゲーム内の「ご意見」窓口から届いたもの'], 'needs-approval': ['8a5cff', '危険・個人情報などで松村さんの確認待ち'], 'fb:working': ['ff8a2f', '対応中（ゲームでは「対応中」）'], 'fb:done': ['3cc26b', '解決済み（へんじも送る）'], 'fb:answered': ['1fb3c9', 'へんじして終わり（直すものはなかった）'], 'fb:skip': ['b9a3c0', '対応しない（重複・内容なし・危険など）'] };
 for (const k of Object.keys(CATS)) LABELS['fb:' + k] = ['ffd9e6', 'ご意見の種類: ' + CATS[k]];
 
 const log = (...a) => console.log(...a);
@@ -84,10 +85,63 @@ async function pubAll(clients, topic, payload) {
   await Promise.all(clients.filter(c => c.connected).map(c => new Promise(r => c.publish(topic, payload, { qos: 1, retain: true }, () => r()))));
 }
 
+// 状態の整理とへんじ（毎回）:
+// - close された Issue に状態ラベルが無ければ付ける（completed→fb:done、not_planned→fb:skip）。working/確認待ちは外す。
+// - 解決済み（fb:done）・見送り（fb:skip）なのにプレイヤー向けのへんじが無ければ、決まり文句でへんじする。
+// - 最近変わった Issue を <NS>/fb/st/<id> に知らせる（ゲームはこれを合図に GitHub から読み直す）。
+export const DEFAULT_REPLY = {
+  'fb:done': 'なおしたよ！ おしえてくれて ありがとう。また あそんでみてね',
+  'fb:skip': 'よんだよ、ありがとう！ 今回は 見送りにしたけど、ほかにも 気づいたことがあったら また おくってね'
+};
+const TRUST = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
+// 解決のへんじとして数えるのは、close の30分前より後に書いたものだけ（「なおしているよ」は数えない）
+export const hasReply = (cm, closedAt) => cm.some(c => (TRUST.has(c.author_association) || c.user?.login === 'github-actions[bot]')
+  && (!closedAt || !c.created_at || Date.parse(c.created_at) >= Date.parse(closedAt) - 30 * 60e3)
+  && /<!--\s*player-reply\s*-->[\s\S]*?\S[\s\S]*?<!--\s*\/player-reply\s*-->/.test(c.body || ''));
+export function plan(is) {
+  const names = (is.labels || []).map(l => l.name);
+  const has = n => names.includes(n);
+  const add = [], del = [];
+  if (is.state === 'closed') {
+    if (!has('fb:done') && !has('fb:answered') && !has('fb:skip')) add.push(is.state_reason === 'not_planned' ? 'fb:skip' : 'fb:done');
+    for (const n of ['fb:working', 'needs-approval']) if (has(n)) del.push(n);
+  }
+  const fin = [...names, ...add].find(n => n === 'fb:done' || n === 'fb:skip' || n === 'fb:answered') || null;
+  return { add, del, fin };
+}
+async function sync(clients) {
+  // ふだんは最近45分に変わったものだけ（API の回数を節約）。毎時はじめの回は36時間分を見直す
+  const wide = env.SYNC_WIDE === '1' || new Date().getUTCMinutes() < 5;
+  const since = new Date(Date.now() - (wide ? 36 * 3600e3 : 45 * 60e3)).toISOString();
+  const list = await gh('/issues?state=all&labels=player-feedback&per_page=100&sort=updated&since=' + since);
+  let n = 0;
+  for (const is of list) {
+    const id = (/<!-- fbid:([a-z0-9]+) -->/.exec(is.body || '') || [])[1];
+    if (!id) continue;
+    const { add, del, fin } = plan(is);
+    if (add.length) await gh('/issues/' + is.number + '/labels', { method: 'POST', body: JSON.stringify({ labels: add }) });
+    for (const d of del) await gh('/issues/' + is.number + '/labels/' + encodeURIComponent(d), { method: 'DELETE' }).catch(() => {});
+    // close してすぐは、手で書くへんじを待つ（10分）
+    const fresh = is.closed_at && Date.now() - Date.parse(is.closed_at) < 10 * 60e3 && env.SYNC_NOW !== '1';
+    if (fin && DEFAULT_REPLY[fin] && !fresh) {
+      const cm = await gh('/issues/' + is.number + '/comments?per_page=100');
+      if (!hasReply(cm, is.closed_at)) {
+        await gh('/issues/' + is.number + '/comments', { method: 'POST', body: JSON.stringify({ body: '<!-- player-reply -->' + DEFAULT_REPLY[fin] + '<!-- /player-reply -->\n\n（へんじが まだ無かったので、自動で送りました）' }) });
+        log('reply #' + is.number);
+      }
+    }
+    const at = (add.length || del.length) ? new Date().toISOString() : is.updated_at;
+    await pubAll(clients, NS + 'st/' + id, JSON.stringify({ at }));
+    n++;
+  }
+  log('synced', n);
+}
+
 async function main() {
   const { got, clients } = await collect();
   log('found', got.size);
-  if (!got.size) { clients.forEach(c => c.end(true)); return; }
+  let made = 0;
+  if (got.size) {
   for (const [name, [color, description]] of Object.entries(LABELS)) await gh('/labels', { method: 'POST', body: JSON.stringify({ name, color, description }) });
   const known = new Map();
   for (let page = 1; page <= 5; page++) {
@@ -95,7 +149,6 @@ async function main() {
     for (const is of list) { const m = /<!-- fbid:([a-z0-9]+) -->/.exec(is.body || ''); if (m) known.set(m[1], is.number); }
     if (list.length < 100) break;
   }
-  let made = 0;
   for (const [id, buf] of got) {
     let n = known.get(id);
     if (!n) {
@@ -110,6 +163,8 @@ async function main() {
     await pubAll(clients, NS + 'ack/' + id, JSON.stringify({ issue: n }));
     await pubAll(clients, NS + 'in/' + id, '');
   }
+  }
+  try { await sync(clients); } catch (e) { console.error('sync', e.message); }
   await new Promise(r => setTimeout(r, 1500));
   clients.forEach(c => c.end());
   log('created', made);

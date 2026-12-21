@@ -17,7 +17,7 @@
   /* ボタンの位置（各ゲームのタイトル画面で空いている所）。t=上から(px)、b=下から(px)、below=その要素のすぐ下、l=左から(px)、なければ中央 */
   var POS = {
     'gummy-game': { t: 60, l: 12 },
-    'gummy-fps': { t: 72, l: 12 },
+    'gummy-fps': { t: 72, l: 12, tp: 136 },
     'gumi-bridge': { below: '#homeLogo', gap: 14 },
     'gummy-stick': { below: '#home .logo', gap: 10 },
     'gummy-escape': { below: '#home .logo', gap: 14 }
@@ -85,6 +85,7 @@
     if (pos.below) fab.style.top = '-100px';
     else if (pos.b != null) fab.style.bottom = 'calc(env(safe-area-inset-bottom,0px) + ' + pos.b + 'px)';
     else fab.style.top = 'calc(env(safe-area-inset-top,0px) + ' + pos.t + 'px)';
+    if (pos.tp != null) { var ps = document.createElement('style'); ps.textContent = '@media (orientation:portrait){.ggmo-fab{top:calc(env(safe-area-inset-top,0px) + ' + pos.tp + 'px)!important}}'; document.head.appendChild(ps); }
     if (pos.l != null) fab.style.left = 'calc(env(safe-area-inset-left,0px) + ' + pos.l + 'px)';
     else { fab.style.left = '0'; fab.style.right = '0'; fab.style.margin = '0 auto'; fab.style.width = 'max-content'; }
     fab.addEventListener('click', function () { tapSound(); open(); });

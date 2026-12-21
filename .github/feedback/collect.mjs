@@ -13,7 +13,7 @@ const WAIT = +(env.WAIT_MS || 10000);
 const MAX_PER_RUN = 20, MAX_PER_USER = 3;
 const APPS = { portal: 'ゲーム一覧', 'gummy-game': 'グミ・ショット', 'gummy-fps': 'グミファイト', 'gumi-bridge': 'グミのびーる橋', 'gummy-stick': 'くっつきグミ', 'gummy-escape': 'ぷるぷる脱出' };
 const CATS = { bug: '不具合', hard: 'むずかしい', easy: 'かんたんすぎ', idea: '要望', like: '好きな所', other: 'その他' };
-const LABELS = { 'player-feedback': ['ff4f86', 'ゲーム内の「ご意見」窓口から届いたもの'], 'needs-approval': ['8a5cff', '危険・個人情報などで松村さんの確認待ち'], 'fb:working': ['ff8a2f', '対応中'], 'fb:done': ['3cc26b', '対応済み'], 'fb:skip': ['b9a3c0', '対応しない（重複・内容なし・危険など）'] };
+const LABELS = { 'player-feedback': ['ff4f86', 'ゲーム内の「ご意見」窓口から届いたもの'], 'needs-approval': ['8a5cff', '危険・個人情報などで松村さんの確認待ち'], 'fb:working': ['ff8a2f', '対応中'], 'fb:done': ['3cc26b', '対応済み'], 'fb:answered': ['1fb3c9', 'へんじして終わり（直すものはなかった）'], 'fb:skip': ['b9a3c0', '対応しない（重複・内容なし・危険など）'] };
 for (const k of Object.keys(CATS)) LABELS['fb:' + k] = ['ffd9e6', 'ご意見の種類: ' + CATS[k]];
 
 const log = (...a) => console.log(...a);

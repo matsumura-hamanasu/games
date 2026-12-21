@@ -154,6 +154,8 @@ svg{display:block}
 #resStars svg{width:62px;height:62px;opacity:0;transform:scale(.5)}
 #resStars svg:nth-child(2){width:80px;height:80px;margin-bottom:10px}
 #resT{font:30px/1.1 var(--disp);letter-spacing:-.02em;margin:2px 0 6px}
+#resT.one{font-size:40px;color:#e0a000;-webkit-text-stroke:1.5px #fff;text-shadow:0 3px 0 #c8204b,0 6px 14px rgba(200,32,75,.35);display:inline-block}
+#oneFx{position:fixed;inset:0;z-index:40;pointer-events:none}
 #resP{font:700 14px/1.5 var(--body);color:var(--mute);margin:0 0 18px}
 #resBox .btn.pri{width:100%}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
@@ -700,6 +702,8 @@ const ST=[
 ];
 const areaOf=i=>AREA.filter(a=>i>=a.from).length-1;
 const NSTG=ST.length-1;
+// 各面の最小グミ数（ソルバーで出した値）。この数以下でクリアした時だけ ★3（パーフェクト）
+const PAR=[1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,3,1,1,1,1,1,2,1,1,1,2,2,1,1,1,1,1,1,2,1,2,1,1,1,2,2,2,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,2,2,2,5,1,1,1,1,2,1,1,2,2,1,2,2,3,1,1,3,1,1,1,1,1,1,1,2,1,2,1,1,1,1,1,2,2,2,2,2,1,2,2,2,2,1,1,1,1,1,2,2,1,3,1,2,1,1,2,3,1,1,1,1,2,2,1,2,1,1,1,1,2,1,1,3,1,2,2,1,1,1,2,1,2,1,3,3,1,1,1,2,1,1,0,1,3,3,0,0,1,2,3,2,3,4,1,5,1,1,1,1,1,2,2,2];const parOf=i=>Math.max(1,Math.min(PAR[i]||ST[i].bag.length,ST[i].bag.length));
 const EK={n:{r:18,hp:5},h:{r:18,hp:9},b:{r:30,hp:20},k:{r:34,hp:28},f:{r:18,hp:5},w:{r:18,hp:5},p:{r:18,hp:5},d:{r:20,hp:8},z:{r:20,hp:4},c:{r:18,hp:6}};
 // 敵の種類（初登場のステージで紹介）
 const EN={h:'ヘルメット菌：かたい。重い一撃や爆発で',f:'ふうせん菌：風船を割ると落ちる',w:'てくてく菌：足場の上を歩きまわる',p:'ぴょんぴょん菌：リズムに合わせて跳ねる',d:'たて菌：正面のアメの盾でガード。上や後ろ、爆発でねらえ',z:'ばくだん菌：倒すと大爆発。まわりを巻きこむ',c:'ナース菌：ターンの終わりに仲間を回復。先に倒そう'};
@@ -709,7 +713,9 @@ ST.forEach((s,i)=>(s.e||[]).forEach(([,,k='n'])=>{if(!(k in firstOf)&&EN[k])firs
 
 let stars={},seen={};try{stars=JSON.parse(localStorage.getItem('gs3')||'{}');seen=JSON.parse(localStorage.getItem('gs3seen')||'{}');
  // 41面以降を足したので、旧「おためし広場」(40番)の記録を新しい番号へ移す
- if(localStorage.getItem('gs3v')!=='2'){if(stars[40]!=null){stars[NSTG]=stars[40];delete stars[40]}localStorage.setItem('gs3v','2');localStorage.setItem('gs3',JSON.stringify(stars))}}catch(e){}
+ if(localStorage.getItem('gs3v')!=='2'&&localStorage.getItem('gs3v')!=='3'){if(stars[40]!=null){stars[NSTG]=stars[40];delete stars[40]}localStorage.setItem('gs3v','2');localStorage.setItem('gs3',JSON.stringify(stars))}
+ // ★3 を「最小個数でクリア」だけにしたので、前のきまりで取った ★3 は ★2 にする（おためし広場はそのまま）
+ if(localStorage.getItem('gs3v')==='2'){for(const k in stars)if(+k!==NSTG&&stars[k]>=3)stars[k]=2;localStorage.setItem('gs3v','3');localStorage.setItem('gs3',JSON.stringify(stars))}}catch(e){}
 const owned=()=>KEYS.filter(k=>START.includes(k)||stars[unlockStage(k)]);
 let snd=true;try{snd=localStorage.getItem('gummySnd')!=='0'}catch(e){}
 const save=()=>{try{localStorage.setItem('gs3',JSON.stringify(stars));localStorage.setItem('gs3seen',JSON.stringify(seen));localStorage.setItem('gummySnd',snd?'1':'0')}catch(e){}};
@@ -786,7 +792,7 @@ function load(i){
  (s.mv||[]).forEach(([bi,dx,dy,per,ph=0,md=''])=>{const b=B[bi];if(b){const m=b.mv={x0:b.x,y0:b.y,dx,dy:-dy,per,ph,c:md==='c'};b.fix=true;const a=ph*Math.PI*2;b.x=m.x0+Math.sin(a)*dx;b.y=m.y0+(m.c?Math.cos(a):Math.sin(a))*m.dy}});
  E=s.e.map(([x,y,k='n',dx=0],i)=>{const d=EK[k];return{x,y:G-y-d.r,r:d.r,hp:d.hp,max:d.hp,k,vy:0,hit:0,sour:0,ph:Math.random()*6,bl:Math.random()*200,bal:k==='f'?1:0,bx:x,by:G-y-d.r,dx,dir:-1,hop:(i*37)%90,sq:0}});
  B0=B.length+OFF.length;P=[];FX=[];TX=[];trail=[];lastTrail=[];bag=s.free?owned():s.bag.slice();used=bag.map(()=>0);cur=0;shots=0;state='aim';still=0;
- $('stTag').textContent=s.free?s.n:`ステージ ${i+1}　${s.n}`;if(VS)vsTag();$('bRe').classList.toggle('hidden',!!VS);
+ $('stTag').textContent=s.free?s.n:`ステージ ${i+1}　${s.n}　★3はグミ${parOf(i)}個`;if(VS)vsTag();$('bRe').classList.toggle('hidden',!!VS);
  showHome(false);$('res').classList.remove('on');
  renderTray();updHud();combo=0;hs=0;slow=0;zp=0;zhold=0;cont=0;hpMark=hpSum();
  const nw=Object.keys(firstOf).filter(k=>firstOf[k]===i&&!s.free);
@@ -1051,7 +1057,7 @@ function hurtEnemy(e,d,quiet,src){if(d<=0.02||e.dead)return;{const gd=guardOf(e)
  if(!quiet){e.hit=6;e.sq=Math.min(.4,.12+d*.03);sfx('hit',d);hs=Math.max(hs,Math.min(5,1+d/4|0));if(!RM)shake=Math.max(shake,Math.min(9,2+d*.6));if(d>=1)TX.push({x:e.x+(Math.random()-.5)*20,y:e.y-e.r-8,t:String(Math.round(d)),c:e.weak>0?'#ff4f8b':'#ff7a00',l:42,s:.5,v:4,sz:20})}
  if(e.hp<=0){e.dead=1;combo++;const last=!E.some(o=>!o.dead);burst(e.x,e.y,'#46a83a',e.r>20?36:22,6);burst(e.x,e.y,'#fff',10,7);FX.push({die:Object.assign({},e),l:20,x:e.x,y:e.y});FX.push({ring:1,x:e.x,y:e.y,R:e.r*2.6,l:16,c:'#fff'});
   TX=TX.filter(t=>!t.kill);callout(e.x,e.y-30,combo>=2?`${combo}コンボ！`:e.r>20?'ボスをやっつけた！':'やっつけた！',combo>=3?GOLD:'#2d9a3a');TX[TX.length-1].kill=1;if(combo>=2)TX[TX.length-1].s=.4,TX[TX.length-1].big=1+Math.min(.8,combo*.12);
-  sfx('kill',combo);hs=Math.max(hs,last?10:6);buzz(last?[18,40,30]:12);if(!RM){shake=Math.max(shake,e.r>20?16:8);zp=Math.max(zp,last?.1:.035);zx=e.x;zy=e.y;if(last)slow=50}
+  sfx('kill',combo);hs=Math.max(hs,last?10:6);buzz(last?[18,40,30]:12);if(!RM){shake=Math.max(shake,e.r>20?16:8);zp=Math.max(zp,last?.1:.035);zx=e.x;zy=e.y;if(last)slow=50;if(last&&!ST[st].free&&!cont&&used.filter(u=>u).length===1){slow=110;callout(e.x,e.y-e.r-40,'ワングミ！','#e0a000');sfx('star',2)}}
   if(e.k==='z')BOOM.push({x:e.x,y:e.y,f:8,z:1});updHud()}}
 function souring(x,y,R){E.forEach(e=>{if(!e.dead&&Math.hypot(e.x-x,e.y-y)<R+e.r){e.sour=300;burst(e.x,e.y,'#c98ae6',6,3)}})}
 function burst(x,y,c,n,sp=5){for(let i=0;i<n;i++){const a=Math.random()*7,s=Math.random()*sp;FX.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-1.5,l:30+Math.random()*20,c,s:3+Math.random()*5,rot:Math.random()*6})}}
@@ -1378,25 +1384,39 @@ function result(win){
  state='result';cueOff();$('dock').classList.add('off');
  if(VS){if(VS.mode==='coop')coopFinish(win);else vsFinish(win);return}
  const s=ST[st],rest=used.filter(u=>!u).length;
- let n=!win?0:s.free?(shots<=2?3:shots<=4?2:1):(rest>=1?3:2);if(win&&cont)n=1;
+ const nUsed=bag.length-rest,par=s.free?0:parOf(st);
+ let n=!win?0:s.free?(shots<=2?3:shots<=4?2:1):(nUsed<=par?3:nUsed<=par+1?2:1);if(win&&cont)n=1;
+ const one=win&&!s.free&&!cont&&nUsed===1;
  const first=win&&!s.free&&!stars[st],nk=first&&UNLOCK[st];
  if(win&&!s.free&&n>(stars[st]||0)){stars[st]=n;save()}
  $('resNew').classList.toggle('on',!!nk);
  if(nk){const g=GU[nk];$('resNew').querySelector('b').textContent=g.n;$('resNew').querySelector('p').textContent=`能力「${g.sk}」。図鑑で見られます`;icon($('resNew').querySelector('canvas'),nk,112)}
  $('resR').textContent=s.free?s.n:`ステージ ${st+1}`;$('resStars').style.height='';$('resC').textContent='マップ';
  const left=E.filter(e=>!e.dead).length,canCont=!win&&!s.free&&!cont;
- $('resT').textContent=win?(n===3?'パーフェクト！':'クリア！'):left===1?'おしい！ あと1匹':'グミ切れ…';
+ $('resT').textContent=win?(one?'ワングミ！':n===3?'パーフェクト！':'クリア！'):left===1?'おしい！ あと1匹':'グミ切れ…';$('resT').classList.toggle('one',one);$('resT').style.transform='';
  $('resStars').innerHTML=[0,1,2].map(i=>starSvg(i<n)).join('');
- $('resP').textContent=win?(s.free?`${shots}発でクリア`:`残りのグミ ${rest}個`+(n<3?'。1個残すと星3つ':'')):(canCont?`虫歯菌があと${left}匹。グミを1つ足してつづけられます（星は1つまで）`:`虫歯菌があと${left}匹。${s.hint}`)+(win&&cont?'。グミを足さずにクリアすると星が増えます':'');
+ $('resP').textContent=win?(s.free?`${shots}発でクリア`:one?'グミ1個で ぜんぶ やっつけた！':`グミ ${nUsed}個で クリア`+(n<3&&!cont?`。${par}個で クリアすると 星3つ`:'')):(canCont?`虫歯菌があと${left}匹。グミを1つ足してつづけられます（星は1つまで）`:`虫歯菌があと${left}匹。${s.hint}`)+(win&&cont?'。グミを足さずにクリアすると星が増えます':'');
  const nx=win&&st<NSTG;
  $('resA').textContent=nx?'つぎへ':win?'マップ':canCont?'グミ+1で つづける':'やり直し';
  $('resA').onclick=()=>{sfx('tap');if(nx)load(st+1);else if(win)openHome('vMap');else if(canCont)contStage();else load(st)};
  $('resB').classList.toggle('hidden',!win&&!canCont);$('resRow').classList.toggle('one',!win&&!canCont);
  setTimeout(()=>{
-  $('res').classList.add('on');win?sfx('win'):sfx('lose');
+  $('res').classList.add('on');if(one)oneGumi();else win?sfx('win'):sfx('lose');
   if(nk){const el=$('resNew');spring({from:.95,to:1,response:.4,damping:.7,eps:.002,on:v=>el.style.transform=`scale(${v})`});setTimeout(()=>sfx('star',2),900);buzz(20)}
   $('resStars').querySelectorAll('svg').forEach((el,i)=>setTimeout(()=>{if(i<n)sfx('star',i);el.style.opacity=1;spring({from:.5,to:1,v:6,eps:.002,response:.35,damping:.6,on:v=>el.style.transform=`scale(${v})`})},200+i*200));
  },300);
+}
+// ワングミ！（グミ1個でクリア）：ホールインワンのような ごほうび演出。ファンファーレ・文字のスタンプ・金の紙吹雪
+function oneGumi(){
+ [0,1,2,3,4].forEach(i=>tone(523*Math.pow(1.122,i*2),523*Math.pow(1.122,i*2)*1.01,.18,'square',.07,i*.07));
+ [523,659,784,1046].forEach((f,i)=>tone(f,f*1.005,.9,'triangle',.1,.42+i*.015));setTimeout(()=>sfx('star',2),700);buzz([30,60,30,60,80]);
+ const el=$('resT');if(!RM)spring({from:2.6,to:1,v:-4,response:.45,damping:.5,eps:.002,on:v=>el.style.transform=`scale(${v}) rotate(${(v-1)*-8}deg)`});
+ let c=$('oneFx');if(!c){c=document.createElement('canvas');c.id='oneFx';document.body.appendChild(c)}
+ const W2=c.width=innerWidth*Math.min(2,devicePixelRatio||1),H2=c.height=innerHeight*Math.min(2,devicePixelRatio||1),k=W2/innerWidth,x2=c.getContext('2d');
+ const cols=['#ffc23d','#ffe47a','#ff3d6e','#fff','#7fd6ff','#e0a000'],ps=[];
+ for(let i=0;i<(RM?40:120);i++)ps.push({x:Math.random()*W2,y:-Math.random()*H2*.9,vx:(Math.random()-.5)*2*k,vy:(2+Math.random()*3)*k,r:Math.random()*6,vr:(Math.random()-.5)*.3,w:(6+Math.random()*6)*k,h:(10+Math.random()*8)*k,c:cols[i%cols.length],g:.02,sw:Math.random()*6});
+ for(let i=0;i<(RM?0:70);i++){const a=Math.random()*Math.PI*2,v=(6+Math.random()*10)*k;ps.push({x:W2/2,y:H2*.33,vx:Math.cos(a)*v,vy:Math.sin(a)*v-4*k,r:Math.random()*6,vr:(Math.random()-.5)*.4,w:(5+Math.random()*5)*k,h:(8+Math.random()*7)*k,c:cols[i%cols.length],g:.3,sw:0})}
+ const t0=performance.now();(function f(){const t=performance.now()-t0;x2.clearRect(0,0,W2,H2);for(const p of ps){p.vy+=p.g*k;p.vx*=.985;if(p.g>.1)p.vy*=.985;p.x+=p.vx+Math.sin(t*.004+p.sw)*.8*k;p.y+=p.vy;p.r+=p.vr;x2.save();x2.translate(p.x,p.y);x2.rotate(p.r);x2.scale(1,Math.cos(t*.012+p.r));x2.fillStyle=p.c;x2.fillRect(-p.w/2,-p.h/2,p.w,p.h);x2.restore()}if(t<4200)requestAnimationFrame(f);else x2.clearRect(0,0,W2,H2)})();
 }
 // 負けても1回だけ、グミを1つ足して続けられる（惜しい負けから面白い所へすぐ戻す）
 function contStage(){

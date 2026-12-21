@@ -129,7 +129,7 @@
   }
   function fetchStatus(force) {
     var list = load(), now = Date.now();
-    var need = list.filter(function (it) { return it.issue && it.st !== 'done' && it.st !== 'closed' && (force || now - (it.chk || 0) > 10 * 60e3); }).slice(-6);
+    var need = list.filter(function (it) { return it.issue && it.st !== 'done' && it.st !== 'closed' && it.st !== 'answered' && (force || now - (it.chk || 0) > 10 * 60e3); }).slice(-6);
     need.forEach(function (it) {
       Promise.all([
         fetch(GH + '/issues/' + it.issue, { headers: { Accept: 'application/vnd.github+json' } }).then(function (r) { return r.ok ? r.json() : null; }),
@@ -141,6 +141,7 @@
         if (labels.indexOf('fb:working') >= 0) st = 'working';
         if (labels.indexOf('needs-approval') >= 0) st = 'review';
         if (is.state === 'closed') st = (is.state_reason === 'completed' || labels.indexOf('fb:done') >= 0) ? 'done' : 'closed';
+        if (labels.indexOf('fb:answered') >= 0) st = 'answered';
         var reply = '';
         (Array.isArray(cm) ? cm : []).forEach(function (c) { var r = cleanReply(c && c.body); if (r) reply = r; });
         var l = load(); l.forEach(function (x) { if (x.id === it.id) { x.st = st; x.reply = reply; x.chk = Date.now(); } }); save(l); refresh();
@@ -219,7 +220,7 @@
     '.ggfb-item{background:#fff;border-radius:18px;padding:12px 14px;margin-bottom:10px;box-shadow:0 2px 0 rgba(42,22,48,.06)}' +
     '.ggfb-item .top{display:flex;align-items:center;gap:8px;font-size:12px;color:#7a6280}.ggfb-item .txt{margin-top:6px;word-break:break-word}' +
     '.ggfb-st{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;font-weight:800;font-size:12px;color:#fff;background:#b9a3c0}' +
-    '.ggfb-st.open{background:#3d7bff}.ggfb-st.working{background:#ff8a2f}.ggfb-st.done{background:#3cc26b}.ggfb-st.review{background:#8a5cff}' +
+    '.ggfb-st.open{background:#3d7bff}.ggfb-st.working{background:#ff8a2f}.ggfb-st.done{background:#3cc26b}.ggfb-st.review{background:#8a5cff}.ggfb-st.answered{background:#1fb3c9}' +
     '.ggfb-reply{margin-top:8px;padding:8px 12px;border-radius:12px;background:#fff1f6;font-size:14px}.ggfb-reply b{display:block;font-size:11px;color:#d9336a}' +
     '.ggfb-empty{text-align:center;color:#7a6280;padding:40px 10px}' +
     '.ggfb-toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);z-index:2147483003;transform:translate(-50%,20px);opacity:0;padding:10px 16px;border-radius:999px;background:#2a1630;color:#fff;font:700 14px/1.3 "M PLUS Rounded 1c",system-ui,sans-serif;transition:transform .25s cubic-bezier(.23,1,.32,1),opacity .2s;pointer-events:none;max-width:90vw;text-align:center}.ggfb-toast.on{transform:translate(-50%,0);opacity:1}' +
@@ -464,7 +465,7 @@
   }
 
   /* --- おくったもの --- */
-  var ST = { wait: '送信中', sent: 'とどいた', open: '受けつけ', working: 'なおしている', review: '確認中', done: 'なおしたよ', closed: 'お休み中' };
+  var ST = { wait: '送信中', sent: 'とどいた', open: '受けつけ', working: 'なおしている', review: '確認中', done: 'なおしたよ', answered: 'へんじしたよ', closed: 'お休み中' };
   function renderMine() {
     var list = load().slice().reverse();
     if (!list.length) { bodyEl.appendChild(el('div', 'ggfb-empty', 'まだ送ったものはありません。\n気になったことがあったら、気軽に送ってね。')); bodyEl.lastChild.style.whiteSpace = 'pre-line'; footEl.style.display = 'none'; return; }

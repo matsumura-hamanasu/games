@@ -68,7 +68,7 @@ svg{display:block}
 .sq svg{width:28px;height:28px;fill:#fff}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;border-bottom:1px solid #fde1eb;font-size:16px;font-weight:800}
 .row[hidden]{display:none}#fstip{position:fixed;left:50%;top:calc(var(--st) + 14px);transform:translateX(-50%);z-index:15;display:flex;align-items:center;gap:8px;max-width:min(46vw,360px);padding:4px 4px 4px 12px;cursor:pointer;border-radius:18px;color:#fff;font-size:13px;font-weight:700;line-height:1.45}#fstip[hidden]{display:none}#fstip b{display:block;font-size:14px;color:var(--lemon);white-space:nowrap}#fstip .more{display:none}#fstip.open .more{display:block;padding:2px 0 6px}#fstip.open{align-items:flex-start;padding-top:8px}#fstip .fsi{flex:none;width:24px;height:24px;fill:#fff}#fstip button{flex:none;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.22);color:#fff;font-size:22px;line-height:1}#fstip.in{animation:fsin .4s var(--ease)}@keyframes fsin{from{transform:translate(-50%,-16px);opacity:0}}.gnote{margin:6px 0 0;font-size:13px;font-weight:700;color:#b0436d;line-height:1.4}.gnote[hidden]{display:none}
-@media (max-height:430px) and (min-width:600px){#set .sheet,#pz .sheet{display:grid;grid-template-columns:1fr 1fr;column-gap:24px;align-content:start;width:min(96%,760px);max-width:760px;max-height:calc(100% - 8px);overflow:auto}#set .sheet>.handle,#set .sheet>.btns,#pz .sheet>h2,#pz .sheet>.btns,#set .gnote,#pz .gnote{grid-column:1/-1}#set .row,#pz .row{min-height:48px;font-size:15px}}
+@media (max-height:430px) and (min-width:600px){#set .sheet,#pz .sheet{display:grid;grid-template-columns:1fr 1fr;column-gap:24px;align-content:start;width:min(96%,760px);max-width:760px;max-height:calc(100% - 8px);overflow:auto}#set .sheet>.handle,#set .sheet>.btns,#pz .sheet>h2,#pz .sheet>.btns,#set .gnote,#pz .gnote{grid-column:1/-1}#set .row,#pz .row{min-height:42px;font-size:15px}#pz .sheet{padding:12px 18px 14px}#pz .sheet h2{margin:0 0 2px}#pz .btns{margin-top:8px}#pz .candy{min-height:44px}#set .gnote,#pz .gnote{margin:4px 0 0}}
 input[type=range]{width:55%;accent-color:var(--pink);height:32px}
 .tg{width:52px;height:32px;border-radius:999px;background:#f3c2d4;position:relative;transition:background .2s var(--ease);flex:none}
 .tg::after{content:"";position:absolute;top:2px;left:2px;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2);transition:transform .25s var(--ease)}
@@ -101,6 +101,8 @@ input[type=range]{width:55%;accent-color:var(--pink);height:32px}
 #mm canvas{position:static;width:100%;height:100%}
 #mm.big{width:min(64vh,74vw,300px);height:min(64vh,74vw,300px);right:calc(50% - min(32vh,37vw,150px))}
 #pause{position:absolute;top:calc(var(--st) + 10px);right:calc(var(--sr) + 134px);pointer-events:auto}
+#vwb{position:absolute;top:calc(var(--st) + 64px);right:calc(var(--sr) + 138px);width:40px;height:40px;pointer-events:auto}#vwb svg{width:22px;height:22px}#vwb[aria-pressed=true]{background:rgba(255,79,134,.85)}
+#kcam{position:absolute;left:50%;bottom:calc(var(--sb) + 18%);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 22px;border-radius:20px;color:#fff;font-size:14px;font-weight:800;white-space:nowrap;pointer-events:none}#kcam[hidden]{display:none}body.kcm #hud .cb,body.kcm #slots,body.kcm #sbase,body.kcm #coach,body.kcm #cross,body.kcm #pick,body.kcm #hint{opacity:0!important;transition:opacity .3s}#kcam .kct{font-size:12px;opacity:.85}#kcam b{font-size:24px;color:var(--lemon);font-family:'Mochiy Pop One',sans-serif}#kcam.in{animation:kcin .5s var(--ease)}@keyframes kcin{from{transform:translate(-50%,16px) scale(.9);opacity:0}}
 #feed{position:absolute;top:calc(var(--st) + 132px);right:calc(var(--sr) + 12px);display:flex;flex-direction:column;align-items:flex-end;gap:4px}
 .kf{display:flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;font-size:12px;background:rgba(74,15,42,.45);animation:kfin .35s var(--ease);transition:opacity .4s}
 .kf.me{background:rgba(255,79,134,.85)}
@@ -255,6 +257,7 @@ input[type=range]{width:55%;accent-color:var(--pink);height:32px}
   <symbol id="i-rel" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-3a6 6 0 1 1-6-6v3l5-4.5L12 0z"/></symbol>
   <symbol id="i-scope" viewBox="0 0 24 24"><path d="M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22zm1 18.9V16h-2v3.9A8 8 0 0 1 4.1 13H8v-2H4.1A8 8 0 0 1 11 4.1V8h2V4.1a8 8 0 0 1 6.9 6.9H16v2h3.9a8 8 0 0 1-6.9 6.9z"/></symbol>
   <symbol id="i-crouch" viewBox="0 0 24 24"><path d="M4 4h4l4 4 4-4h4l-8 8zm0 8h4l4 4 4-4h4l-8 8z"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M12 4a3.2 3.2 0 110 6.4A3.2 3.2 0 0112 4zm0 7.6c3.9 0 7 1.9 7 4.2V18H5v-2.2c0-2.3 3.1-4.2 7-4.2z"/><path d="M3 9.5l2.2-2.2L6.6 8.7 5.6 9.7h2.2v2H3zM21 9.5l-2.2-2.2-1.4 1.4 1 1h-2.2v2H21z" opacity=".85"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 2l4.5 4.5-1.4 1.4L13 5.8V15h-2V5.8L8.9 7.9 7.5 6.5zM5 10h3v2H6v8h12v-8h-2v-2h3a1 1 0 011 1v10a1 1 0 01-1 1H5a1 1 0 01-1-1V11a1 1 0 011-1z"/></symbol>
   <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 3l9 10h-5v8H8v-8H3z"/></symbol>
   <symbol id="i-hand" viewBox="0 0 24 24"><path d="M9 2a2 2 0 0 1 2 2v7l1-.2V9a2 2 0 0 1 4 0v2.3a2 2 0 0 1 3 1.7v4c0 3-2.5 5-5.5 5H12c-2 0-3.3-.8-4.4-2.2L4 15a1.8 1.8 0 0 1 2.7-2.4L7 13V4a2 2 0 0 1 2-2z"/></symbol>
@@ -286,6 +289,8 @@ input[type=range]{width:55%;accent-color:var(--pink);height:32px}
     <span class="pill glass" id="zn"><svg id="zarr"><use href="#i-ring"/></svg><span id="znt">嵐まで 1:00</span></span>
   </div>
   <button id="pause" class="round lite" aria-label="一時停止"><svg><use href="#i-pause"/></svg></button>
+  <button id="vwb" class="round lite" aria-label="視点の切りかえ" aria-pressed="false"><svg><use href="#i-cam"/></svg></button>
+  <div id="kcam" class="glass" hidden><span class="kct">この相手に やられた</span><b id="kcnm"></b><span><span id="kcw"></span>・<span id="kcd"></span> から</span></div>
   <div id="mm"><canvas id="mmc" width="300" height="300"></canvas></div>
   <div id="feed"></div>
   <div id="hint" class="glass" hidden></div>
@@ -367,6 +372,7 @@ input[type=range]{width:55%;accent-color:var(--pink);height:32px}
     <div class="row">振動（対応端末のみ）<button class="tg" id="vib" aria-pressed="true" aria-label="振動"></button></div>
     <div class="row">エイムアシスト（タッチ操作）<button class="tg" id="aim" aria-pressed="true" aria-label="エイムアシスト"></button></div>
     <div class="row">自動で撃つ（敵にねらいが合うと発射）<button class="tg" id="auto" aria-pressed="true" aria-label="自動で撃つ"></button></div>
+    <div class="row">三人称視点（うしろから見る）<button class="tg" id="tpv" aria-pressed="false" aria-label="三人称視点"></button></div>
     <div class="row">全画面で遊ぶ<button class="tg" id="fsb" aria-pressed="true" aria-label="全画面で遊ぶ"></button></div>
     <div class="row">ジャイロ視点（傾けて見回す）<button class="tg" id="gyro" aria-pressed="false" aria-label="ジャイロ視点"></button></div>
     <label class="row gyr">ジャイロの感度<input type="range" id="gsens" min="0.3" max="2.5" step="0.1" value="1"></label>
@@ -381,6 +387,7 @@ input[type=range]{width:55%;accent-color:var(--pink);height:32px}
     <div class="row">サウンド<button class="tg" id="snd2" aria-pressed="true" aria-label="サウンド"></button></div>
     <div class="row">エイムアシスト<button class="tg" id="aim2" aria-pressed="true" aria-label="エイムアシスト"></button></div>
     <div class="row">自動で撃つ<button class="tg" id="auto2" aria-pressed="true" aria-label="自動で撃つ"></button></div>
+    <div class="row">三人称視点<button class="tg" id="tpv2" aria-pressed="false" aria-label="三人称視点"></button></div>
     <div class="row">全画面<button class="tg" id="fsb2" aria-pressed="true" aria-label="全画面"></button></div>
     <div class="row">ジャイロ視点<button class="tg" id="gyro2" aria-pressed="false" aria-label="ジャイロ視点"></button></div>
     <label class="row gyr">ジャイロの感度<input type="range" id="gsens2" min="0.3" max="2.5" step="0.1" value="1"></label>
@@ -450,6 +457,7 @@ const geoC=new THREE.CylinderGeometry(1,1,1,12);
 const dark=new THREE.MeshPhongMaterial({color:0x3a0a1e,shininess:120});
 
 const set={sens:1,snd:true,vib:true,aim:true,auto:true};
+var TPK=0,slowMo=1; // TPK: 三人称カメラの効き(0〜1) slowMo: やられた時のスロー
 try{Object.assign(set,JSON.parse(localStorage.getItem('gummybr-set')||'{}'));}catch(e){}
 const saveSet=()=>{try{localStorage.setItem('gummybr-set',JSON.stringify(set));}catch(e){}};
 let vibT=0;const vib=ms=>{const n=performance.now();if(n-vibT<60)return;vibT=n;if(set.vib&&navigator.vibrate){try{navigator.vibrate(ms);}catch(e){}}};
@@ -841,12 +849,15 @@ function soundAt(k,x,z,big=1){
   sfx(k,1,v,pan);
 }
 function fireShot(a,dirs,g){
-  const w=WP[g.t],ox=a.isP?cam.position.x:a.x,oy=a.isP?cam.position.y:eyeY(a),oz=a.isP?cam.position.z:a.z;
+  const w=WP[g.t],ox0=a.isP?cam.position.x:a.x,oy0=a.isP?cam.position.y:eyeY(a),oz0=a.isP?cam.position.z:a.z;
   let mx,my,mz;
-  if(a.isP){vmMuzzle(_v);mx=_v.x;my=_v.y;mz=_v.z;}else{mx=a.x+Math.sin(a.yaw)*.7;my=a.y+.95-.3*a.cr;mz=a.z+Math.cos(a.yaw)*.7;flash(mx,my,mz,.7);}
+  if(a.isP&&TPK>.5&&P.model){P.model.hand.getWorldPosition(_v);mx=_v.x-Math.sin(P.yaw)*.35;my=_v.y+.05;mz=_v.z-Math.cos(P.yaw)*.35;flash(mx,my,mz,.7);}
+  else if(a.isP){vmMuzzle(_v);mx=_v.x;my=_v.y;mz=_v.z;}else{mx=a.x+Math.sin(a.yaw)*.7;my=a.y+.95-.3*a.cr;mz=a.z+Math.cos(a.yaw)*.7;flash(mx,my,mz,.7);}
   let anyHit=false,head=false,dealt=0,victim=null;
-  for(const d of dirs){
-    const r=hitscan(a,ox,oy,oz,d[0],d[1],d[2],w.range);
+  for(const d0 of dirs){let ox=ox0,oy=oy0,oz=oz0,d=d0;
+    let r=hitscan(a,ox,oy,oz,d[0],d[1],d[2],w.range);
+    if(a.isP&&TPK>.02){const ax=ox+d[0]*r.t,ay=oy+d[1]*r.t,az=oz+d[2]*r.t,ex=P.x,ey=eyeY(P),ez=P.z;let qx=ax-ex,qy=ay-ey,qz=az-ez;const ql=Math.hypot(qx,qy,qz)||1;
+      d=[qx/ql,qy/ql,qz/ql];ox=ex;oy=ey;oz=ez;r=hitscan(a,ox,oy,oz,d[0],d[1],d[2],w.range);}
     const hx=ox+d[0]*r.t,hy=oy+d[1]*r.t,hz=oz+d[2]*r.t;
     tracer(mx,my,mz,hx,hy,hz,w.col,w.pel?.025:.04);
     if(r.a){let dm=w.dmg;if(w.pel&&r.t>12)dm*=Math.max(.35,1-(r.t-12)/24);
@@ -876,7 +887,7 @@ function die(t,src,head){
   t.alive=false;
   if(src&&src!==t){src.kills++;if(head&&src.isP)src.hs++;}
   feed(src,t,head);if(window.__K)__K.push((src?(curGun(src)?curGun(src).t:'fist'):'zone')+'@'+(gameT|0));
-  if(t.isP){P.rank=aliveN()+1;lastKiller=src;state='dead';P.deadT=0;sfx('lose');vib([60,40,120]);setTimeout(()=>{if(state=='dead')gameOver(false);},1700);}
+  if(t.isP){P.rank=aliveN()+1;lastKiller=src;state='dead';P.deadT=0;sfx('lose');vib([60,40,120]);setTimeout(()=>{if(state=='dead')gameOver(false);},src&&src!==P?3200:1700);}
   else{
     const p=t.g.position;chunks(p.x,p.y+.9,p.z,t.col,26,8,1.6);soundAt('pop',p.x,p.z,1.2);
     S.remove(t.g);
@@ -1563,15 +1574,17 @@ function update(dt){
     cam.rotation.set(P.pitch+K.rec.x*.01,P.yaw,K.roll.x*.5);
     if(shake>0&&!RM){cam.position.x+=(Math.random()-.5)*shake;cam.position.y+=(Math.random()-.5)*shake;shake=Math.max(0,shake-dt*1.4);}
     const z=1+(zoomOf()-1)*K.ads.x;cam.fov=baseFov/z+K.fov.x*.05;cam.updateProjectionMatrix();
-    vmUpdate(dt,speed);
+    vmUpdate(dt,speed);tpCam(dt,speed);
     // sway from look delta
     K.sx.to(Math.max(-.06,Math.min(.06,-lookDX*.0009)),{damp:.7,resp:.25,keep:1});K.sy.to(Math.max(-.05,Math.min(.05,lookDY*.0009)),{damp:.7,resp:.25,keep:1});lookDX*=.5;lookDY*=.5;
     K.rec.to(0,{damp:1,resp:.12,keep:1});K.kz.to(0,{damp:.6,resp:.12,keep:1});K.kr.to(0,{damp:.55,resp:.16,keep:1});K.land.to(0,{damp:.55,resp:.3,keep:1});K.fov.to(0,{damp:.7,resp:.2,keep:1});
   }else if(state=='dead'||(!P.alive)){
     P.deadT=(P.deadT||0)+dt;const k=Math.min(1,P.deadT/1.2);
+    if(!killCam(dt)){
     const k2=lastKiller&&lastKiller.alive?lastKiller:null;
     cam.position.set(P.x,P.y+.4+k*3.5,P.z);if(k2){const a=Math.atan2(-(k2.x-P.x),-(k2.z-P.z));let d=a-P.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));P.yaw+=d*Math.min(1,dt*3);}
     P.pitch+=(-.5-P.pitch)*Math.min(1,dt*2);cam.rotation.set(P.pitch,P.yaw,.25*k);vm.visible=false;
+    }
   }else if(state=='won'){cam.rotation.set(P.pitch,P.yaw+=dt*.3,0);}
   // ---------- bots ----------
   for(const b of A){if(b.isP||!b.alive||b.phase=='fly')continue;botStep(b,dt);
@@ -1624,6 +1637,7 @@ addEventListener('resize',resize);resize();
 function loop(now){
   let dt=Math.min(.05,(now-last)/1000);last=now;
   if(hitStop>0){hitStop-=dt;dt*=.08;}
+  dt*=slowMo;
   update(dt);R.render(S,cam);requestAnimationFrame(loop);
 }
 attract();showBest();
@@ -1821,6 +1835,86 @@ addEventListener('resize',tipCheck);setTimeout(tipCheck,900);
 const _sync2=syncSet;syncSet=function(){_sync2();['fsb','fsb2'].forEach(i=>{const b=$(i);if(!b)return;b.setAttribute('aria-pressed',fsCan||STANDALONE?set.fs||STANDALONE:false);});};
 syncSet();
 window.__FS={fsCan,STANDALONE,IOS,tip:()=>fsTip(true)};
+
+/* ================= 三人称視点・やられた時のスロー振り返り ================= */
+// 三人称: 自分のグミベアを右肩ごしに見る。ねらう（ADS）間は一人称に寄る。カメラは壁の手前で止まる。
+if(set.view==null)set.view='fp';
+P.model=makeBear(P.col);S.add(P.model.g);P.model.g.visible=false;
+// 自分のベアは透かさない（半透明だと裏の顔が透けて見える）
+P.model.m=P.model.m.clone();P.model.m.transparent=false;P.model.m.opacity=1;P.model.inner.traverse(o=>{if(o.isMesh&&o.material&&o.material.color&&o.material.color.getHex()===P.model.m.color.getHex())o.material=P.model.m;});
+const tpS=new Spr(0,v=>{TPK=Math.max(0,Math.min(1,v));});
+const TP={dist:3.6,side:.7,up:.5};
+let tpPh=0,tpGunT=undefined;
+function tpGun(){const g=curGun(P),t=g?g.t:null;if(t===tpGunT)return;tpGunT=t;const m=P.model;
+  if(m.gunM){m.hand.remove(m.gunM);m.gunM=null;}if(t){m.gunM=gunModel(t,mat);m.gunM.scale.setScalar(1.7);m.gunM.rotation.y=Math.PI;m.hand.add(m.gunM);}}
+const _tv=new THREE.Vector3();
+function tpCam(dt,speed){
+  const want=set.view=='tp'&&!adsOn&&state=='play'?1:0;
+  if(tpS.t!==want)tpS.to(want,{damp:1,resp:.32,keep:1});
+  const m=P.model;
+  if(TPK<=.001){m.g.visible=false;return;}
+  // 自分のベア
+  const show=TPK>.3&&P.phase!='fly';m.g.visible=show;
+  if(show){tpGun();m.g.position.set(P.x,P.y,P.z);m.g.rotation.y=P.yaw+Math.PI;
+    const onG=P.y<=P.gy+.01;tpPh+=dt*speed*2.4;const hop=onG&&speed>.5?Math.abs(Math.sin(tpPh))*.12:0;
+    const air=!onG?Math.max(-.12,Math.min(.12,P.vy*.02)):0;
+    m.inner.position.y=hop;m.inner.scale.set(1-air*.6,(1-P.cr*.36)*(1+air),1-air*.6);m.inner.rotation.z=speed>.5&&onG?Math.sin(tpPh)*.08:0;
+    m.inner.rotation.x=-P.pitch*.25;m.sh.position.y=.02+(P.gy-P.y);m.umb.visible=P.phase=='fall'&&!!P.umb;
+    m.m.emissive.copy(m.m.color).multiplyScalar(.25);}
+  vm.visible=vm.visible&&TPK<.5;
+  // カメラ: 体の中心から右肩ごしに後ろへ。壁に当たる手前で止める
+  const k=TPK*(P.phase=='fly'?1.6:1),ey=P.y+(P.phase=='ground'?1.45-.5*P.cr:1.5);
+  const cy=Math.cos(P.yaw),sy=Math.sin(P.yaw),cp=Math.cos(P.pitch),spp=Math.sin(P.pitch);
+  // 後ろ向き（カメラの +z）と右（+x）
+  const bx=sy*cp,by=-spp,bz=cy*cp,rx=cy,rz=-sy;
+  let ox=rx*TP.side*k,oy=TP.up*k,oz=rz*TP.side*k;
+  const px=P.x+ox,py=ey+oy,pz=P.z+oz;
+  let dd=TP.dist*k*(innerHeight>innerWidth?1.2:1);const t=rayStatic(px,py,pz,bx,by,bz,dd+.3);if(t<dd+.3)dd=Math.max(.2,t-.3);
+  // 肩の位置自体が壁にめりこむ時は真上にずらす
+  const ts=rayStatic(P.x,ey,P.z,rx,0,rz,TP.side*k+.25);if(ts<TP.side*k+.25){const f=Math.max(0,ts-.25)/(TP.side*k+.25);ox*=f;oz*=f;}
+  const camx=P.x+ox+bx*dd,camy=Math.max(P.y+.3,ey+oy+by*dd),camz=P.z+oz+bz*dd;
+  // 一人称の位置（cam.position に入っている）から混ぜる
+  const f=Math.min(1,TPK);cam.position.set(cam.position.x+(camx-cam.position.x)*f,cam.position.y+(camy-cam.position.y)*f,cam.position.z+(camz-cam.position.z)*f);
+  // カメラがベアに近すぎるときは透かす
+  if(dd<.9)m.g.visible=false;
+}
+// 設定
+function viewSet(v){set.view=v;saveSet();syncSet();sfx('tap');vib(10);}
+['tpv','tpv2'].forEach(i=>$(i)&&$(i).addEventListener('click',()=>viewSet(set.view=='tp'?'fp':'tp')));
+$('vwb').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();ac();viewSet(set.view=='tp'?'fp':'tp');hint(set.view=='tp'?'三人称視点（うしろから見る）':'一人称視点',1400);});
+const _sync3=syncSet;syncSet=function(){_sync3();['tpv','tpv2'].forEach(i=>$(i)&&$(i).setAttribute('aria-pressed',set.view=='tp'));$('vwb').setAttribute('aria-pressed',set.view=='tp');};
+syncSet();
+
+/* ---------- やられた時: スローで、だれがどこから撃ったかを見せる ---------- */
+let KC=null;
+const kcRing=new THREE.Mesh(new THREE.TorusGeometry(.6,.07,8,32),new THREE.MeshBasicMaterial({color:0xff1744,depthTest:false,transparent:true,opacity:.9}));kcRing.rotation.x=-Math.PI/2;kcRing.renderOrder=12;kcRing.visible=false;S.add(kcRing);
+function killCam(dt){
+  const k=lastKiller;if(!k||k===P||!k.g){return false;}
+  if(!KC)KC={t:0,shown:false};
+  KC.t+=dt;const t=KC.t;
+  slowMo=t<.5?.3:1;
+  const m=P.model;m.g.visible=true;m.g.position.set(P.x,P.y,P.z);m.g.rotation.y=P.yaw+Math.PI;
+  const fall=Math.min(1,t/.45);m.inner.rotation.x=-fall*1.35;m.inner.position.y=0;m.inner.scale.set(1,1,1);m.umb.visible=false;
+  vm.visible=false;
+  // 最初の一瞬は自分の場所から相手のほうへ、そのあと相手のうしろから自分を見る
+  const ex=k.x,ez=k.z,ey=eyeY(k);let dx=P.x-ex,dz=P.z-ez;const dl=Math.hypot(dx,dz)||1;dx/=dl;dz/=dl;
+  const a=Math.min(1,Math.max(0,(t-.12)/.38)),e=a*a*(3-2*a);
+  let ux=-dx*2.3+dz*.6,uy=.8,uz=-dz*2.3-dx*.6;{const ul=Math.hypot(ux,uy,uz),tt=rayStatic(ex,ey,ez,ux/ul,uy/ul,uz/ul,ul+.3);if(tt<ul+.3){const f=Math.max(.15,(tt-.3)/ul);ux*=f;uy*=f;uz*=f;}}
+  const bx=ex+ux,by=ey+uy,bz=ez+uz;
+
+  const sx=P.x,sy=P.y+2.2,sz=P.z;
+  cam.position.set(sx+(bx-sx)*e,sy+(by-sy)*e,sz+(bz-sz)*e);
+  _tv.set(ex+(P.x-ex)*e,ey+(P.y+.7-ey)*e,ez+(P.z-ez)*e);cam.lookAt(_tv);
+  cam.fov=baseFov*(1-.25*e);cam.updateProjectionMatrix();
+  if(!KC.shown&&t>.12){KC.shown=true;const g=curGun(k);const el=$('kcam');
+    $('kcnm').textContent=k.name;$('kcd').textContent=Math.round(dl)+'m';$('kcw').textContent=g?WP[g.t].n:'グミパンチ';
+    document.body.classList.add('kcm');el.hidden=false;el.classList.remove('in');void el.offsetWidth;el.classList.add('in');sfx('crouch');}
+  return true;
+}
+const _go=gameOver;gameOver=function(w){slowMo=1;KC=null;kcRing.visible=false;document.body.classList.remove('kcm');$('kcam').hidden=true;P.model.g.visible=false;P.model.inner.rotation.x=0;return _go(w);};
+const _st=start;start=function(...a){slowMo=1;KC=null;kcRing.visible=false;document.body.classList.remove('kcm');$('kcam').hidden=true;P.model.inner.rotation.x=0;tpGunT=undefined;return _st(...a);};
+const _tt=toTitle;toTitle=function(...a){slowMo=1;KC=null;kcRing.visible=false;document.body.classList.remove('kcm');$('kcam').hidden=true;P.model.g.visible=false;return _tt(...a);};
+window.__TP={cam,tpCam,killCam,TPK:()=>TPK,set:v=>{set.view=v;syncSet();}};
 }
 </script>
 </body></html>

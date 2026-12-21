@@ -37,7 +37,7 @@
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function rid(n) { var s = '', a = 'abcdefghijkmnpqrstuvwxyz23456789', r = new Uint8Array(n); crypto.getRandomValues(r); for (var i = 0; i < n; i++) s += a[r[i] % a.length]; return s; }
   function load() { try { var v = JSON.parse(lsGet('ggfb_items') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
-  function save(list) { lsSet('ggfb_items', JSON.stringify(list.slice(-30))); }
+  function save(list) { lsSet('ggfb_items', JSON.stringify(list.slice(-100))); }
   var UID = lsGet('ggfb_uid'); if (!/^[a-z0-9]{12}$/.test(UID || '')) { UID = rid(12); lsSet('ggfb_uid', UID); }
 
   /* ---------- 直前のエラー（不具合の手がかりとして添える） ---------- */
@@ -150,7 +150,7 @@
   }
 
   /* ---------- 送る ---------- */
-  function canSend() { var h = Date.now() - 3600e3; return load().filter(function (x) { return x.t > h; }).length < 5; }
+  function canSend() { return true; } /* 送信数の制限なし（2026-12-21 オーナー指示） */
   function send(game, cat, where, text, chat) {
     game = NAMES[game] ? game : APP;
     var m = mask(text), cm = (chat || []).map(function (s) { return mask(s); });
@@ -286,7 +286,7 @@
     var tb = el('div', 'ggfb-tabs'); tb.setAttribute('role', 'tablist');
     [['easy', 'えらんで送る'], ['chat', 'チャット'], ['mine', 'おくったもの']].forEach(function (d) {
       var b = el('button', 'ggfb-tab', d[1]); b.type = 'button'; b.setAttribute('role', 'tab');
-      b.addEventListener('click', function () { if (cur !== d[0]) { blip('msg'); show(d[0]); } });
+      b.addEventListener('click', function () { blip('msg'); show(d[0]); });
       tabs[d[0]] = b; tb.appendChild(b);
     });
     sheet.appendChild(tb);
@@ -372,6 +372,7 @@
     d.appendChild(el('h3', '', 'とどけたよ！ ありがとう'));
     d.appendChild(el('p', '', '中身を読んで、なおせるものから順番に直していきます。進み具合は「おくったもの」で見られます。'));
     if (hit) { var p = el('p', '', 'メールアドレスや電話番号のような所は、けしてから送りました。'); p.style.marginTop = '10px'; p.style.fontSize = '13px'; d.appendChild(p); }
+    var b0 = el('button', 'ggfb-go', 'もう1件おくる'); b0.type = 'button'; b0.style.marginTop = '22px'; b0.style.maxWidth = '320px'; b0.addEventListener('click', function () { show('easy'); }); d.appendChild(b0);
     var b = el('button', 'ggfb-sub', 'おくったものを見る'); b.type = 'button'; b.addEventListener('click', function () { show('mine'); }); d.appendChild(b);
     var b2 = el('button', 'ggfb-sub', 'ゲームにもどる'); b2.type = 'button'; b2.style.marginTop = '10px'; b2.addEventListener('click', close); d.appendChild(b2);
     bodyEl.appendChild(d); footEl.style.display = 'none';

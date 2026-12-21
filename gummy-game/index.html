@@ -277,12 +277,12 @@ const unlockStage=k=>{for(const i in UNLOCK)if(UNLOCK[i]===k)return +i;return -1
 const KEYS=Object.keys(GU);let RND=Math.random;const GOLD='#e0a000';
 const BT={s:{hp:4,c:'#fffdf7',c2:'#efe4cf',e:'#d9cbb3'},c:{hp:9,c:'#93603c',c2:'#6d4127',e:'#4f2e1a'},h:{hp:16,c:'rgba(255,190,70,.85)',c2:'rgba(230,140,10,.85)',e:'#c97a00'},
  m:{hp:1e9,inv:1,fix:1,c:'#c9d3dc',c2:'#8e9aa6',e:'#5f6b77'},n:{hp:1e9,inv:1,fix:1,c:'#efe6ff',c2:'#cdb8f5',e:'#8a63d8'},k:{hp:1e9,inv:1,fix:1,c:'#8a5530',c2:'#6a3c1e',e:'#432410'},p:{hp:1e9,inv:1,fix:1,c:'#ffd23d',c2:'#e0a800',e:'#b07d00'},d:{hp:1e9,inv:1,fix:1,c:'#ff6f86',c2:'#d9304f',e:'#a51d38'},j:{hp:1e9,inv:1,fix:1,c:'#ff9ec4',c2:'#ff5f97',e:'#d93a76'},g:{hp:1e9,inv:1,fix:1,c:'#ffe08a',c2:'#ffc23d',e:'#c98a00'},
- i:{hp:1e9,inv:1,fix:1,c:'#dff6ff',c2:'#9fdcf5',e:'#5fb4dc'},r:{hp:1e9,inv:1,c:'#ff6b8e',c2:'#e0245a',e:'#a3123f'},x:{hp:1.5,c:'#4fb6ff',c2:'#1f86d6',e:'#1263a6'},o:{hp:1e9,inv:1,fix:1,c:'#ff4f6e',c2:'#d9304f',e:'#a51d38'},t:{hp:1e9,inv:1,fix:1,c:'rgba(255,255,255,.35)',c2:'rgba(255,255,255,.2)',e:'#fff'},b:{hp:.5,fix:1,c:'#ff5f6e',c2:'#d93a4a',e:'#a5202f'},q:{hp:1e9,inv:1,fix:1,c:'#ffd36b',c2:'#f0a020',e:'#b86b00'},v:{hp:1e9,inv:1,fix:1,c:'#6b7a8a',c2:'#4a5664',e:'#2f3842'}};
+ i:{hp:1e9,inv:1,fix:1,c:'#dff6ff',c2:'#9fdcf5',e:'#5fb4dc'},r:{hp:1e9,inv:1,c:'#ff6b8e',c2:'#e0245a',e:'#a3123f'},x:{hp:1.5,c:'#4fb6ff',c2:'#1f86d6',e:'#1263a6'},o:{hp:1e9,inv:1,fix:1,c:'#ff4f6e',c2:'#d9304f',e:'#a51d38'},t:{hp:1e9,inv:1,fix:1,c:'rgba(255,255,255,.35)',c2:'rgba(255,255,255,.2)',e:'#fff'},b:{hp:.5,fix:1,c:'#ff5f6e',c2:'#d93a4a',e:'#a5202f'},q:{hp:1e9,inv:1,fix:1,c:'#ffd36b',c2:'#f0a020',e:'#b86b00'},v:{hp:1e9,inv:1,fix:1,c:'#6b7a8a',c2:'#4a5664',e:'#2f3842'},y:{hp:4,fix:1,c:'#b8f3ff',c2:'#5fd0f0',e:'#1f8fb8'}};
 // ステージの部品（x, 地面からの高さ, 幅, 高さ, 種類）
 const tw=(x,n,t='s',w=30,h=60,y0=0)=>Array.from({length:n},(_,i)=>[x,y0+i*h,w,h,t]);
 const tb=(x,w,leg,t='s',top='c',y0=0)=>[[x,y0,20,leg,t],[x+w-20,y0,20,leg,t],[x-6,y0+leg,w+12,18,top]];
 const cg=(x,w,h,t='h',y0=0)=>[[x,y0,18,h,t],[x+w-18,y0,18,h,t],[x,y0+h,w,18,t]];
-const AREA=[{n:'お菓子の丘',c:'#ff6f9c',from:0},{n:'チョコの谷',c:'#a0603a',from:8},{n:'飴の城',c:'#f0a020',from:16},{n:'ソーダの海',c:'#2f9fe0',from:24},{n:'ゼリーの雲',c:'#9a6ad8',from:32},{n:'わたあめの森',c:'#e86fb5',from:40},{n:'グミ工場',c:'#2fb39a',from:48},{n:'キャラメル遊園地',c:'#e0892f',from:56},{n:'シーソー公園',c:'#ff7a9c',from:64},{n:'おかし配送センター',c:'#5a8fd8',from:72},{n:'あめ玉ボウリング場',c:'#e0245a',from:80},{n:'アイスのみずうみ',c:'#2fa8e0',from:88},{n:'ふりこの時計塔',c:'#d0902a',from:96},{n:'土管大砲の港',c:'#3f9a5a',from:104},{n:'あかあおの館',c:'#c0406e',from:112},{n:'グミのプール',c:'#1fa8c8',from:120},{n:'シャボン玉通り',c:'#9a6fe0',from:128},{n:'ななめ板の館',c:'#ff8a3d',from:136},{n:'ろうそくの台所',c:'#c0601e',from:144},{n:'ガムのブランコ',c:'#e0559a',from:152},{n:'ふしぎな輪',c:'#2f8fc0',from:160},{n:'おもさスイッチの倉庫',c:'#d9a400',from:168},{n:'じしゃく工場',c:'#c23b5a',from:176}];
+const AREA=[{n:'お菓子の丘',c:'#ff6f9c',from:0},{n:'チョコの谷',c:'#a0603a',from:8},{n:'飴の城',c:'#f0a020',from:16},{n:'ソーダの海',c:'#2f9fe0',from:24},{n:'ゼリーの雲',c:'#9a6ad8',from:32},{n:'わたあめの森',c:'#e86fb5',from:40},{n:'グミ工場',c:'#2fb39a',from:48},{n:'キャラメル遊園地',c:'#e0892f',from:56},{n:'シーソー公園',c:'#ff7a9c',from:64},{n:'おかし配送センター',c:'#5a8fd8',from:72},{n:'あめ玉ボウリング場',c:'#e0245a',from:80},{n:'アイスのみずうみ',c:'#2fa8e0',from:88},{n:'ふりこの時計塔',c:'#d0902a',from:96},{n:'土管大砲の港',c:'#3f9a5a',from:104},{n:'あかあおの館',c:'#c0406e',from:112},{n:'グミのプール',c:'#1fa8c8',from:120},{n:'シャボン玉通り',c:'#9a6fe0',from:128},{n:'ななめ板の館',c:'#ff8a3d',from:136},{n:'ろうそくの台所',c:'#c0601e',from:144},{n:'ガムのブランコ',c:'#e0559a',from:152},{n:'ふしぎな輪',c:'#2f8fc0',from:160},{n:'おもさスイッチの倉庫',c:'#d9a400',from:168},{n:'じしゃく工場',c:'#c23b5a',from:176},{n:'バリアの研究所',c:'#1f8fb8',from:184}];
 const ST=[
  // ---- エリア1 お菓子の丘 ----
  {n:'はじめの一粒',hint:'画面のどこでも、引っぱって離すと飛ぶよ',bag:['tough','kaju','pure'],
@@ -678,6 +678,23 @@ const ST=[
   b:[[330,220,90,14,'m','f'],[490,220,110,14,'m','f'],[330,234,14,96,'m','f'],[330,330,270,14,'m','f'],[390,135,210,14,'m','f']],e:[[398,234,'n'],[512,234,'n']]},
  {n:'じしゃくの 王さま',hint:'ボス！ じしゃくで ビリビリに なった グミで 王さまを たおせ',bag:['gzl','ninja','poi','gzl','tough'],boss:1,mg:[[470,290,190]],
   b:[[320,220,110,14,'m','f'],[510,220,90,14,'m','f'],[320,234,14,110,'m','f'],[320,344,280,14,'m','f'],[400,110,200,14,'m','f']],e:[[380,234,'b'],[560,234,'n']]},
+ // ---- エリア24 バリアの研究所：水色の石'y'の近く（200以内）の敵は バリアで守られる。先に石を こわす ----
+ {n:'バリアの石',hint:'水色の 石の そばの 敵は バリアで 守られる。先に 石を こわそう',bag:['gzl','tough'],
+  b:[[420,0,20,140,'m','f'],[412,140,36,36,'y','f']],e:[[475,0,'n'],[525,0,'n']]},
+ {n:'石は うしろ',hint:'石は 敵の うしろ。上から ねらおう',bag:['gzl','tough'],
+  b:[[545,0,40,40,'y','f']],e:[[420,0,'n'],[480,0,'n']]},
+ {n:'高い 石',hint:'石は 高い とうの上',bag:['tough','gzl','poi'],
+  b:[[300,0,30,240,'m','f'],[297,240,36,36,'y','f'],[420,0,14,90,'m','f']],e:[[380,0,'n'],[480,0,'h'],[540,0,'n']]},
+ {n:'石が 2つ',hint:'石が 2つ。どちらも こわさないと 守りは とけない',bag:['gzl','tough','poi'],
+  b:[[250,0,14,120,'m','f'],[239,120,36,36,'y','f'],[560,180,40,14,'m','f'],[562,194,36,36,'y','f']],e:[[340,0,'n'],[420,0,'n'],[500,0,'n']]},
+ {n:'木箱の 石',hint:'石は 木箱の 中。まず 箱を こわして',bag:['tough','gzl','poi'],
+  b:[[430,0,90,14,'m','f'],[430,14,20,60,'c'],[500,14,20,60,'c'],[430,74,90,20,'c'],[457,20,36,36,'y','f']],e:[[380,0,'n'],[560,0,'n'],[475,94,'n']]},
+ {n:'ボムで パリン',hint:'石の となりの ボムを ねらおう。でも 敵は まだ 守られている',bag:['poi','gzl','ninja'],
+  b:[[480,200,120,14,'m','f'],[520,214,36,36,'y','f'],[565,214,30,34,'x'],[380,0,14,120,'m','f']],e:[[440,0,'n'],[500,0,'n'],[560,0,'n'],[495,214,'n']]},
+ {n:'穴の そこの 石',hint:'石は 穴の そこ',bag:['gzl','tough','poi','ninja'],
+  b:[[360,0,14,120,'m','f'],[520,0,14,120,'m','f'],[374,0,146,14,'m','f'],[430,14,36,36,'y','f'],[300,120,74,14,'m','f'],[520,120,80,14,'m','f'],[440,176,60,14,'m','f']],e:[[330,134,'n'],[560,134,'n'],[470,190,'n']]},
+ {n:'バリアの 王さま',hint:'ボス！ 2つの 石を こわしてから 王さまへ',bag:['gzl','tough','poi','tough'],boss:1,
+  b:[[330,0,14,200,'m','f'],[319,200,36,36,'y','f'],[540,260,60,14,'m','f'],[552,274,36,36,'y','f']],e:[[460,0,'k'],[400,0,'n']]},
  {n:'おためし広場',hint:'手に入れたグミを何回でも試せる練習場',bag:[],free:1,
   b:[[300,0,30,80,'s'],[400,0,30,120,'c'],[480,0,20,160,'h'],[290,80,150,20,'s'],[540,0,40,60,'s']],e:[[350,100],[440,120],[560,60],[350,0],[450,0]]}
 ];
@@ -898,6 +915,7 @@ function drawPen(q){const o=penB(q);ctx.lineCap='round';ctx.strokeStyle='#fff';c
 function rbMark(b,fill){const cx=b.x+b.w/2,cy=b.y+b.h/2,r=Math.min(9,Math.min(b.w,b.h)*.32);ctx.beginPath();if(b.col)ctx.rect(cx-r,cy-r,r*2,r*2);else ctx.arc(cx,cy,r,0,7);if(fill){ctx.fillStyle='#fff';ctx.fill()}else ctx.stroke()}
 function drawOff(b){const c=b.col?'#3f8fff':'#ff4f6e';ctx.save();ctx.globalAlpha=.6;ctx.strokeStyle=c;ctx.lineWidth=2.5;ctx.setLineDash([6,5]);rr(ctx,b.x+1,b.y+1,b.w-2,b.h-2,5);ctx.stroke();ctx.setLineDash([]);ctx.lineWidth=2;rbMark(b,0);ctx.restore()}
 function drawBlock(b){
+ if(b.t==='y'){const cx=b.x+b.w/2,cy=b.y+b.h/2,hw=b.w/2,hh=b.h/2,gl=.5+Math.sin(frame*.12)*.2;ctx.save();ctx.fillStyle='rgba(120,230,255,'+(gl*.35)+')';ctx.beginPath();ctx.arc(cx,cy,Math.max(hw,hh)+8,0,7);ctx.fill();ctx.beginPath();ctx.moveTo(cx,b.y);ctx.lineTo(b.x+b.w,cy);ctx.lineTo(cx,b.y+b.h);ctx.lineTo(b.x,cy);ctx.closePath();ctx.fillStyle=b.hit>0?'#fff':'#8fe6ff';ctx.fill();ctx.strokeStyle='#1f8fb8';ctx.lineWidth=2.5;ctx.stroke();ctx.beginPath();ctx.moveTo(cx,b.y);ctx.lineTo(cx-hw*.35,cy);ctx.lineTo(cx,b.y+b.h);ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=2;ctx.stroke();if(b.hp<BT.y.hp){ctx.strokeStyle='#1f8fb8';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(cx+hw*.2,cy-hh*.5);ctx.lineTo(cx-hw*.1,cy);ctx.lineTo(cx+hw*.25,cy+hh*.4);ctx.stroke()}ctx.restore();return}
  if(b.t==='p'){const d=(b.dn||0)*4;ctx.fillStyle='#8e9aa6';rr(ctx,b.x-3,b.y+b.h-4,b.w+6,6,3);ctx.fill();ctx.fillStyle=d>2?'#ffe98a':'#ffd23d';rr(ctx,b.x,b.y+d,b.w,b.h-d,4);ctx.fill();ctx.strokeStyle='#b07d00';ctx.lineWidth=2;ctx.stroke();ctx.fillStyle='rgba(255,255,255,.6)';rr(ctx,b.x+5,b.y+d+2,b.w-10,2.5,1);ctx.fill();
   ctx.fillStyle='#b07d00';ctx.beginPath();ctx.moveTo(b.x+b.w/2,b.y+d-4);ctx.lineTo(b.x+b.w/2-7,b.y+d-13);ctx.lineTo(b.x+b.w/2+7,b.y+d-13);ctx.closePath();ctx.globalAlpha=.5+.5*Math.sin(frame*.12);ctx.fill();ctx.globalAlpha=1;return}
  if(b.t==='d'){ctx.save();rr(ctx,b.x,b.y,b.w,b.h,4);ctx.clip();ctx.fillStyle='#fff';ctx.fillRect(b.x,b.y,b.w,b.h);ctx.fillStyle='#ff6f86';for(let i=-b.w;i<b.h;i+=18)ctx.fillRect(b.x,b.y+i,b.w,9);ctx.restore();ctx.strokeStyle='#a51d38';ctx.lineWidth=2;rr(ctx,b.x,b.y,b.w,b.h,4);ctx.stroke();
@@ -1013,7 +1031,7 @@ function circBox(p,b,r){
  return{nx:dx/d,ny:dy/d,pen:r-d};
 }
 function impact(p,c,imp){const x=p.x-c.nx*p.r,y=p.y-c.ny*p.r;for(let i=0;i<6;i++){const a=Math.atan2(c.ny,c.nx)+(Math.random()-.5)*2.2,s2=1+Math.random()*imp*.25;FX.push({x,y,vx:Math.cos(a)*s2,vy:Math.sin(a)*s2,l:24,c:'rgba(255,255,255,.9)',s:6+Math.random()*6,rot:0,puff:1})}if(p.k==='tough'){FX.push({ring:1,x,y,R:40,l:12,c:'#b48cff'});callout(x,y-20,'ガツン！','#7b3fd0');hs=Math.max(hs,3);if(!RM)shake=Math.max(shake,7)}}
-function hurtBlock(b,d){if(d<=0.3||b.dead)return;if(BT[b.t].inv||((b.rope||b.drop)&&b.t!=='x')){b.hit=3;return}/* つるした荷物は、落ちきるまでこわれない */b.hp-=d;b.hit=4;if(b.hp<=0&&!b.dead){b.dead=1;burst(b.x+b.w/2,b.y+b.h/2,BT[b.t].c,12);sfx('crack');
+function hurtBlock(b,d){if(d<=0.3||b.dead)return;if(BT[b.t].inv||((b.rope||b.drop)&&b.t!=='x')){b.hit=3;return}/* つるした荷物は、落ちきるまでこわれない */b.hp-=d;b.hit=4;if(b.hp<=0&&!b.dead){b.dead=1;burst(b.x+b.w/2,b.y+b.h/2,BT[b.t].c,12);sfx('crack');if(b.t==='y'){callout(b.x+b.w/2,b.y-24,'パリン！ バリアが消えた','#1f8fb8');burst(b.x+b.w/2,b.y+b.h/2,'#fff',14,5);hs=Math.max(hs,4)}
  if(b.t==='x')BOOM.push({x:b.x+b.w/2,y:b.y+b.h/2,f:7});
  if(b.t==='b'){let n=0;B.forEach(o=>{if(o.t==='g'&&!o.dead){o.dead=1;n++;burst(o.x+o.w/2,o.y+o.h/2,'#ffc23d',14)}});callout(b.x+b.w/2,b.y-30,n?'カチッ！ 扉が消えた':'カチッ！','#c98a00');sfx('star',1)}}}
 // 吊り荷：ひもを切ると落ちる（落ちた先の敵をつぶす）
@@ -1027,7 +1045,9 @@ function seesaw(q,side,imp){if((q.cd||0)>0||imp<3||window.__ssOff)return;window.
  sfx('seesaw');burst(side<0?q.x+8:q.x+q.w-8,q.y,'#ffd36b',8,3);if(!RM)shake=Math.max(shake,4);
  if(n){callout(side<0?q.x+q.w*.78:q.x+q.w*.22,q.y-46,'ぴょーん！','#e07a00');hs=Math.max(hs,2)}}
 function popBal(e){if(!e.bal)return;e.bal=0;e.vy=0;burst(e.x,e.y-e.r-22,'#ff7aa8',12,4);callout(e.x,e.y-e.r-30,'パン！','#e0457b');sfx('pop')}
-function hurtEnemy(e,d,quiet,src){if(d<=0.02||e.dead)return;if(e.weak>0)d*=2;e.hp-=d;
+// バリアの石'y'：石から200以内の敵は バリアで守られて ダメージを受けない。石をこわすと バリアが消える
+function guardOf(e){if(window.__yOff)return null;for(const b of B)if(b.t==='y'&&!b.dead&&Math.hypot(b.x+b.w/2-e.x,b.y+b.h/2-e.y)<200)return b;return null}
+function hurtEnemy(e,d,quiet,src){if(d<=0.02||e.dead)return;{const gd=guardOf(e);if(gd){if(!(e.bcd>0)){e.bcd=20;callout(e.x,e.y-e.r-22,'バリア！','#1f8fb8');sfx('clank');burst(e.x,e.y,'#b8f3ff',8,3)}e.bhit=12;return}}if(e.weak>0)d*=2;e.hp-=d;
  if(!quiet){e.hit=6;e.sq=Math.min(.4,.12+d*.03);sfx('hit',d);hs=Math.max(hs,Math.min(5,1+d/4|0));if(!RM)shake=Math.max(shake,Math.min(9,2+d*.6));if(d>=1)TX.push({x:e.x+(Math.random()-.5)*20,y:e.y-e.r-8,t:String(Math.round(d)),c:e.weak>0?'#ff4f8b':'#ff7a00',l:42,s:.5,v:4,sz:20})}
  if(e.hp<=0){e.dead=1;combo++;const last=!E.some(o=>!o.dead);burst(e.x,e.y,'#46a83a',e.r>20?36:22,6);burst(e.x,e.y,'#fff',10,7);FX.push({die:Object.assign({},e),l:20,x:e.x,y:e.y});FX.push({ring:1,x:e.x,y:e.y,R:e.r*2.6,l:16,c:'#fff'});
   TX=TX.filter(t=>!t.kill);callout(e.x,e.y-30,combo>=2?`${combo}コンボ！`:e.r>20?'ボスをやっつけた！':'やっつけた！',combo>=3?GOLD:'#2d9a3a');TX[TX.length-1].kill=1;if(combo>=2)TX[TX.length-1].s=.4,TX[TX.length-1].big=1+Math.min(.8,combo*.12);
@@ -1409,6 +1429,7 @@ function draw(){
  drawGim();
  OFF.forEach(drawOff);DOORS.forEach(drawDoorOpen);B.forEach(drawBlock);DF.forEach(drawDF);FI.forEach(drawFI);GM.forEach(drawGM);SH.forEach(drawSH);MG.forEach(drawMG);PEN.forEach(drawPen);CN.forEach(drawCn);
  E.filter(e=>!e.dead).forEach(e=>{shadow(e.x,e.y+e.r,e.r);drawEnemy(e)});
+ E.forEach(e=>{if(e.dead)return;const gd=guardOf(e);if(!gd)return;if(e.bcd>0)e.bcd--;const h=e.bhit>0?e.bhit--/12:0,R=e.r+9+h*5;ctx.save();ctx.globalAlpha=.85;ctx.strokeStyle=h?'#fff':'#3cc4ee';ctx.lineWidth=3.5;ctx.fillStyle='rgba(150,235,255,'+(.3+h*.3)+')';ctx.beginPath();ctx.arc(e.x,e.y,R,0,7);ctx.fill();ctx.stroke();ctx.globalAlpha=.6;ctx.strokeStyle='#5fd0f0';ctx.setLineDash([3,7]);ctx.lineDashOffset=-frame*.6;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(gd.x+gd.w/2,gd.y+gd.h/2);ctx.lineTo(e.x,e.y);ctx.stroke();ctx.restore()});
  ctx.fillStyle='rgba(255,255,255,.55)';lastTrail.forEach(([x,y],i)=>{if(i%2===0){ctx.beginPath();ctx.arc(x,y,2.5,0,7);ctx.fill()}});
  ctx.fillStyle='rgba(255,255,255,.85)';trail.forEach(([x,y],i)=>{if(i%2===0){ctx.beginPath();ctx.arc(x,y,3,0,7);ctx.fill()}});
  sling();

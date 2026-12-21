@@ -51,6 +51,7 @@
     '.ggmo-ft{flex:none;padding:8px 14px 14px}' +
     '.ggmo-all{display:flex;align-items:center;justify-content:center;gap:8px;height:52px;border-radius:999px;background:#ff4f86;color:#fff;font:800 16px/1 ' + FONT + ';text-decoration:none;box-shadow:0 4px 0 #d9336a;transition:transform .12s,box-shadow .12s}' +
     '.ggmo-all:active{transform:translateY(3px);box-shadow:0 1px 0 #d9336a}.ggmo-all svg{width:20px;height:20px}' +
+    '.ggmo-xf{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:44px;margin-top:6px;border:0;background:none;color:#7a6280;font:800 14px/1.2 ' + FONT + ';cursor:pointer;-webkit-tap-highlight-color:transparent}.ggmo-xf svg{width:18px;height:18px;flex:none}.ggmo-xf:active{opacity:.6}' +
     '@media (prefers-reduced-motion:reduce){.ggmo-sheet,.ggmo-back{transition:none}}';
 
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
@@ -60,6 +61,7 @@
   var ICO = {
     x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
     go: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>',
+    swap: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>',
     grid: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/></svg>'
   };
   function tapSound() {
@@ -114,7 +116,11 @@
     });
     sheet.appendChild(body);
     var ft = el('div', 'ggmo-ft'); var all = el('a', 'ggmo-all'); all.href = '../'; all.innerHTML = ICO.grid; all.appendChild(el('span', '', 'ゲーム一覧（トップ）へ'));
-    all.addEventListener('click', tapSound); ft.appendChild(all); sheet.appendChild(ft);
+    all.addEventListener('click', tapSound); ft.appendChild(all);
+    /* データ引きつぎ（Safari とホーム画面アプリ・別のスマホの間。net/transfer.js） */
+    var xf = el('button', 'ggmo-xf'); xf.type = 'button'; xf.innerHTML = ICO.swap; xf.appendChild(el('span', '', 'データ引きつぎ（Safari⇄アプリ・機種変更）'));
+    xf.addEventListener('click', function () { tapSound(); if (window.ggTransfer && window.ggTransfer.open) window.ggTransfer.open(); });
+    ft.appendChild(xf); sheet.appendChild(ft);
     document.body.appendChild(back); document.body.appendChild(sheet);
 
     /* 下にスワイプでとじる */
@@ -163,7 +169,13 @@
     var y = Math.round(a.getBoundingClientRect().bottom + (pos.gap || 8)) + 'px';
     if (fab.style.top !== y) fab.style.top = y;
   }
+  /* データ引きつぎをどのゲームでも使えるように読み込む（ゲーム本体の head は書きかえない） */
+  function loadTransfer() {
+    if (window.ggTransfer || document.querySelector('script[src$="net/transfer.js"]')) return;
+    var sc = document.createElement('script'); sc.src = '../net/transfer.js'; sc.async = true; document.head.appendChild(sc);
+  }
   function init() {
+    loadTransfer();
     build(); tick(); setInterval(tick, 400);
     window.ggMoreGames = { open: open, close: close };
     if (Q.get('more') === '1') setTimeout(open, 300);

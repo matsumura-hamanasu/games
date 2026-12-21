@@ -49,6 +49,11 @@ a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{o
 .box>summary .chev{flex:none;width:20px;height:20px;color:var(--sub);transition:transform .2s}
 .box[open]>summary .chev{transform:rotate(180deg)}
 .box .in{padding:0 16px 16px}
+.xf{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 14px 10px 12px;border:0;text-align:left;color:inherit;font:inherit;cursor:pointer;transition:transform .12s cubic-bezier(.23,1,.32,1)}
+.xf:active{transform:scale(.98)}
+.xf .ic{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:14px;background:#ffe3ee;color:var(--ac-d)}.xf .ic svg{width:24px;height:24px}
+.xf b{display:block;font-weight:800}.xf small{display:block;color:var(--sub);font-size:13px;line-height:1.4}
+.xf .chev{flex:none;width:20px;height:20px;color:var(--sub);margin-left:auto}
 .me{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .me input{flex:1 1 140px;font:600 16px/1.3 "M PLUS Rounded 1c",system-ui,"Hiragino Sans",sans-serif;padding:10px 12px;min-height:44px;border:2px solid #f0d4e4;border-radius:12px;background:#fff8fb;color:inherit}
 .me button{min-height:44px;border:0;border-radius:99px;background:var(--ac);color:#fff;font:800 15px/1 "M PLUS Rounded 1c",system-ui,"Hiragino Sans",sans-serif;padding:0 18px;cursor:pointer;transition:transform .12s cubic-bezier(.23,1,.32,1)}
@@ -61,7 +66,7 @@ footer{color:var(--sub);font-size:13px;text-align:center;margin-top:20px}
 .ggfb-fab{position:absolute!important;top:calc(env(safe-area-inset-top,0px) + 12px)!important;bottom:auto!important}
 @media (prefers-reduced-motion:reduce){.bears svg{animation:none}.g,.me button,.box>summary .chev{transition:none}}
 </style>
-<script src="net/mqtt.min.js"></script><script src="net/feedback.js" defer></script></head>
+<script src="net/mqtt.min.js"></script><script src="net/feedback.js" defer></script><script src="net/transfer.js" defer></script></head>
 <body>
 <header>
   <h1>グミゲーム</h1>
@@ -70,6 +75,7 @@ footer{color:var(--sub);font-size:13px;text-align:center;margin-top:20px}
 </header>
 <main><div class="wrap">
   <div class="list" id="list"></div>
+  <button type="button" class="box xf" id="xfer"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg></span><span><b class="jp">データ引きつぎ</b><small class="jp">Safariと<wbr>ホーム画面のアプリ、<wbr>機種変更の時に<wbr>全ゲームの進み具合を<wbr>まとめて移せます</small></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
   <details class="box" id="nmbox">
     <summary>オンラインの名前<span class="v" id="nmv"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
     <div class="in">
@@ -132,6 +138,7 @@ function render(){
  document.querySelectorAll('#list .pic img').forEach((im,i)=>im.addEventListener('error',()=>{const pic=im.parentNode;pic.style.background=G[i].c+'22';pic.style.display='grid';pic.style.placeItems='center';im.remove();pic.insertAdjacentHTML('afterbegin',bear(G[i].c).replace('<svg ','<svg style="width:72px;height:84px" '))},{once:true}));
 }
 render();
+document.getElementById('xfer').addEventListener('click',()=>{window.ggTransfer&&window.ggTransfer.open()});
 /* ゲームから戻ってきた時（bfcache）も印を最新に */
 addEventListener('pageshow',e=>{if(e.persisted)render()});
 /* 押した瞬間に沈む（iOS の :active 対策も兼ねる） */

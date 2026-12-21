@@ -256,6 +256,9 @@ input[type=range]{width:55%;accent-color:var(--pink);height:32px}
 #stg .sgrid{display:grid;grid-template-columns:1fr;gap:8px}@media (orientation:landscape){#stg .sgrid{grid-template-columns:1fr 1fr}}
 #stg .sgrid button{text-align:left;display:grid;gap:2px;padding:12px 14px;min-height:60px;border-radius:16px;background:color-mix(in srgb,var(--c) 14%,#fff);border:2px solid color-mix(in srgb,var(--c) 40%,#fff);color:var(--ink);transition:transform .1s}#stg .sgrid button b{font-size:17px;color:var(--c)}#stg .sgrid button span{font-size:12.5px;font-weight:700;opacity:.8}
 #stg .sgrid button[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}#stg .sgrid button[aria-pressed=true] b{color:#fff}#stg .sgrid button.ld{transform:scale(.96)}
+#teamsw{display:flex;gap:0;margin:6px 0 2px;padding:4px;border-radius:999px;background:rgba(255,255,255,.55);box-shadow:inset 0 2px 0 rgba(74,15,42,.08)}#teamsw button{min-height:40px;padding:4px 14px;border-radius:999px;font-weight:800;font-size:14px;color:var(--ink);transition:background .2s,color .2s}#teamsw button[aria-pressed=true]{background:#2f9bff;color:#fff;box-shadow:0 3px 0 #1a5fb0}
+body.spec #cross,body.spec #coach,body.spec #hint{display:none}#pingb{position:absolute;top:40%;right:calc(var(--sr) + 14px);width:50px;height:50px;pointer-events:auto}#pingb svg{width:22px;height:22px;fill:#ffd23f}@media (orientation:landscape){#pingb{top:calc(var(--st) + 8px);right:calc(var(--sr) + 236px);width:48px;height:48px}}#pingb.on{transform:scale(1.18)}#pingb[hidden]{display:none}
+#specbar{position:fixed;z-index:40;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 18px);display:flex;align-items:center;gap:8px;padding:8px 8px 8px 16px;border-radius:999px;color:#fff;font-weight:800;white-space:nowrap}#specbar[hidden]{display:none}#specbar .candy{min-height:44px;padding:0 14px;font-size:14px}
 </style>
 </head>
 <body>
@@ -272,6 +275,7 @@ input[type=range]{width:55%;accent-color:var(--pink);height:32px}
   <symbol id="i-crouch" viewBox="0 0 24 24"><path d="M4 4h4l4 4 4-4h4l-8 8zm0 8h4l4 4 4-4h4l-8 8z"/></symbol>
   <symbol id="i-cam" viewBox="0 0 24 24"><path d="M12 4a3.2 3.2 0 110 6.4A3.2 3.2 0 0112 4zm0 7.6c3.9 0 7 1.9 7 4.2V18H5v-2.2c0-2.3 3.1-4.2 7-4.2z"/><path d="M3 9.5l2.2-2.2L6.6 8.7 5.6 9.7h2.2v2H3zM21 9.5l-2.2-2.2-1.4 1.4 1 1h-2.2v2H21z" opacity=".85"/></symbol>
   <symbol id="i-kart" viewBox="0 0 32 24"><path d="M6 9h13l3-4h4l-2 5h3a2 2 0 012 2v4h-3a4 4 0 00-8 0h-6a4 4 0 00-8 0H2v-4a3 3 0 014-3z"/><circle cx="8" cy="17" r="3"/><circle cx="22" cy="17" r="3"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 4a3 3 0 1 1 0 6 3 3 0 0 1 0-6z"/></symbol>
   <symbol id="i-fs" viewBox="0 0 24 24"><path d="M3 3h7v3H6v4H3zm11 0h7v7h-3V6h-4zM3 14h3v4h4v3H3zm15 0h3v7h-7v-3h4z"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 2l4.5 4.5-1.4 1.4L13 5.8V15h-2V5.8L8.9 7.9 7.5 6.5zM5 10h3v2H6v8h12v-8h-2v-2h3a1 1 0 011 1v10a1 1 0 01-1 1H5a1 1 0 01-1-1V11a1 1 0 011-1z"/></symbol>
   <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 3l9 10h-5v8H8v-8H3z"/></symbol>
@@ -304,6 +308,7 @@ input[type=range]{width:55%;accent-color:var(--pink);height:32px}
     <span class="pill glass" id="zn"><svg id="zarr"><use href="#i-ring"/></svg><span id="znt">嵐まで 1:00</span></span>
   </div>
   <button id="pause" class="round lite" aria-label="一時停止"><svg><use href="#i-pause"/></svg></button>
+  <button id="pingb" class="round lite" hidden aria-label="合図ピン"><svg><use href="#i-pin"/></svg></button>
   <button id="vwb" class="round lite" aria-label="視点の切りかえ" aria-pressed="false"><svg><use href="#i-cam"/></svg></button>
   <div id="kcam" class="glass" hidden><span class="kct">この相手に やられた</span><b id="kcnm"></b><span><span id="kcw"></span>・<span id="kcd"></span> から</span></div>
   <div id="mm"><canvas id="mmc" width="300" height="300"></canvas></div>
@@ -351,6 +356,7 @@ input[type=range]{width:55%;accent-color:var(--pink);height:32px}
 <button data-m="mall" style="--c:#ff9a3d"><b>ショッピングモール</b><span>屋内戦。お店・フードコート・ゲームコーナー</span></button>
 <button data-m="park" style="--c:#ff4f86"><b>遊園地</b><span>観覧車・コースター・お城・おばけ屋敷</span></button>
 </div><button id="stgx" class="candy sub">とじる</button></div></div>
+<div id="specbar" class="glass" hidden><span id="specn">観戦中</span><button id="specnext" class="candy sub">つぎの なかま</button><button id="specx" class="candy sub">結果へ</button></div>
 <div id="fstip" class="glass" hidden><svg class="fsi"><use href="#i-share"/></svg><span id="fstipt"><b>全画面で遊ぶには？</b><span class="more">Safari の共有ボタン → 「ホーム画面に追加」→ ホームにできたアイコンから開いてね。上のバーが消えて画面が広くなるよ</span></span><button id="fstipx" aria-label="とじる">×</button></div>
 <section id="title">
   <div class="tbar">
@@ -366,6 +372,7 @@ input[type=range]{width:55%;accent-color:var(--pink);height:32px}
     <p class="tag glass" id="tagl">気球から降りて、武器をひろって、最後の1体まで生きのこれ！</p>
     <button class="candy" id="start">しゅつげき</button>
     <button id="stgb" class="glass" aria-haspopup="dialog"><small>ステージ</small><b id="stgn">ふつうの島</b><svg><use href="#i-arr"/></svg></button>
+    <div id="teamsw" role="group" aria-label="チーム"><button data-t="0">ソロ</button><button data-t="2">2人チーム</button><button data-t="4">4人チーム</button></div>
     <p id="mapnote" hidden>このステージではチャレンジはお休み</p>
     <button class="candy sub chalb" id="chalb">チャレンジ<span class="chbadge" id="chb">★ 0</span></button>
   </div>
@@ -530,6 +537,7 @@ function sfx(k,p=1,vol=1,pan=0){
   case 'hit':tone(520*p*j,260*p,.08,'sine',.22*V);nz(.04,2500,1.5,.12*V,'bandpass');tone(140,60,.06,'square',.07*V);break;
   case 'head':tone(1500*j,1500,.09,'triangle',.18*V);tone(2250*j,2250,.12,'sine',.12*V,.03);tone(300,90,.1,'square',.12*V);nz(.05,4000,2,.15*V,'bandpass');break;
   case 'kill':{const f=[523,659,784,988,1175][Math.min(4,p|0)];tone(f,f*1.01,.1,'triangle',.16*V);tone(f*1.5,f*1.5,.16,'triangle',.12*V,.07);tone(f*2,f*2.01,.22,'sine',.08*V,.13);nz(.18,1800,1,.2*V,'bandpass',0,600);tone(200,50,.25,'sine',.3*V);break;}
+  case 'ping':tone(880*p,880*p,.08,'sine',.16*V);tone(1320*p,1320*p,.16,'sine',.13*V,.08);break;
   case 'pop':tone(600*p*j,1500*p,.08,'sine',.18*V,0,pan);nz(.08,2400,2,.12*V,'bandpass',0,null,pan);break;
   case 'squish':tone(220*p*j,520*p,.12,'sine',.2*V,0,pan);tone(520*p,240*p,.1,'triangle',.08*V,.08,pan);break;
   case 'wall':nz(.05,1800*j,2,.12*V,'bandpass',0,null,pan);tone(700*j,300,.04,'square',.03*V,0,pan);break;
@@ -2493,6 +2501,123 @@ if(NEWST){const c=mmStatic.getContext('2d'),s=MMW/(2*MM);
     else if(b.kind!='rail')fill(b,'rgba(120,80,110,.35)');}
   if(STAGE=='park'){c.strokeStyle='#fff0c8';c.lineWidth=6*s;c.beginPath();c.arc(mpx(0),mpx(0),48*s,0,7);c.stroke();}}
 window.__STG={STAGE,NEWST,INDOOR,RBLD,OBST,ANIMS:ANIMS.length,TOWNS,drop:indoorDrop,go:(b,x,z)=>setGoal(b,x,z)};
+/* ================= チーム戦（CPUの味方ベア・合図ピン・観戦） ================= */
+let TEAM=0;try{TEAM=+localStorage.getItem('gummybr-team')||0;}catch(e){}
+if(![0,2,4].includes(TEAM))TEAM=0;
+const teamOn=()=>TEAM>1&&!CH;
+const ally=o=>teamOn()&&o&&o!==P&&o.team===P.team;
+const sameTeam=(a,b)=>teamOn()&&a&&b&&a!==b&&a.team!=null&&a.team===b.team;
+function aliveTeams(){const s=new Set();for(const o of A)if(o.alive&&!o.out)s.add(o.team);return s.size;}
+// タイトル: ソロ / 2人 / 4人
+{const sw=$('teamsw');if(sw){const sync=()=>sw.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.t===TEAM));sync();
+  sw.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{TEAM=+b.dataset.t;try{localStorage.setItem('gummybr-team',TEAM);}catch(e){}sfx('tap');vib(8);sync();}));}}
+// 味方の目じるし（頭の上の青い三角と名前。壁ごしでも見える）
+function tagSprite(name){const c=document.createElement('canvas');c.width=256;c.height=96;const x=c.getContext('2d');
+  x.font='800 34px "M PLUS Rounded 1c",sans-serif';x.textAlign='center';x.lineWidth=8;x.strokeStyle='rgba(20,40,90,.75)';x.strokeText(name,128,38);x.fillStyle='#fff';x.fillText(name,128,38);
+  x.fillStyle='#2f9bff';x.strokeStyle='#fff';x.lineWidth=5;x.beginPath();x.moveTo(108,56);x.lineTo(148,56);x.lineTo(128,88);x.closePath();x.stroke();x.fill();
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));s.scale.set(1.6,.6,1);s.renderOrder=999;return s;}
+function setTeams(){
+  for(const o of A){o.team=o===P?0:null;if(o.tag){o.g.remove(o.tag);o.tag=null;}}
+  if(!teamOn()){for(const o of A)o.team=o.id;return;}
+  const bots=A.filter(o=>!o.isP&&!o.out);let ti=0,n=1;
+  for(const b of bots){if(n>=TEAM){ti++;n=0;}b.team=ti;n++;b.ai.ally=ti==0;if(ti==0){b.tag=tagSprite(b.name);b.tag.position.y=2.55;b.g.add(b.tag);}}
+}
+// てきだけを見る: 考える間だけ味方を A から外す
+const _bt15=botThink;botThink=function(b){
+  if(!teamOn())return _bt15(b);
+  const keep=[];for(let i=A.length-1;i>=0;i--){const o=A[i];if(o!==b&&o.team===b.team){keep.push([i,o]);A.splice(i,1);}}
+  const clr=()=>{if(b.ai.tgt&&b.ai.tgt.team===b.team){b.ai.tgt=null;b.ai.vis=false;}};clr();
+  const wasVis=b.ai.vis,wasT=b.ai.tgt;
+  try{_bt15(b);}finally{for(let k=keep.length-1;k>=0;k--)A.splice(keep[k][0],0,keep[k][1]);}clr();
+  if(b.team===P.team)allyThink(b,wasVis,wasT);};
+const _hear15=hear;hear=function(src,rad){if(!teamOn())return _hear15(src,rad);
+  for(const b of A){if(b.isP||!b.alive||b===src||b.phase!='ground'||b.team===src.team)continue;const d=Math.hypot(b.x-src.x,b.z-src.z);if(d<rad&&!b.ai.vis){b.ai.tgt=src;b.ai.lx=src.x;b.ai.lz=src.z;b.ai.lt=T-1;b.ai.heard=T;}}};
+// 味方どうしは当たらない（体で弾は止まる）
+const _dmg15=damage;damage=function(t,amt,src,...r){if(sameTeam(t,src))return 0;return _dmg15(t,amt,src,...r);};
+// 味方の動き: 戦っていない時はプレイヤーのそば・ピンの場所へ
+const PIN={on:false,x:0,z:0,t:0,enemy:null};let callT=-9;
+function allyThink(b,wasVis,wasT){const ai=b.ai;if(!P.alive&&state!='spec')return;
+  // 見つけたてきを知らせる
+  if(ai.vis&&ai.tgt&&(!wasVis||wasT!==ai.tgt)){ping(ai.tgt);if(T-callT>6){callT=T;hint(b.name+'「てきを見つけた！」',1600);sfx('tap',1.4,.5);}}
+  if(ai.vis||(ai.tgt&&T-ai.lt<4)||ai.heal||b.phase!='ground')return;
+  const lead=P.alive?P:null;if(PIN.on&&PIN.enemy&&PIN.enemy.alive){ai.tgt=PIN.enemy;ai.lx=PIN.enemy.x;ai.lz=PIN.enemy.z;ai.lt=T-1;return;}
+  const k=A.filter(o=>o.team===P.team&&!o.isP).indexOf(b),a=k*2.1+1;
+  let gx,gz,far;
+  if(PIN.on){gx=PIN.x+Math.cos(a)*2.2;gz=PIN.z+Math.sin(a)*2.2;far=Math.hypot(gx-b.x,gz-b.z)>2.5;}
+  else if(lead){gx=lead.x+Math.cos(a)*3.2;gz=lead.z+Math.sin(a)*3.2;far=Math.hypot(lead.x-b.x,lead.z-b.z)>(ai.item?12:7);}
+  else return;
+  if(far&&!outZone({x:gx,z:gz})){ai.item=null;setGoal(b,gx,gz);}}
+// 屋内スタートでは味方をプレイヤーのそばに置く
+function allyNear(){let k=0;for(const b of A){if(!ally(b))continue;
+  for(let t=0;t<12;t++){const a=k*2.1+t*.5,r=2+t*.3,x=P.x+Math.cos(a)*r,z=P.z+Math.sin(a)*r;if(pointFree(x,z,.45)&&stIn(x,z)){b.x=x;b.z=z;break;}}k++;}}
+// 気球: プレイヤーがとびおりたら味方もいっしょに。おりる場所はプレイヤーの近く
+const _jo15=jumpOut;jumpOut=function(){const was=P.phase;_jo15();if(was!='fly'||!teamOn())return;for(const b of A){if(ally(b)&&b.phase=='fly'){botJump(b);b.x=P.x;b.z=P.z;b.y=57;}}};
+// 合図ピン
+let pinM=null;
+function pinMesh(){const g=new THREE.Group();const col=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,40,8,1,true),new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,opacity:.55,depthTest:false,fog:false}));col.position.y=20;col.renderOrder=998;g.add(col);
+  const c=document.createElement('canvas');c.width=128;c.height=128;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,transparent:true}));sp.scale.set(2.2,2.2,1);sp.position.y=3;sp.renderOrder=999;g.add(sp);g.userData={c,sp,col};S.add(g);g.visible=false;return g;}
+function drawPin(enemy,d){const{c,sp}=pinM.userData,x=c.getContext('2d');x.clearRect(0,0,128,128);x.fillStyle=enemy?'#ff3b6b':'#ffd23f';x.strokeStyle='#fff';x.lineWidth=6;
+  x.beginPath();x.moveTo(64,118);x.lineTo(30,60);x.arc(64,48,36,Math.PI*.85,Math.PI*.15);x.closePath();x.fill();x.stroke();
+  x.fillStyle='#4a0f2a';x.font='800 30px "M PLUS Rounded 1c",sans-serif';x.textAlign='center';x.fillText(enemy?'てき':Math.round(d)+'m',64,58);sp.material.map.needsUpdate=true;
+  pinM.userData.col.material.color.setHex(enemy?0xff3b6b:0xffd23f);}
+function placePin(){if(!teamOn()||state!='play'||!P.alive)return;ac();
+  const o=cam.position,dir=new THREE.Vector3(0,0,-1).applyQuaternion(cam.quaternion);
+  let best=null,bt=140;for(const e of A){if(!e.alive||e.team===P.team||e.phase=='fly')continue;const h=hitbox(e),t=raySph(o.x,o.y,o.z,dir.x,dir.y,dir.z,h[0],h[1],h[2],1.1);if(t>0&&t<bt&&los(o.x,o.y,o.z,h[0],h[1],h[2])){bt=t;best=e;}}
+  if(best){Object.assign(PIN,{on:true,enemy:best,x:best.x,z:best.z,t:10});ping(best);for(const b of A)if(ally(b)&&b.alive){b.ai.tgt=best;b.ai.lx=best.x;b.ai.lz=best.z;b.ai.lt=T-1;b.ai.react=Math.min(b.ai.react||1,.5);}
+    sfx('ping',1);vib([10,30,10]);hint('てきを知らせた！',1400);}
+  else{const t=rayStatic(o.x,o.y,o.z,dir.x,dir.y,dir.z,140);if(t>=140){sfx('tap',.7);return;}const x=o.x+dir.x*t,z=o.z+dir.z*t;
+    if(PIN.on&&!PIN.enemy&&Math.hypot(x-PIN.x,z-PIN.z)<3){PIN.on=false;pinM&&(pinM.visible=false);sfx('tap',.8);hint('ピンをけした',1000);return;}
+    Object.assign(PIN,{on:true,enemy:null,x,z,y:o.y+dir.y*t,t:30});sfx('ping',1.3);vib(12);
+    const al=A.find(b=>ally(b)&&b.alive);if(al)hint(al.name+'「りょうかい！」',1400);}
+  if(!pinM)pinM=pinMesh();pinM.visible=true;$('pingb').classList.add('on');setTimeout(()=>$('pingb').classList.remove('on'),220);}
+$('pingb')&&$('pingb').addEventListener('click',e=>{e.stopPropagation();placePin();});
+addEventListener('keydown',e=>{if(e.code=='KeyQ'&&!e.repeat)placePin();});
+// 観戦（自分がやられても、味方が生きていれば続きを見る）
+let specT=0,specI=0;const SC=new THREE.Vector3();
+function specTarget(){const al=A.filter(b=>ally(b)&&b.alive);if(!al.length)return null;return al[specI%al.length];}
+function endSpec(win){if(state!='spec')return;for(const o of A)if(o.tag)o.tag.visible=true;state='dead';document.body.classList.remove('spec');$('specbar').hidden=true;gameOver(win);}
+$('specnext')&&$('specnext').addEventListener('click',()=>{specI++;sfx('tap');});
+$('specx')&&$('specx').addEventListener('click',()=>{sfx('tap');endSpec(false);});
+const _die15=die;die=function(t,src,head){const wasPlay=state;
+  _die15(t,src,head);if(!teamOn())return;
+  if(t.isP){if(A.some(b=>ally(b)&&b.alive)){const dl=src&&src!==P?3000:1500;setTimeout(()=>{if(state=='dead'&&A.some(b=>ally(b)&&b.alive)){state='spec';specT=0;SC.ok=0;$('kcam')&&($('kcam').hidden=true);document.body.classList.remove('kcm');setCtl(false);document.body.classList.add('spec');$('specbar').hidden=false;}},dl);}}
+  else if(!t.isP&&t.team!=null&&!A.some(o=>o.alive&&o.team===t.team)&&t.team!==P.team&&P.alive&&state=='play'){const n=aliveTeams();if(n>1)banner('チームをたおした！','のこり '+n+' チーム');}
+  const teamAlive=A.some(o=>o.alive&&o.team===P.team);
+  if(teamAlive&&aliveTeams()==1){
+    if(state=='play'&&P.alive){state='won';setTimeout(()=>gameOver(true),2200);banner('チームで優勝！','最後のチームまで生きのこった');sfx('fan');vib([40,60,40,60,120]);}
+    else if(state=='spec'){banner('チームで優勝！','なかまが生きのこった');sfx('fan');setTimeout(()=>endSpec(true),2400);}}
+  else if(!teamAlive&&state=='spec'){P.rank=aliveTeams()+1;setTimeout(()=>endSpec(false),1500);}};
+const _go15=gameOver;gameOver=function(win){if(teamOn()&&!win)P.rank=Math.max(2,aliveTeams()+(A.some(o=>o.alive&&o.team===P.team)?0:1));
+  _go15(win);$('specbar')&&($('specbar').hidden=true);if(!teamOn())return;
+  const tt=new Set(A.filter(o=>!o.out).map(o=>o.team)).size;$('rkn').textContent='/ '+tt+' チーム';
+  $('oh').textContent=win?'チームで優勝！':'チームやられた…';
+  if(win)$('okiller').textContent=P.alive?'最後のチームまで生きのこった！':'なかまが生きのこって優勝！';
+  const rk=$('rk'),rank=win?1:P.rank;setTimeout(()=>{rk.textContent='#'+rank;},850);};
+// 毎フレーム: ピン・味方の目じるし・観戦カメラ・ミニマップ
+const _u15=update;update=function(dt){_u15(dt);
+  if(teamOn()&&P.phase=='fall'){let k=0;for(const b of A){if(ally(b)&&b.phase=='fall'){const a=k*2.1+1;b.ai.land={x:P.x+Math.cos(a)*3,z:P.z+Math.sin(a)*3};k++;}}}
+  if(state=='spec'){zoneStep(dt);specT+=dt;const b=specTarget();if(b){const fx=Math.sin(b.yaw),fz=Math.cos(b.yaw),tx=b.x-fx*4.4,tz=b.z-fz*4.4,ty=b.y+2.8;
+      const k=Math.min(1,dt*4);if(!SC.ok){SC.set(cam.position.x,cam.position.y,cam.position.z);SC.ok=1;}if(SC.b!==b){SC.b=b;}
+      SC.x+=(tx-SC.x)*k;SC.y+=(ty-SC.y)*k;SC.z+=(tz-SC.z)*k;
+      // 壁ごしにならないように、ベアの頭からカメラへの線で止める
+      const hx=b.x,hy=b.y+1.6,hz=b.z,dx=SC.x-hx,dy=SC.y-hy,dz=SC.z-hz,dl=Math.hypot(dx,dy,dz)||1,tt=rayStatic(hx,hy,hz,dx/dl,dy/dl,dz/dl,dl);
+      if(tt<dl-.3){const ux=hx-fx*1.4,uz=hz-fz*1.4,up=rayStatic(hx,hy,hz,0,1,0,3.2);cam.position.set(ux,hy+Math.min(3,up-.3),uz);}else cam.position.set(SC.x,SC.y,SC.z);
+      for(const o of A)if(o.tag)o.tag.visible=o!==b;cam.lookAt(b.x,b.y+1.3,b.z);vm.visible=false;
+      $('specn').textContent=b.name+' を観戦中';}}
+  if(PIN.on){PIN.t-=dt;if(PIN.enemy&&PIN.enemy.alive){PIN.x=PIN.enemy.x;PIN.z=PIN.enemy.z;}
+    if(PIN.t<=0||(PIN.enemy&&!PIN.enemy.alive)||(!PIN.enemy&&A.filter(b=>ally(b)&&b.alive).every(b=>Math.hypot(b.x-PIN.x,b.z-PIN.z)<4)&&Math.hypot(P.x-PIN.x,P.z-PIN.z)<4)){PIN.on=false;}
+    if(pinM){pinM.visible=PIN.on&&state!='title';if(PIN.on){pinM.position.set(PIN.x,PIN.enemy?PIN.enemy.y+1.6:(PIN.y||0),PIN.z);const d=Math.hypot(PIN.x-P.x,PIN.z-P.z);if(((T*4)|0)!==pinM.userData.f){pinM.userData.f=(T*4)|0;drawPin(!!PIN.enemy,d);}}}}
+  else if(pinM)pinM.visible=false;
+  const pb=$('pingb');if(pb)pb.hidden=!(teamOn()&&state=='play'&&P.alive&&P.phase=='ground');};
+const _dm15=drawMap;drawMap=function(){_dm15();if(!teamOn())return;
+  for(const b of A){if(!ally(b)||!b.alive||b.phase=='fly')continue;mx.fillStyle='#2f9bff';mx.strokeStyle='#fff';mx.lineWidth=2.5;mx.beginPath();mx.arc(mpx(b.x),mpx(b.z),5.5,0,7);mx.fill();mx.stroke();}
+  if(PIN.on){mx.fillStyle=PIN.enemy?'#ff3b6b':'#ffd23f';mx.strokeStyle='#4a0f2a';mx.lineWidth=2;mx.beginPath();mx.moveTo(mpx(PIN.x),mpx(PIN.z));mx.lineTo(mpx(PIN.x)-5,mpx(PIN.z)-9);mx.lineTo(mpx(PIN.x)+5,mpx(PIN.z)-9);mx.closePath();mx.fill();mx.stroke();}};
+// 始まるたびにチームを組みなおす
+const _st15=start;start=function(...a){document.body.classList.remove('spec');PIN.on=false;if(pinM)pinM.visible=false;specI=0;$('specbar')&&($('specbar').hidden=true);
+  const r=_st15(...a);setTeams();if(teamOn()&&state=='play'){const al=A.filter(b=>ally(b)).map(b=>b.name);hint('なかま: '+al.join('・')+'（青い目じるし）',3600);}
+  // 屋内スタートはチーム分けの後に味方をよせる
+  if(INDOOR&&teamOn()&&state=='play')allyNear();return r;};
+window.__TEAM={spec:()=>specTarget(),damage:(...a)=>damage(...a),get:()=>TEAM,set:v=>{TEAM=v;},PIN,place:placePin,ally,aliveTeams,setTeams};
 }
 </script>
 </body></html>

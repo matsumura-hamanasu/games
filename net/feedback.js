@@ -29,7 +29,7 @@
   var GAME_CHIPS = GAMES.map(function (g) { return { k: g, t: NAMES[g] }; }).concat([{ k: 'portal', t: 'ゲーム全体' }]);
   var WHERE = ['タイトル画面', 'あそんでいる時', 'クリア・ゲームオーバーの時', 'メニュー・設定', 'オンライン対戦・協力'];
   var MAXLEN = 800;
-  var POS = { 'gummy-game': [12, 64, 1], 'gumi-bridge': [10, 97], 'gummy-stick': [14, 64], 'gummy-escape': [14, 64, 1], 'gummy-fps': [72, 16, 0, 136] };
+  var POS = { 'gummy-game': [12, 64], 'gumi-bridge': [10, 97], 'gummy-stick': [14, 64], 'gummy-escape': [14, 64, 1], 'gummy-fps': [72, 16, 0, 136] };
   var HOME = { 'gummy-fps': 'title' };
 
   /* ---------- 保存 ---------- */

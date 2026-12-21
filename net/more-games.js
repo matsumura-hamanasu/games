@@ -16,7 +16,7 @@
   ];
   /* ボタンの位置（各ゲームのタイトル画面で空いている所）。t=上から(px)、b=下から(px)、below=その要素のすぐ下、l=左から(px)、なければ中央 */
   var POS = {
-    'gummy-game': { below: '#vHome .logo', gap: 12 },
+    'gummy-game': { t: 60, l: 12 },
     'gummy-fps': { t: 72, l: 12, tp: 136 },
     'gumi-bridge': { below: '#homeLogo', gap: 14 },
     'gummy-stick': { below: '#home .logo', gap: 10 },

@@ -4,6 +4,7 @@
 <meta charset="utf-8"><script src="../net/audiofix.js"></script><script src="../net/nozoom.js"></script><script>window.GG_APP="gummy-fps"</script><script src="../net/mqtt.min.js"></script><script src="../net/net.js"></script><script src="../net/feedback.js" defer></script><script src="../net/more-games.js" defer></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#ff4f86">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="グミファイト">
 <title>グミファイト サバイバル</title>
 <meta name="claude:search" content="グミ島に気球から降りて、拾った武器で最後の1体まで生きのこるスマホ向けFPS。半透明のグミベアたちが物陰に隠れて顔を出して撃ってくる。頭に当てれば1発、胴体は2〜3発。建物の窓や木箱を盾に撃ち合い、ちぢむ嵐から逃げながら勝ち残る。グミピストル、グミライフル、グミショットガン、グミスナイパー、しゃがみ、ズーム、リロード、回復グミつき。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -66,7 +67,7 @@ svg{display:block}
 .sq{width:48px;height:48px;flex:none;border-radius:16px;display:grid;place-items:center;box-shadow:inset 0 -4px 0 rgba(0,0,0,.15),inset 0 2px 0 rgba(255,255,255,.4),0 4px 10px rgba(120,20,60,.25)}
 .sq svg{width:28px;height:28px;fill:#fff}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;border-bottom:1px solid #fde1eb;font-size:16px;font-weight:800}
-.row[hidden]{display:none}.gnote{margin:6px 0 0;font-size:13px;font-weight:700;color:#b0436d;line-height:1.4}.gnote[hidden]{display:none}
+.row[hidden]{display:none}#fstip{position:fixed;left:50%;top:calc(var(--st) + 14px);transform:translateX(-50%);z-index:15;display:flex;align-items:center;gap:8px;max-width:min(46vw,360px);padding:4px 4px 4px 12px;cursor:pointer;border-radius:18px;color:#fff;font-size:13px;font-weight:700;line-height:1.45}#fstip[hidden]{display:none}#fstip b{display:block;font-size:14px;color:var(--lemon);white-space:nowrap}#fstip .more{display:none}#fstip.open .more{display:block;padding:2px 0 6px}#fstip.open{align-items:flex-start;padding-top:8px}#fstip .fsi{flex:none;width:24px;height:24px;fill:#fff}#fstip button{flex:none;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.22);color:#fff;font-size:22px;line-height:1}#fstip.in{animation:fsin .4s var(--ease)}@keyframes fsin{from{transform:translate(-50%,-16px);opacity:0}}.gnote{margin:6px 0 0;font-size:13px;font-weight:700;color:#b0436d;line-height:1.4}.gnote[hidden]{display:none}
 @media (max-height:430px) and (min-width:600px){#set .sheet,#pz .sheet{display:grid;grid-template-columns:1fr 1fr;column-gap:24px;align-content:start;width:min(96%,760px);max-width:760px;max-height:calc(100% - 8px);overflow:auto}#set .sheet>.handle,#set .sheet>.btns,#pz .sheet>h2,#pz .sheet>.btns,#set .gnote,#pz .gnote{grid-column:1/-1}#set .row,#pz .row{min-height:48px;font-size:15px}}
 input[type=range]{width:55%;accent-color:var(--pink);height:32px}
 .tg{width:52px;height:32px;border-radius:999px;background:#f3c2d4;position:relative;transition:background .2s var(--ease);flex:none}
@@ -189,6 +190,7 @@ input[type=range]{width:55%;accent-color:var(--pink);height:32px}
 #clk{left:55%;top:52%}
 #cat{right:calc(var(--sr) + 200px);bottom:calc(var(--sb) + 160px)}
 @media (max-height:430px){#pick{bottom:calc(var(--sb) + 110px)}#feed{top:calc(var(--st) + 128px)}#mm.big{width:min(70vh,260px);height:min(70vh,260px);right:calc(50% - min(35vh,130px))}}
+@media (max-height:380px) and (min-width:560px){#mm:not(.big){width:86px;height:86px;border-radius:18px}#fire{width:84px;height:84px;bottom:calc(var(--sb) + 16px)}#jump{width:52px;height:52px;bottom:calc(var(--sb) + 114px);right:calc(var(--sr) + 34px)}#ads{bottom:calc(var(--sb) + 20px);right:calc(var(--sr) + 114px);width:52px;height:52px}#crh{bottom:calc(var(--sb) + 82px);right:calc(var(--sr) + 114px);width:48px;height:48px}#rel{bottom:calc(var(--sb) + 24px);right:calc(var(--sr) + 174px);width:44px;height:44px}#heal{bottom:calc(var(--sb) + 80px);right:calc(var(--sr) + 172px);width:46px;height:46px}#slots{bottom:calc(var(--sb) + 172px)}.sl{height:40px}#hint{top:calc(var(--st) + 84px)}#top{gap:4px}#feed{top:calc(var(--st) + 64px);left:calc(var(--sl) + 12px);right:auto;align-items:flex-start}}
 @media (max-width:520px){#hint{top:calc(var(--st) + 134px)}#kpop{top:42%}#sbase{left:calc(var(--sl) + 78px);top:calc(100% - var(--sb) - 92px)}#cmv{left:calc(var(--sl) + 78px)}#heal{right:calc(var(--sr) + 194px);bottom:calc(var(--sb) + 30px)}#rel{right:calc(var(--sr) + 196px);bottom:calc(var(--sb) + 98px)}#cat{right:calc(var(--sr) + 20px);bottom:calc(var(--sb) + 256px)}#top{top:calc(var(--st) + 56px);left:calc(var(--sl) + 12px);transform:none;align-items:flex-start}#tl{padding-right:10px}#hpw{width:min(30vw,150px)}}
 
 /* result */
@@ -253,6 +255,7 @@ input[type=range]{width:55%;accent-color:var(--pink);height:32px}
   <symbol id="i-rel" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-3a6 6 0 1 1-6-6v3l5-4.5L12 0z"/></symbol>
   <symbol id="i-scope" viewBox="0 0 24 24"><path d="M12 1a11 11 0 1 0 0 22 11 11 0 0 0 0-22zm1 18.9V16h-2v3.9A8 8 0 0 1 4.1 13H8v-2H4.1A8 8 0 0 1 11 4.1V8h2V4.1a8 8 0 0 1 6.9 6.9H16v2h3.9a8 8 0 0 1-6.9 6.9z"/></symbol>
   <symbol id="i-crouch" viewBox="0 0 24 24"><path d="M4 4h4l4 4 4-4h4l-8 8zm0 8h4l4 4 4-4h4l-8 8z"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 2l4.5 4.5-1.4 1.4L13 5.8V15h-2V5.8L8.9 7.9 7.5 6.5zM5 10h3v2H6v8h12v-8h-2v-2h3a1 1 0 011 1v10a1 1 0 01-1 1H5a1 1 0 01-1-1V11a1 1 0 011-1z"/></symbol>
   <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 3l9 10h-5v8H8v-8H3z"/></symbol>
   <symbol id="i-hand" viewBox="0 0 24 24"><path d="M9 2a2 2 0 0 1 2 2v7l1-.2V9a2 2 0 0 1 4 0v2.3a2 2 0 0 1 3 1.7v4c0 3-2.5 5-5.5 5H12c-2 0-3.3-.8-4.4-2.2L4 15a1.8 1.8 0 0 1 2.7-2.4L7 13V4a2 2 0 0 1 2-2z"/></symbol>
   <symbol id="i-heart" viewBox="0 0 24 24"><path fill="#ff4f86" stroke="#fff" stroke-width="2" d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z"/></symbol>
@@ -311,6 +314,7 @@ input[type=range]{width:55%;accent-color:var(--pink);height:32px}
 <div id="fl"></div>
 
 <div id="chgoal" hidden></div>
+<div id="fstip" class="glass" hidden><svg class="fsi"><use href="#i-share"/></svg><span id="fstipt"><b>全画面で遊ぶには？</b><span class="more">Safari の共有ボタン → 「ホーム画面に追加」→ ホームにできたアイコンから開いてね。上のバーが消えて画面が広くなるよ</span></span><button id="fstipx" aria-label="とじる">×</button></div>
 <section id="title">
   <div class="tbar">
     <span class="chips"><span class="chip glass"><svg><use href="#i-crown"/></svg><span id="wins">王者 0回</span></span><span class="chip glass" id="bestc"><span id="best">最高順位 —</span></span></span>
@@ -363,6 +367,7 @@ input[type=range]{width:55%;accent-color:var(--pink);height:32px}
     <div class="row">振動（対応端末のみ）<button class="tg" id="vib" aria-pressed="true" aria-label="振動"></button></div>
     <div class="row">エイムアシスト（タッチ操作）<button class="tg" id="aim" aria-pressed="true" aria-label="エイムアシスト"></button></div>
     <div class="row">自動で撃つ（敵にねらいが合うと発射）<button class="tg" id="auto" aria-pressed="true" aria-label="自動で撃つ"></button></div>
+    <div class="row">全画面で遊ぶ<button class="tg" id="fsb" aria-pressed="true" aria-label="全画面で遊ぶ"></button></div>
     <div class="row">ジャイロ視点（傾けて見回す）<button class="tg" id="gyro" aria-pressed="false" aria-label="ジャイロ視点"></button></div>
     <label class="row gyr">ジャイロの感度<input type="range" id="gsens" min="0.3" max="2.5" step="0.1" value="1"></label>
     <div class="btns"><button class="candy sub" data-close>とじる</button></div>
@@ -376,6 +381,7 @@ input[type=range]{width:55%;accent-color:var(--pink);height:32px}
     <div class="row">サウンド<button class="tg" id="snd2" aria-pressed="true" aria-label="サウンド"></button></div>
     <div class="row">エイムアシスト<button class="tg" id="aim2" aria-pressed="true" aria-label="エイムアシスト"></button></div>
     <div class="row">自動で撃つ<button class="tg" id="auto2" aria-pressed="true" aria-label="自動で撃つ"></button></div>
+    <div class="row">全画面<button class="tg" id="fsb2" aria-pressed="true" aria-label="全画面"></button></div>
     <div class="row">ジャイロ視点<button class="tg" id="gyro2" aria-pressed="false" aria-label="ジャイロ視点"></button></div>
     <label class="row gyr">ジャイロの感度<input type="range" id="gsens2" min="0.3" max="2.5" step="0.1" value="1"></label>
     <div class="btns"><button class="candy" id="resume">つづける</button><button class="candy sub" id="phelp">あそびかた</button><button class="candy sub" id="quit">タイトルへ</button></div>
@@ -1784,6 +1790,37 @@ const _syncSet=syncSet;
 syncSet=function(){_syncSet();['gyro','gyro2'].forEach(i=>$(i).setAttribute('aria-pressed',set.gyro));['gsens','gsens2'].forEach(i=>{$(i).value=set.gsens;$(i).closest('.row').hidden=!set.gyro;});};
 syncSet();
 window.__GY={onMotion,state:()=>({...GY,on:set.gyro,gsens:set.gsens}),set:(k,v)=>{set[k]=v;syncSet();}};
+
+/* ================= 全画面 ================= */
+// Android・iPad: 「はじめる」を押したとき全画面にする（設定でOFF可）。iPhone の Safari は全画面APIがないので、
+// 横持ちのタイトル画面で「ホーム画面に追加」すると全画面で遊べることを案内する（下の meta で全画面アプリとして開く）。
+if(set.fs==null)set.fs=true;
+const de=document.documentElement;
+const fsCan=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled);
+const fsNow=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+const IOS=/iP(hone|od|ad)/.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1);
+const STANDALONE=navigator.standalone===true||matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches;
+function fsEnter(){if(!fsCan||fsNow())return;try{const r=(de.requestFullscreen||de.webkitRequestFullscreen).call(de,{navigationUI:'hide'});if(r&&r.catch)r.catch(()=>{});}catch(e){}}
+function fsExit(){if(!fsNow())return;try{const r=(document.exitFullscreen||document.webkitExitFullscreen).call(document);if(r&&r.catch)r.catch(()=>{});}catch(e){}}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#start,#again,#chlist button,#chlist .chi,#resume');if(!b)return;if(tip)tip.hidden=true;if(set.fs&&fsCan)fsEnter();},true);
+function fsToggle(){ac();sfx('tap');
+  if(!fsCan&&!STANDALONE){fsTip(true);return;}
+  set.fs=!set.fs;saveSet();syncSet();if(set.fs)fsEnter();else fsExit();}
+['fsb','fsb2'].forEach(i=>$(i)&&$(i).addEventListener('click',fsToggle));
+// iPhone 向けの案内
+const tip=$('fstip');
+function fsTip(force){if(!tip)return;
+  if(!force&&(STANDALONE||fsCan||!IOS))return;
+  if(!force){try{if(localStorage.getItem('gummybr-fstip')==new Date().toDateString())return;}catch(e){}}
+  tip.hidden=false;tip.classList.toggle('open',!!force);tip.classList.remove('in');void tip.offsetWidth;tip.classList.add('in');}
+tip&&tip.addEventListener('click',e=>{if(e.target.closest('#fstipx'))return;tip.classList.toggle('open');sfx('tap');});
+$('fstipx')&&$('fstipx').addEventListener('click',()=>{tip.hidden=true;tip.classList.remove('open');sfx('tap');try{localStorage.setItem('gummybr-fstip',new Date().toDateString());}catch(e){}});
+const landNow=()=>innerWidth>innerHeight;
+function tipCheck(){if(state=='title'&&landNow())fsTip(false);else if(tip&&state!='title')tip.hidden=true;}
+addEventListener('resize',tipCheck);setTimeout(tipCheck,900);
+const _sync2=syncSet;syncSet=function(){_sync2();['fsb','fsb2'].forEach(i=>{const b=$(i);if(!b)return;b.setAttribute('aria-pressed',fsCan||STANDALONE?set.fs||STANDALONE:false);});};
+syncSet();
+window.__FS={fsCan,STANDALONE,IOS,tip:()=>fsTip(true)};
 }
 </script>
 </body></html>

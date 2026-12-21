@@ -88,6 +88,11 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stro
 .act{height:64px;border-radius:22px;background:#fff;box-shadow:0 5px 0 #f0c9d8;display:grid;place-items:center;align-content:center;gap:2px;font-weight:800;font-size:.78rem;position:relative;transition:transform .08s var(--ease),box-shadow .08s var(--ease)}
 .act:active{transform:translateY(4px);box-shadow:0 1px 0 #f0c9d8}
 .act:disabled{opacity:.45}
+.act .ask{position:absolute;bottom:calc(100% + 12px);left:50%;translate:-50% 0;padding:8px 14px;border-radius:16px;background:var(--ink);color:#fff;font-size:.8rem;line-height:1.35;white-space:nowrap;pointer-events:none;opacity:0;scale:.85;transform-origin:50% 100%;transition:opacity .15s var(--ease),scale .2s var(--ease);z-index:5}
+.act .ask::after{content:"";position:absolute;top:100%;left:50%;translate:-50% 0;border:7px solid transparent;border-top-color:var(--ink)}
+.act .ask small{display:block;font-size:.7rem;opacity:.8;font-weight:700}
+.act.ask{box-shadow:0 5px 0 #f0c9d8,0 0 0 4px var(--acc)}
+.act.ask .ask{opacity:1;scale:1}
 .act .bd{position:absolute;top:-6px;right:-4px;min-width:22px;height:22px;border-radius:11px;background:var(--acc);color:#fff;font-size:.72rem;display:grid;place-items:center;padding:0 5px}
 #hand{position:fixed;left:0;top:0;width:60px;height:60px;pointer-events:none;z-index:10;display:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}
 /* シート */
@@ -142,7 +147,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stro
   <div id="stage"><canvas id="cv"></canvas><div id="toast"></div></div>
   <div class="acts">
     <button class="act" data-a="undo" id="bUndo"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg>もどす</button>
-    <button class="act" data-a="hint" id="bHint"><svg class="i" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0012 3z"/></svg>ヒント<span class="bd num" id="hintN">3</span></button>
+    <button class="act" data-a="hint" id="bHint"><svg class="i" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0012 3z"/></svg>ヒント<span class="bd num" id="hintN">3</span><span class="ask" aria-hidden="true">もういちど おすと ヒント<small>★は 2つまでに なるよ</small></span></button>
     <button class="act" data-a="retry"><svg class="i" viewBox="0 0 24 24"><path d="M20 12a8 8 0 11-2.3-5.7"/><path d="M20 4v5h-5"/></svg>やりなおし</button>
   </div>
 </section>
@@ -346,7 +351,7 @@ class Board{
    for(const cid of c.ids){const p=F.P.get(cid);const nx=p[0]+dx,ny=p[1]+dy;const inside=nx>=0&&ny>=0&&nx<this.W&&ny<this.H&&!c.ids.includes(F.ids[ny*this.W+nx]);if(inside||wall)this.dust(p[0]+dx*.48,p[1]+dy*.48,dx,dy)}
    this.sh.vx+=dx*(wall?90:40)*Math.sqrt(sz);this.sh.vy+=dy*(wall?90:40)*Math.sqrt(sz)}}
  settle(){const a=this.anim;this.cur=a.F[a.n];this.anim=null;this.combo0=0;this.movers();this.o.onSettle&&this.o.onSettle(a)}
- undo(){if(this.anim)this.skip();const h=this.hist.pop();if(!h)return false;this.cur=h;this.movers();for(const id in this.vis){this.vis[id].pv=RM?0:5}SFX.undo();return true}
+ undo(){if(this.anim)this.skip();const h=this.hist.pop();if(!h)return false;this.cur=h;this.arrow=null;this.movers();for(const id in this.vis){this.vis[id].pv=RM?0:5}SFX.undo();return true}
  // ---- 粒 ----
  burst(x,y,c,n,pow){if(RM)n=Math.min(n,4);for(let i=0;i<n;i++){const a=Math.random()*6.28,v=(1.5+Math.random()*3.5)*pow;this.parts.push({x:x+.5,y:y+.5,vx:Math.cos(a)*v,vy:Math.sin(a)*v-1.5*pow,g:7,life:0,max:.45+Math.random()*.35,r:.05+Math.random()*.08,c,star:Math.random()<.35})}}
  ring(x,y,c){if(!RM)this.parts.push({x:x+.5,y:y+.5,vx:0,vy:0,g:0,life:0,max:.35,r:.3,c,ring:1})}
@@ -516,7 +521,7 @@ class Board{
   x.fillStyle='#3b0d22';
   if(happy||moving){x.beginPath();x.ellipse(fx,fy+k*.1,k*.075,k*(happy?.07:.06),0,0,7);x.fill();x.fillStyle='#ff6b8f';x.beginPath();x.ellipse(fx,fy+k*.13,k*.045,k*.025,0,0,7);x.fill()}
   else{x.beginPath();x.arc(fx,fy+k*.04,k*.07,.2*Math.PI,.8*Math.PI);x.stroke()}}
- drawArrow(){if(!this.arrow)return;const x=this.x,s=this.s,[dx,dy]=DXY[this.arrow],t=this.time,b=Math.sin(t*7)*.12;
+ drawArrow(){if(this.arrow==null)return;const x=this.x,s=this.s,[dx,dy]=DXY[this.arrow],t=this.time,b=Math.sin(t*7)*.12;
   const cx=this.W*s/2+dx*s*b,cy=this.H*s/2+dy*s*b;x.save();x.translate(cx,cy);x.rotate(Math.atan2(dy,dx));x.globalAlpha=.92;
   x.fillStyle='#fff';x.strokeStyle='#ff4f8b';x.lineWidth=s*.12;x.lineJoin='round';x.beginPath();const L=s*1.1;x.moveTo(-L,-s*.22);x.lineTo(L*.2,-s*.22);x.lineTo(L*.2,-s*.55);x.lineTo(L,0);x.lineTo(L*.2,s*.55);x.lineTo(L*.2,s*.22);x.lineTo(-L,s*.22);x.closePath();x.stroke();x.fill();x.restore()}}
 // ---------- ループ ----------
@@ -539,7 +544,7 @@ function openSheet(html,cb){const sh=$('sheet');sh.innerHTML='<div class="grab">
  if(!RM)sh.animate([{transform:'translateY(110%)'},{transform:'translateY(-2%)',offset:.7},{transform:'translateY(0)'}],{duration:420,easing:'cubic-bezier(.23,1,.32,1)'})}
 function closeSheet(now){const sh=$('sheet');$('scrim').classList.remove('on');demoB&&boards.delete(demoB);demoB=null;
  if(now||RM){sh.style.transform='translateY(110%)';sh.innerHTML=''}else{sh.style.transform='translateY(110%)';const html=sh.innerHTML;sh.animate([{transform:'translateY(0)'},{transform:'translateY(110%)'}],{duration:200,easing:'ease-in'}).onfinish=()=>{if(sh.innerHTML===html)sh.innerHTML=''}}
- const c=sheetCb;sheetCb=null;c&&c()}
+ hintGuard();const c=sheetCb;sheetCb=null;c&&c()}
 $('scrim').onclick=()=>{if(!$('sheet').querySelector('[data-nomodal]'))closeSheet()};
 let tT;function toast(t,ms=1800){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>e.classList.remove('on'),ms)}
 const ICON={x:'<svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',retry:'<svg class="i" viewBox="0 0 24 24"><path d="M20 12a8 8 0 11-2.3-5.7"/><path d="M20 4v5h-5"/></svg>',map:'<svg class="i" viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>'};
@@ -569,7 +574,7 @@ $('mapList').onclick=e=>{const b=e.target.closest('.node');if(!b||b.disabled)ret
 // ---------- ゲーム ----------
 const GB=new Board($('cv'),{pad:20});boards.add(GB);
 let G={i:0,L:null,used:0,hint:3,hinted:false,over:false,extra:0,daily:null};
-function startLevel(i,daily){const L=daily?DAILY[daily.k]:LV[i];G={i,L,used:0,hint:3,hinted:false,over:false,extra:0,daily};
+function startLevel(i,daily){const L=daily?DAILY[daily.k]:LV[i];G={i,L,used:0,hint:3,hinted:false,over:false,extra:0,daily};hintGuard();hintAsk(false);
  GB.load(L);$('wName').textContent=daily?'まいにち':WORLDS[L.w].n;$('lvName').textContent=daily?daily.label:lvName(i);hud(true);go('game');
  setTimeout(()=>{GB.layout();
   const w=daily?-1:L.w;if(w>=0&&!SV.seen[w]&&(i%10===0)){SV.seen[w]=1;save();showIntro(w,i===0?tutorial:null)}else if(!daily&&i===0)tutorial()},RM?10:300)}
@@ -582,7 +587,7 @@ function hud(init){const left=lim()-G.used,m=$('moves');$('mvN').textContent=lef
 function miniGum(cv,c){const x=cv.getContext('2d'),C=COL[c];x.clearRect(0,0,52,52);x.fillStyle=C.d;x.beginPath();x.roundRect?x.roundRect(5,6,42,42,14):x.rect(5,6,42,42);x.fill();
  const g=x.createLinearGradient(0,4,0,46);g.addColorStop(0,C.l);g.addColorStop(.4,C.c);g.addColorStop(1,C.d);x.fillStyle=g;x.beginPath();x.roundRect?x.roundRect(7,6,38,38,12):x.rect(7,6,38,38);x.fill();
  x.fillStyle='#3b0d22';x.beginPath();x.ellipse(19,24,3,4,0,0,7);x.ellipse(33,24,3,4,0,0,7);x.fill();x.fillStyle='rgba(255,255,255,.6)';x.beginPath();x.ellipse(17,13,6,3,-.5,0,7);x.fill()}
-GB.o.onStart=()=>{G.used++;hideHand();hud()};
+GB.o.onStart=()=>{G.used++;hideHand();hintAsk(false);hud()};
 GB.o.onRefuse=()=>toast('その方向には うごけないよ');
 GB.o.onSettle=a=>{hud();if(G.over)return;
  if(solved(GB.cur.g,GB.W,GB.H)){G.over=true;setTimeout(win,RM?100:380);return}
@@ -604,15 +609,23 @@ addEventListener('resize',()=>{GB.layout();HB.layout();demoB&&demoB.layout()});
 // ボタン
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;AU.init();const a=b.dataset.a;SFX.tap();
  ({play:()=>startLevel(nextLevel()),map:()=>go('map'),home:()=>go('home'),back:()=>{closeSheet(true);G.daily?go('home'):go('map')},set:openSettings,daily:startDaily,
-  undo:()=>{if(G.over||!GB.hist.length)return;if(GB.undo()){G.used=Math.max(0,G.used-1);hud()}},
+  undo:()=>{if(G.over||!GB.hist.length)return;hintAsk(false);if(GB.undo()){G.used=Math.max(0,G.used-1);hud()}},
   hint:doHint,retry:()=>{closeSheet(true);G.daily?startLevel(0,G.daily):startLevel(G.i)},
   next:()=>{closeSheet(true);if(G.daily){go('home');return}const n=G.i+1;if(n<LV.length)startLevel(n);else go('map')},
   more:()=>{closeSheet(true);G.extra+=2;G.over=false;G.capped=true;hud();toast('あと2手 がんばろう！')},
   close:()=>closeSheet(),undoLose:()=>{closeSheet(true);G.over=false;GB.undo();G.used--;hud()}})[a]?.()});
-function doHint(){if(G.over||G.hint<=0||GB.busy())return;const s=solve(GB.T,GB.W,GB.H,GB.cur.g,150000);
+// ヒント: 面の開始・シートを閉じた直後 0.6秒は受けつけない（「やってみる」「つぎへ」の押しすぎ対策）。
+// ★が減る時だけ、1回目は「もういちど おすと ヒント」の吹き出し → 2回目で使う。
+let hintLockT=0,askT=null;
+function hintGuard(){hintLockT=performance.now()+600}
+function hintAsk(on){const b=$('bHint');clearTimeout(askT);b.classList.toggle('ask',!!on);if(on)askT=setTimeout(()=>b.classList.remove('ask'),2600)}
+function hintCosts(){return!G.hinted&&!G.capped&&G.used<=G.L.opt}
+function doHint(){if(G.over||G.hint<=0||GB.busy())return;if(performance.now()<hintLockT||$('scrim').classList.contains('on'))return;
+ if(hintCosts()&&!$('bHint').classList.contains('ask')){hintAsk(true);vib(8);return}
+ hintAsk(false);const s=solve(GB.T,GB.W,GB.H,GB.cur.g,150000);
  if(s.n<0){toast('このままだと とけないかも。「もどす」でもどろう',2600);return}
  G.hint--;G.hinted=true;GB.arrow=s.path[0];GB.lean.d=s.path[0];GB.lean.tgt=.5;setTimeout(()=>GB.lean.tgt=0,260);hud();
- if(G.used+s.n>lim())toast(`あと${s.n}手で とけるよ（手数オーバー）`,2400);else toast(`あと${s.n}手で とけるよ`)}
+ if(G.used+s.n>lim())toast(`あと${s.n}手で とけるよ。「やりなおし」も ありだよ`,2600);else toast(`あと${s.n}手で とけるよ`)}
 // 指チュートリアル
 let handT=null;function tutorial(){const h=$('hand');h.style.display='block';const r=$('cv').getBoundingClientRect();let k=0;
  const run=()=>{const y=r.top+r.height*.45,x0=r.left+r.width*.3,x1=r.left+r.width*.72;h.animate([{transform:`translate(${x0}px,${y}px) scale(1)`,opacity:0},{transform:`translate(${x0}px,${y}px) scale(.9)`,opacity:1,offset:.2},{transform:`translate(${x1}px,${y}px) scale(.9)`,opacity:1,offset:.7},{transform:`translate(${x1}px,${y}px) scale(1)`,opacity:0}],{duration:1300,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'})};

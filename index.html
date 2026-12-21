@@ -5,82 +5,145 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="app-icon/icon-180.png"><link rel="icon" type="image/png" sizes="32x32" href="app-icon/favicon-32.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="グミゲーム">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>グミゲーム</title>
-<meta name="description" content="グミを使った5つのスマホゲーム。登録なしで、友だちとオンライン対戦・協力・ランキングが遊べます。">
+<meta name="description" content="スマホで指1本で遊べる、グミのゲーム集。登録なし・無料。友だちとのオンライン対戦やランキングも。">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#ff5f8f;--ink:#2a1630;--card:#fff;--sub:#7a6280}
+:root{--bg:#ff5f8f;--ink:#2a1630;--card:#fff;--sub:#7a6280;--ac:#ff4f86;--ac-d:#d9336a;--line:#f2cfe0}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "M PLUS Rounded 1c",system-ui,"Hiragino Sans",sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-header{position:relative;padding:40px 20px 120px;text-align:center;color:#fff;overflow:hidden;background:radial-gradient(120% 80% at 50% 0,#ff8fb1 0,#ff5f8f 60%)}
-h1{margin:0;font-size:clamp(40px,11vw,64px);line-height:1.05;font-weight:800;letter-spacing:.02em;text-shadow:0 4px 0 #d93a6c}
-header p{margin:12px auto 0;max-width:30em;font-weight:500}
-.bears{position:absolute;inset:auto 0 -6px;display:flex;justify-content:center;gap:4px;pointer-events:none}
-.bears svg{width:64px;height:74px;animation:bob 2.4s ease-in-out infinite}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "M PLUS Rounded 1c",system-ui,"Hiragino Sans",sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-tap-highlight-color:transparent}
+.jp{word-break:keep-all;overflow-wrap:anywhere}
+header{position:relative;padding:60px 20px 84px;text-align:center;color:#fff;overflow:hidden;background:radial-gradient(120% 80% at 50% 0,#ff8fb1 0,#ff5f8f 60%)}
+h1{margin:0;font-size:clamp(36px,10vw,56px);line-height:1.05;font-weight:800;letter-spacing:.02em;text-shadow:0 4px 0 #d93a6c}
+.lead{margin:10px auto 0;max-width:22em;font-size:17px;font-weight:800;line-height:1.45}
+.lead small{display:block;margin-top:2px;font-size:14px;font-weight:500;opacity:.95}
+.bears{position:absolute;inset:auto 0 26px;display:flex;justify-content:center;gap:2px;pointer-events:none}
+.bears svg{width:40px;height:46px;animation:bob 2.4s ease-in-out infinite}
 .bears svg:nth-child(2){animation-delay:.3s}.bears svg:nth-child(3){animation-delay:.6s}.bears svg:nth-child(4){animation-delay:.9s}.bears svg:nth-child(5){animation-delay:1.2s}
-@keyframes bob{50%{transform:translateY(-8px) scaleY(1.04)}}
-@media (prefers-reduced-motion:reduce){.bears svg{animation:none}}
-main{background:#fff4f8;border-radius:28px 28px 0 0;margin-top:-28px;position:relative;padding:20px 16px 40px}
+@keyframes bob{50%{transform:translateY(-6px) scaleY(1.04)}}
+main{background:#fff4f8;border-radius:28px 28px 0 0;margin-top:-28px;position:relative;padding:18px 16px 40px}
 .wrap{max-width:760px;margin:0 auto}
-.me{display:flex;align-items:center;gap:10px;background:#fff;border-radius:18px;padding:10px 12px;box-shadow:0 2px 0 #f2cfe0;flex-wrap:wrap}
-.me label{font-weight:800;white-space:nowrap}
-.me input{flex:1 1 140px;font:600 16px/1.3 "M PLUS Rounded 1c",system-ui,"Hiragino Sans",sans-serif;padding:10px 12px;border:2px solid #f0d4e4;border-radius:12px;background:#fff8fb;color:inherit}
-.me button,.g a{min-height:44px;border:0;border-radius:14px;background:#ff4f86;color:#fff;font:800 15px/1 "M PLUS Rounded 1c",system-ui,"Hiragino Sans",sans-serif;padding:0 16px;cursor:pointer}
+.list{display:grid;gap:14px}
+@media (min-width:700px){.list{grid-template-columns:1fr 1fr}}
+.g{display:block;background:var(--card);border-radius:22px;box-shadow:0 3px 0 var(--line);color:inherit;text-decoration:none;overflow:hidden;transition:transform .12s cubic-bezier(.23,1,.32,1),box-shadow .12s;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.g:active,.g.down{transform:scale(.97);box-shadow:0 1px 0 var(--line)}
+.g .pic{position:relative;aspect-ratio:8/3;background:#ffe6ef;overflow:hidden}
+.g .pic img{display:block;width:100%;height:100%;object-fit:cover}
+.g .mark{position:absolute;left:10px;top:10px;height:26px;display:inline-flex;align-items:center;gap:4px;padding:0 10px;border-radius:99px;font-size:13px;font-weight:800;line-height:1;box-shadow:0 2px 0 rgba(42,22,48,.18)}
+.g .mark.new{background:var(--ac);color:#fff}
+.g .mark.cont{background:#fff;color:var(--ac-d)}
+.g .mark svg{width:12px;height:12px}
+.g .tx{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 14px 14px}
+.g h2{grid-column:1/-1;margin:0;font-size:20px;line-height:1.25}
+.g p{grid-column:1/-1;margin:0;color:var(--sub);font-size:14px;line-height:1.5}
+.g .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.g .tags span{font-size:12px;font-weight:800;padding:3px 9px;border-radius:99px;background:#ffe6ef;color:#c2185b;white-space:nowrap}
+.g .tags span.pr{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+.g .go{display:inline-flex;align-items:center;gap:6px;height:44px;margin-top:4px;padding:0 16px 0 12px;border-radius:99px;background:var(--ac);color:#fff;font-size:15px;font-weight:800;white-space:nowrap;box-shadow:0 3px 0 var(--ac-d)}
+.g .go svg{width:18px;height:18px}
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #3d7bff;outline-offset:2px}
+.box{margin-top:16px;background:#fff;border-radius:22px;box-shadow:0 2px 0 var(--line)}
+.box>summary{display:flex;align-items:center;gap:10px;min-height:56px;padding:6px 16px;cursor:pointer;list-style:none;font-weight:800}
+.box>summary::-webkit-details-marker{display:none}
+.box>summary .v{margin-left:auto;color:var(--sub);font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:50%}
+.box>summary .chev{flex:none;width:20px;height:20px;color:var(--sub);transition:transform .2s}
+.box[open]>summary .chev{transform:rotate(180deg)}
+.box .in{padding:0 16px 16px}
+.me{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.me input{flex:1 1 140px;font:600 16px/1.3 "M PLUS Rounded 1c",system-ui,"Hiragino Sans",sans-serif;padding:10px 12px;min-height:44px;border:2px solid #f0d4e4;border-radius:12px;background:#fff8fb;color:inherit}
+.me button{min-height:44px;border:0;border-radius:99px;background:var(--ac);color:#fff;font:800 15px/1 "M PLUS Rounded 1c",system-ui,"Hiragino Sans",sans-serif;padding:0 18px;cursor:pointer;transition:transform .12s cubic-bezier(.23,1,.32,1)}
+.me button:active{transform:scale(.97)}
 .me small{flex-basis:100%;color:var(--sub);font-size:13px}
-.list{display:grid;gap:14px;margin-top:18px}
-.g{display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;align-items:center;background:#fff;border-radius:22px;padding:14px;box-shadow:0 3px 0 #f2cfe0}
-.g .ic{width:84px;height:84px;border-radius:20px;display:grid;place-items:center}
-.g h2{margin:0;font-size:20px;line-height:1.2}
-.g p{margin:4px 0 8px;color:var(--sub);font-size:14px}
-.g .tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-.g .tags span{font-size:13px;font-weight:800;padding:2px 10px;border-radius:99px;background:#ffe6ef;color:#c2185b}
-.g a{display:inline-flex;align-items:center;text-decoration:none}
-a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #3d7bff;outline-offset:2px}
-.how{margin-top:24px;background:#fff;border-radius:22px;padding:16px 18px}
-.how h3{margin:0 0 6px;font-size:18px}.how ol{margin:0;padding-left:1.3em}.how li{margin:4px 0}
+.how ol{margin:0;padding-left:1.3em}.how li{margin:4px 0}
 footer{color:var(--sub);font-size:13px;text-align:center;margin-top:20px}
 #st{font-weight:800}
+/* ご意見ボタンはヘッダー右上に置き、スクロールでカードに重ならないようにする（ポータルだけ） */
+.ggfb-fab{position:absolute!important;top:calc(env(safe-area-inset-top,0px) + 12px)!important;bottom:auto!important}
+@media (prefers-reduced-motion:reduce){.bears svg{animation:none}.g,.me button,.box>summary .chev{transition:none}}
 </style>
 <script src="net/mqtt.min.js"></script><script src="net/feedback.js" defer></script></head>
 <body>
 <header>
   <h1>グミゲーム</h1>
-  <p>登録なしで、友だちとオンライン対戦・協力・ランキング。リンクを送ってあいことばを合わせるだけ。</p>
+  <p class="lead jp">スマホで指1本で遊べる、<wbr>グミのゲーム集<small class="jp">登録なし・無料。<wbr>すぐ遊べます。</small></p>
   <div class="bears" aria-hidden="true" id="bears"></div>
 </header>
 <main><div class="wrap">
-  <form class="me" id="me">
-    <label for="nm">あなたの名前</label>
-    <input id="nm" maxlength="12" autocomplete="off" enterkeyhint="done">
-    <button type="submit">保存</button>
-    <small>オンラインで相手に見える名前です。本名は入れないでね。<span id="st"></span></small>
-  </form>
   <div class="list" id="list"></div>
-  <section class="how">
-    <h3>友だちと遊ぶには</h3>
-    <ol>
-      <li>このページのリンクを友だちに送る</li>
-      <li>同じゲームを開いて、対戦メニューで同じあいことば（部屋番号）を入れる</li>
+  <details class="box" id="nmbox">
+    <summary>オンラインの名前<span class="v" id="nmv"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+    <div class="in">
+      <form class="me" id="me">
+        <label for="nm" class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">あなたの名前</label>
+        <input id="nm" maxlength="12" autocomplete="off" enterkeyhint="done">
+        <button type="submit">保存</button>
+        <small class="jp">友だちとの対戦やランキングで<wbr>相手に見える名前です。<wbr>本名は入れないでね。<wbr>入れなくても遊べます。<span id="st"></span></small>
+      </form>
+    </div>
+  </details>
+  <details class="box how">
+    <summary>友だちと遊ぶには<svg class="chev" style="margin-left:auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+    <div class="in">
+    <ol class="jp">
+      <li>このページのリンクを<wbr>友だちに送る</li>
+      <li>同じゲームを開いて、<wbr>対戦メニューで<wbr>同じあいことば（部屋番号）を<wbr>入れる</li>
       <li>そろったらスタート</li>
     </ol>
-  </section>
-  <footer>通信には公開のリアルタイムサーバーを使います。送るのはゲームの進み具合と名前だけです。ランキングは予告なく消えることがあります。</footer>
+    </div>
+  </details>
+  <footer class="jp">通信には公開のリアルタイムサーバーを使います。<wbr>送るのはゲームの進み具合と名前だけです。<wbr>ランキングは予告なく消えることがあります。</footer>
 </div></main>
 <script>
 {
+/* 並びと色は net/more-games.js と同じ。d の | は改行してよい区切り */
 const G=[
- {p:'gummy-game',n:'グミ・ショット',d:'実在グミの能力で飛ばして、ブロックとおじゃまグミをくずす。',t:['112ステージ','部屋で同時対戦'],c:'#ff5f6d'},
- {p:'gummy-fps',n:'グミファイト サバイバル',d:'グミ島に降りて武器をひろい、物陰で撃ち合って最後の1体まで生きのこるFPS。',t:['サバイバル','チャレンジ32'],c:'#3d7bff'},
- {p:'gumi-bridge',n:'グミのびーる橋',d:'グミを伸ばして橋をかけ、車をゴールへ。',t:['168ステージ','早解き対戦','デイリーランキング'],c:'#ffb81c'},
- {p:'gummy-stick',n:'くっつきグミ',d:'スワイプで全部のグミがすべる。同じ色をくっつけて、ひとかたまりに。',t:['200ステージ','まいにち'],c:'#8a5cff'},
- {p:'gummy-escape',n:'ぷるぷる脱出',d:'グミになってつぶれて伸びて、部屋から脱出。',t:['88ステージ','ランキング','ゴースト'],c:'#1fb3c9'}];
+ {p:'gummy-game',n:'グミ・ショット',d:'実在グミの能力で|飛ばして、|ブロックと|おじゃまグミを|くずす。',t:['112ステージ','部屋で同時対戦'],c:'#ff5f6d',all:112,alt:'紫のグミをパチンコで飛ばす画面'},
+ {p:'gummy-fps',n:'グミファイト サバイバル',d:'グミ島に降りて|武器をひろい、|最後の1体まで|生きのこる|FPS。',t:['サバイバル','チャレンジ32'],c:'#3d7bff',all:0,alt:'3Dのグミ島とタイトル'},
+ {p:'gumi-bridge',n:'グミのびーる橋',d:'グミを伸ばして|橋をかけ、|グミンを|ゴールへ。',t:['168ステージ','早解き対戦','デイリーランキング'],c:'#ffb81c',all:168,alt:'がけの間にグミの橋をかけた画面'},
+ {p:'gummy-stick',n:'くっつきグミ',d:'スワイプで|全部のグミが|すべる。|同じ色を|くっつけて|ひとかたまりに。',t:['200ステージ','まいにち'],c:'#8a5cff',all:200,alt:'盤面のグミとチョコ'},
+ {p:'gummy-escape',n:'ぷるぷる脱出',d:'グミになって|つぶれて|伸びて、|お菓子工場から脱出。',t:['88ステージ','ランキング','ゴースト'],c:'#1fb3c9',all:88,alt:'工場の床ではねる赤いグミ'}];
+/* 進み具合（各ゲームの保存データから読むだけ。書きかえない） */
+const J=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+const cnt=o=>o&&typeof o==='object'?Object.keys(o).filter(k=>/^\d+$/.test(k)&&o[k]).length:0;
+const PROG={
+ 'gummy-game':()=>cnt(J('gs3')),
+ 'gummy-fps':()=>{const s=J('gummybr-stats');return s&&s.g?s.g|0:(J('gummybr-best')?1:0)},
+ 'gumi-bridge':()=>cnt(J('gumi-bridge')),
+ 'gummy-stick':()=>cnt((J('kuttsuki-gummy-v1')||{}).stars),
+ 'gummy-escape':()=>cnt((J('purupuru-escape')||{}).cleared)};
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const wb=s=>s.split('|').map(esc).join('<wbr>');
+const PLAY='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>';
 const bear=c=>`<svg viewBox="0 0 64 74"><g fill="${c}"><circle cx="16" cy="14" r="9"/><circle cx="48" cy="14" r="9"/><ellipse cx="32" cy="28" rx="20" ry="18"/><ellipse cx="32" cy="54" rx="22" ry="20"/><circle cx="10" cy="46" r="7"/><circle cx="54" cy="46" r="7"/></g><circle cx="25" cy="26" r="2.6" fill="#2a1630"/><circle cx="39" cy="26" r="2.6" fill="#2a1630"/><ellipse cx="32" cy="34" rx="5" ry="3.5" fill="#2a1630" opacity=".7"/><ellipse cx="22" cy="44" rx="6" ry="9" fill="#fff" opacity=".35"/></svg>`;
 document.getElementById('bears').innerHTML=G.map(g=>bear(g.c)).join('');
-document.getElementById('list').innerHTML=G.map(g=>`<article class="g"><div class="ic" style="background:${g.c}22">${bear(g.c)}</div><div><h2>${g.n}</h2><p>${g.d}</p><div class="tags">${g.t.map(x=>`<span>${x}</span>`).join('')}</div><a href="./${g.p}/">あそぶ</a></div></article>`).join('');
-const nm=document.getElementById('nm'),st=document.getElementById('st');
+function render(){
+ document.getElementById('list').innerHTML=G.map((g,i)=>{
+  let n=0;try{n=PROG[g.p]()}catch(e){}
+  const played=n>0;
+  const tags=g.t.slice();
+  if(played)tags[0]=g.all?`${n}/${g.all} クリア`:`${n}回プレイ`;
+  return `<a class="g" href="./${g.p}/" data-game="${g.p}" data-state="${played?'cont':'new'}">`+
+   `<div class="pic"><img src="./${g.p}/thumb.webp" alt="${esc(g.alt)}" width="640" height="240" ${i>1?'loading="lazy" ':''}decoding="async">`+
+   `<span class="mark ${played?'cont':'new'}">${played?PLAY+'つづきから':'NEW'}</span></div>`+
+   `<div class="tx"><h2 class="jp">${wb(g.n)}</h2><p class="jp">${wb(g.d)}</p>`+
+   `<div class="tags">${tags.map((x,j)=>`<span${played&&j===0?' class="pr"':''}>${esc(x)}</span>`).join('')}</div>`+
+   `<span class="go" aria-hidden="true">${PLAY}${played?'つづき':'あそぶ'}</span></div></a>`}).join('');
+ /* 絵が読めない時はゲームの色とクマに戻す */
+ document.querySelectorAll('#list .pic img').forEach((im,i)=>im.addEventListener('error',()=>{const pic=im.parentNode;pic.style.background=G[i].c+'22';pic.style.display='grid';pic.style.placeItems='center';im.remove();pic.insertAdjacentHTML('afterbegin',bear(G[i].c).replace('<svg ','<svg style="width:72px;height:84px" '))},{once:true}));
+}
+render();
+/* ゲームから戻ってきた時（bfcache）も印を最新に */
+addEventListener('pageshow',e=>{if(e.persisted)render()});
+/* 押した瞬間に沈む（iOS の :active 対策も兼ねる） */
+const list=document.getElementById('list');let down=null;
+const clr=()=>{if(down){down.classList.remove('down');down=null}};
+list.addEventListener('pointerdown',e=>{const a=e.target.closest('.g');if(!a)return;clr();down=a;a.classList.add('down')});
+['pointerup','pointercancel','pointerleave'].forEach(t=>list.addEventListener(t,clr));
+addEventListener('scroll',clr,{passive:true});
+const nm=document.getElementById('nm'),st=document.getElementById('st'),nmv=document.getElementById('nmv');
 let cur='';try{cur=localStorage.getItem('gg_name')||''}catch(e){}
-nm.value=cur;nm.placeholder='いちごグミ12';
-document.getElementById('me').addEventListener('submit',e=>{e.preventDefault();const v=nm.value.replace(/[\u0000-\u001f\u007f​-‏‪-‮⁦-⁩]/g,'').trim().slice(0,12);if(!v)return;try{localStorage.setItem('gg_name',v);localStorage.setItem('gg_name_ok','1')}catch(e){}nm.value=v;st.textContent=' 保存しました';setTimeout(()=>st.textContent='',2000)});
+nm.value=cur;nm.placeholder='いちごグミ12';nmv.textContent=cur||'未設定';
+document.getElementById('me').addEventListener('submit',e=>{e.preventDefault();const v=nm.value.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,12);if(!v)return;try{localStorage.setItem('gg_name',v);localStorage.setItem('gg_name_ok','1')}catch(e){}nm.value=v;nmv.textContent=v;st.textContent=' 保存しました';setTimeout(()=>st.textContent='',2000)});
 }
 </script>
 </body>

@@ -1,7 +1,7 @@
 /* グミゲーム「他のグミゲームで遊ぶ」導線
    各ゲームのトップ画面（#home、FPSは #title が見えている間）だけボタンを出す。プレイ中は出さないので誤タップしない。
    押すとボトムシートで他のグミゲームをカードで選べ、ゲーム一覧（ポータル）にも行ける。
-   ゲームの並びと色はポータル（/index.html の G）と同じにそろえる。 */
+   ゲームの並びと色はポータル（/index.html の G）と同じにそろえる。絵は各ゲームフォルダの thumb-s.webp（ポータルの thumb.webp と同じ画面から切り出した小さい版）。 */
 (function () {
   'use strict';
   if (window.__ggmore) return; window.__ggmore = 1;
@@ -10,14 +10,14 @@
   var G = [
     { p: 'gummy-game', n: 'グミ・ショット', d: '実在グミの能力で飛ばして、ブロックをくずす', c: '#ff5f6d' },
     { p: 'gummy-fps', n: 'グミファイト サバイバル', d: '武器をひろって最後の1体まで生きのこるFPS', c: '#3d7bff' },
-    { p: 'gumi-bridge', n: 'グミのびーる橋', d: 'グミを伸ばして橋をかけ、車をゴールへ', c: '#ffb81c' },
+    { p: 'gumi-bridge', n: 'グミのびーる橋', d: 'グミを伸ばして橋をかけ、グミンをゴールへ', c: '#ffb81c' },
     { p: 'gummy-stick', n: 'くっつきグミ', d: 'スワイプで全部すべる。同じ色をくっつけよう', c: '#8a5cff' },
     { p: 'gummy-escape', n: 'ぷるぷる脱出', d: 'つぶれて伸びて、お菓子工場から脱出', c: '#1fb3c9' }
   ];
   /* ボタンの位置（各ゲームのタイトル画面で空いている所）。t=上から(px)、b=下から(px)、below=その要素のすぐ下、l=左から(px)、なければ中央 */
   var POS = {
-    'gummy-game': { t: 60, l: 12 },
-    'gummy-fps': { t: 72, l: 12 },
+    'gummy-game': { below: '#vHome .logo', gap: 12 },
+    'gummy-fps': { t: 72, l: 12, tp: 136 },
     'gumi-bridge': { below: '#homeLogo', gap: 14 },
     'gummy-stick': { below: '#home .logo', gap: 10 },
     'gummy-escape': { below: '#home .logo', gap: 14 }
@@ -41,10 +41,10 @@
     '.ggmo-hd h2{flex:1;margin:0;font-size:19px;font-weight:800}' +
     '.ggmo-x{width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:#7a6280;cursor:pointer;display:grid;place-items:center}.ggmo-x svg{width:22px;height:22px}' +
     '.ggmo-body{overflow:auto;padding:6px 14px 8px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:grid;gap:10px}' +
-    '.ggmo-g{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px 10px 10px;background:#fff;border-radius:20px;box-shadow:0 3px 0 #f2cfe0;color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent;transition:transform .12s cubic-bezier(.23,1,.32,1),box-shadow .12s}' +
+    '.ggmo-g{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px 10px 10px;background:#fff;border-radius:20px;box-shadow:0 3px 0 #f2cfe0;color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent;transition:transform .12s cubic-bezier(.23,1,.32,1),box-shadow .12s}' +
     '.ggmo-g:active{transform:translateY(2px) scale(.985);box-shadow:0 1px 0 #f2cfe0}' +
-    '.ggmo-ic{width:64px;height:64px;border-radius:16px;display:grid;place-items:center}.ggmo-ic svg{width:46px;height:53px}' +
-    '.ggmo-g b{display:block;font-size:17px;line-height:1.25}.ggmo-g small{display:block;margin-top:2px;color:#7a6280;font-size:13px;line-height:1.4}' +
+    '.ggmo-ic{width:92px;height:60px;border-radius:12px;overflow:hidden;display:grid;place-items:center}.ggmo-ic svg{width:46px;height:53px}.ggmo-ic img{display:block;width:100%;height:100%;object-fit:cover}' +
+    '.ggmo-g b{display:block;font-size:17px;line-height:1.25;word-break:keep-all;overflow-wrap:anywhere}.ggmo-g small{display:block;margin-top:2px;color:#7a6280;font-size:13px;line-height:1.4}' +
     '.ggmo-go{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;color:#fff}.ggmo-go svg{width:20px;height:20px}' +
     '.ggmo-here{font-size:12px;font-weight:800;padding:4px 10px;border-radius:99px;background:#f6e3ee;color:#7a6280;white-space:nowrap}' +
     '.ggmo-g.cur{box-shadow:0 0 0 2px #f0d4e4;background:#fff8fb}' +
@@ -85,6 +85,7 @@
     if (pos.below) fab.style.top = '-100px';
     else if (pos.b != null) fab.style.bottom = 'calc(env(safe-area-inset-bottom,0px) + ' + pos.b + 'px)';
     else fab.style.top = 'calc(env(safe-area-inset-top,0px) + ' + pos.t + 'px)';
+    if (pos.tp != null) { var ps = document.createElement('style'); ps.textContent = '@media (orientation:portrait){.ggmo-fab{top:calc(env(safe-area-inset-top,0px) + ' + pos.tp + 'px)!important}}'; document.head.appendChild(ps); }
     if (pos.l != null) fab.style.left = 'calc(env(safe-area-inset-left,0px) + ' + pos.l + 'px)';
     else { fab.style.left = '0'; fab.style.right = '0'; fab.style.margin = '0 auto'; fab.style.width = 'max-content'; }
     fab.addEventListener('click', function () { tapSound(); open(); });
@@ -102,7 +103,10 @@
       var cur = g.p === APP;
       var a = el(cur ? 'div' : 'a', 'ggmo-g' + (cur ? ' cur' : ''));
       if (!cur) { a.href = '../' + g.p + '/'; a.addEventListener('click', tapSound); }
-      var ic = el('div', 'ggmo-ic'); ic.style.background = g.c + '22'; ic.innerHTML = bear(g.c); a.appendChild(ic);
+      var ic = el('div', 'ggmo-ic'); ic.style.background = g.c + '22';
+      /* 各ゲームの画面から切り出したサムネ（ポータルと同じ画面）。読めなければクマの絵に戻す */
+      var im = el('img'); im.src = '../' + g.p + '/thumb-s.webp'; im.alt = ''; im.width = 92; im.height = 60; im.decoding = 'async';
+      im.onerror = function () { ic.innerHTML = bear(g.c); }; ic.appendChild(im); a.appendChild(ic);
       var tx = el('div'); tx.appendChild(el('b', '', g.n)); tx.appendChild(el('small', '', g.d)); a.appendChild(tx);
       if (cur) a.appendChild(el('span', 'ggmo-here', 'いまここ'));
       else { var go = el('span', 'ggmo-go'); go.style.background = g.c; go.innerHTML = ICO.go; go.setAttribute('aria-hidden', 'true'); a.appendChild(go); }

@@ -29,7 +29,7 @@
   var GAME_CHIPS = GAMES.map(function (g) { return { k: g, t: NAMES[g] }; }).concat([{ k: 'portal', t: 'ゲーム全体' }]);
   var WHERE = ['タイトル画面', 'あそんでいる時', 'クリア・ゲームオーバーの時', 'メニュー・設定', 'オンライン対戦・協力'];
   var MAXLEN = 800;
-  var POS = { 'gummy-game': [12, 64], 'gumi-bridge': [10, 97], 'gummy-stick': [14, 64], 'gummy-escape': [14, 64, 1], 'gummy-fps': [72, 16] };
+  var POS = { 'gummy-game': [12, 64, 1], 'gumi-bridge': [10, 97], 'gummy-stick': [14, 64], 'gummy-escape': [14, 64, 1], 'gummy-fps': [72, 16, 0, 136] };
   var HOME = { 'gummy-fps': 'title' };
 
   /* ---------- 保存 ---------- */
@@ -266,7 +266,7 @@
     document.body.appendChild(fab);
     toastEl = el('div', 'ggfb-toast'); document.body.appendChild(toastEl);
     /* 各ゲームの上部バー（右上の丸ボタン）の左どなりに並べる。ゲーム側の位置が変わったらここを直す */
-    var pos = POS[APP]; if (pos) { fab.style.setProperty('--ggfb-top', pos[0] + 'px'); fab.style.right = 'calc(env(safe-area-inset-right,0px) + ' + pos[1] + 'px)'; if (pos[2]) fab.classList.add('ic'); }
+    var pos = POS[APP]; if (pos) { fab.style.setProperty('--ggfb-top', pos[0] + 'px'); fab.style.right = 'calc(env(safe-area-inset-right,0px) + ' + pos[1] + 'px)'; if (pos[2]) fab.classList.add('ic'); if (pos[3] != null) { var ps = document.createElement('style'); ps.textContent = '@media (orientation:portrait){.ggfb-fab{--ggfb-top:' + pos[3] + 'px!important}}'; document.head.appendChild(ps); } }
     if (APP === 'portal') { fab.style.top = 'auto'; fab.style.bottom = 'calc(env(safe-area-inset-bottom,0px) + 16px)'; }
     refreshDot();
   }

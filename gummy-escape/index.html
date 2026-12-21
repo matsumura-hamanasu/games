@@ -160,6 +160,10 @@ body.touch.playing #pad{display:flex}
 .ab.new::before{content:"NEW";position:absolute;top:-.5rem;right:-.4rem;font-size:.65rem;background:#fff;color:#2a0a18;padding:.2rem .4rem;border-radius:.5rem;box-shadow:0 2px 6px rgba(0,0,0,.4)}
 .ab.hint{box-shadow:0 0 0 .3rem #fff,0 0 1.6rem rgba(255,255,255,.7)}
 
+/* 画面が出てすぐ（0.5秒）はボタンを受けつけない。受けつけ前は少し小さく薄く、始まるとふわっと明るくなる */
+#sClear .mb,#sClear .rkChip,#pop .mb{transition:opacity 180ms ease-out,transform 180ms ease-out,box-shadow 100ms ease-out,filter 100ms ease-out}
+body.gw #sClear .mb,body.gw #sClear .rkChip,body.gw #pop .mb{opacity:.45;transform:scale(.95)}
+
 @media (orientation:landscape) and (max-height:560px){
  #pad{background:none;padding-top:0}
  .logo{margin-top:0}.logo h1{font-size:2.8rem}
@@ -167,7 +171,7 @@ body.touch.playing #pad{display:flex}
  #home .cta{flex:1 1 16rem;min-height:4rem}#home .duo{flex:1 1 16rem}
 }
 @media (max-width:370px){html{font-size:93%}}
-@media (prefers-reduced-motion:reduce){.tap,.cta,.ab,#dpad span{transition:none}#banner.show{animation-name:bnf}@keyframes bnf{0%,100%{opacity:0}15%,80%{opacity:1}}}
+@media (prefers-reduced-motion:reduce){.tap,.cta,.ab,#dpad span{transition:none}body.gw #sClear .mb,body.gw #sClear .rkChip,body.gw #pop .mb{transform:none}#banner.show{animation-name:bnf}@keyframes bnf{0%,100%{opacity:0}15%,80%{opacity:1}}}
 @media (prefers-reduced-transparency:reduce){.glass,.sheet,#pop{background:#2a0a26;backdrop-filter:none;-webkit-backdrop-filter:none}}
 @media (prefers-contrast:more){.glass,.sheet,#pop{background:#16020f;box-shadow:inset 0 0 0 2px #fff}:root{--sub:#fff}}
 
@@ -1216,6 +1220,18 @@ const RM=matchMedia('(prefers-reduced-motion:reduce)');
 const rubber=(o,dim,c=.55)=>o*dim*c/(dim+c*Math.abs(o));
 const project=(v,d=.998)=>v/1000*d/(1-d);
 
+/* ---------- 押しっぱなしの指が次の画面のボタンを押さないように ----------
+ 結果・一時停止・マップなどの画面が出たら guardArm()。その画面のボタン（click）は
+ 「出てから GUARD_MS 以降に新しく始まったタッチ」だけ通す。操作パッドとHUDは対象外（死亡→復活の速さは変えない） */
+const GUARD_MS=500,downAt={};let guardT=-1e9,guardTm=0,relDownT=-1e9;
+function guardArm(){guardT=performance.now();document.body.classList.add('gw');clearTimeout(guardTm);guardTm=setTimeout(()=>document.body.classList.remove('gw'),GUARD_MS)}
+addEventListener('pointerdown',e=>{const t=performance.now();for(const k in downAt)if(t-downAt[k]>6e4)delete downAt[k];downAt[e.pointerId]=t},true);
+addEventListener('pointerup',e=>{relDownT=downAt[e.pointerId]??-1e9},true);
+addEventListener('click',e=>{if(!e.isTrusted||e.detail===0)return;// キーボード・プログラムからは通す
+ if(e.target.closest&&e.target.closest('#pad,#hud'))return;
+ const d=e.pointerId>0&&downAt[e.pointerId]!=null?downAt[e.pointerId]:relDownT;
+ if(d<guardT+GUARD_MS){e.stopImmediatePropagation();e.preventDefault()}},true);
+
 /* ---------- シート ---------- */
 const sheets={};
 function mkSheet(id,dismiss){const el=$(id),s={id,el,dismiss,open:false,h:600,sp:new Spring(1e4),drag:null};sheets[id]=s;
@@ -1228,7 +1244,7 @@ function mkSheet(id,dismiss){const el=$(id),s={id,el,dismiss,open:false,h:600,sp
   if(s.dismiss&&end>s.h*.45)closeSheet(id,true);else s.sp.t=0};
  hd.addEventListener('pointerup',up);hd.addEventListener('pointercancel',up);
  return s}
-function openSheet(id){for(const k in sheets)if(k!==id&&sheets[k].open)closeSheet(k);const s=sheets[id];
+function openSheet(id){for(const k in sheets)if(k!==id&&sheets[k].open)closeSheet(k);const s=sheets[id];if(!s.open)guardArm();
  s.el.style.visibility='visible';s.h=s.el.offsetHeight+30;if(!s.open&&s.sp.rest&&s.sp.x>s.h)s.sp.x=s.h;
  s.open=true;s.sp.t=0;s.sp.cfg(1,.35);hideToast();if(RM.matches){s.sp.x=0;s.sp.v=0}}
 function closeSheet(id,flick){const s=sheets[id];if(!s||!s.open)return;s.open=false;s.sp.t=s.h;if(!flick)s.sp.cfg(1,.28);if(RM.matches){s.sp.x=s.h;s.sp.v=0}
@@ -1238,7 +1254,7 @@ mkSheet('#sMap',true);mkSheet('#sFlavor',true);mkSheet("#sClear",false);mkSheet(
 
 /* 一時停止ポップ：押したボタンから広がり、同じ道で戻る */
 const popS=new Spring(0);let popOpen=false;
-function openPop(){popOpen=true;popS.t=1;popS.cfg(1,.35);$('#pop').style.visibility='visible';if(RM.matches)popS.x=1}
+function openPop(){if(!popOpen)guardArm();popOpen=true;popS.t=1;popS.cfg(1,.35);$('#pop').style.visibility='visible';if(RM.matches)popS.x=1}
 function closePop(){popOpen=false;popS.t=0;popS.cfg(1,.22);if(RM.matches)popS.x=0}
 /* トースト */
 const toastS=new Spring(0);let toastT=0;
@@ -1300,7 +1316,7 @@ function start(i){ac();for(const k in sheets)closeSheet(k);closePop();state='pla
  netStart(i)}
 
 function nextStage(){for(let i=0;i<LEVELS.length;i++)if(!save.cleared[i])return i;return LEVELS.length-1}
-function toTitle(openMap){state='title';hideToast();closePop();for(const k in sheets)closeSheet(k);load(0);P.x=L.start[0]+3.5;setPlaying(false);renderHome();jellyLogo();if(typeof netLeave==='function'&&!MP.mode){netLeave();lobbyPresence()}if(openMap)setTimeout(showMap,60)}
+function toTitle(openMap){state='title';guardArm();dropHeld();hideToast();closePop();for(const k in sheets)closeSheet(k);load(0);P.x=L.start[0]+3.5;setPlaying(false);renderHome();jellyLogo();if(typeof netLeave==='function'&&!MP.mode){netLeave();lobbyPresence()}if(openMap)setTimeout(showMap,60)}
 const totalStars=()=>Object.entries(save.cleared).reduce((a,[i,c])=>a+starsOf(+i,c.sugar),0);
 const unlocked=i=>i===0||!!save.cleared[i-1];
 const medalOf=(i,t)=>{const l=i>=100?COOP[i-100]:LEVELS[i];return t<=l.gold?'g':t<=l.silver?'s':'b'};
@@ -1344,7 +1360,7 @@ function renderMap(nx){
  LEVELS.map((l,i)=>{const c=save.cleared[i],st=c?starsOf(i,c.sugar):0,[x,y]=pts[i],lk=!unlocked(i),m=c?medalOf(i,c.time):'';
   return `<button class="node tap ${c?'done':''} ${i===nx&&!c?'next':''} ${lk?'locked':''}" data-i="${i}" style="left:${x}%;top:${y}px" ${lk?'aria-disabled="true"':''}>${i===nx&&!lk?`<span class="me" style="background:${FLAVORS[save.flavor].c}"></span>`:''}<span class="disc">${lk?LOCK.replace(/12/g,'26'):i+1}</span><span class="stars">${[0,1,2].map(k=>STAR(k<st)).join('')}</span><span class="nm">${l.name}</span><span class="cap">${c?`<i class="medal md ${m==='g'?'':m}"></i>${fmt1(c.time)}`:lk?'まだ遊べません':l.sub}</span></button>`}).join('')}
 
-function win(){if(L.coop)return coopWin();if(MP.mode==='race')MP.raceDone=1;state='clear';hideToast();SFX.clear();for(let i=0;i<30;i++)sparkle(P.x+(Math.random()-.5)*2,P.y+(Math.random()-.5)*2);
+function win(){if(L.coop)return coopWin();if(MP.mode==='race')MP.raceDone=1;state='clear';dropHeld();hideToast();SFX.clear();for(let i=0;i<30;i++)sparkle(P.x+(Math.random()-.5)*2,P.y+(Math.random()-.5)*2);
  const got=sug.filter(s=>s.got).length,prev=save.cleared[li],st=starsOf(li,got),starsBefore=totalStars();
  save.cleared[li]={sugar:Math.max(got,prev?prev.sugar:0),time:Math.min(time,prev?prev.time:1e9)};persist();
  const last=li===LEVELS.length-1,best=!prev||time<prev.time,m=medalOf(li,time),starsAfter=totalStars();
@@ -1361,7 +1377,7 @@ function win(){if(L.coop)return coopWin();if(MP.mode==='race')MP.raceDone=1;stat
  setTimeout(()=>{if(state!=='clear')return;setPlaying(false);$('#home').style.display='none';openSheet('#sClear');
   starSp.forEach((s,k)=>setTimeout(()=>{if(state!=='clear')return;s.t=1;if(RM.matches)s.x=1;if(k<st){const f=mtof(pent(5+k*2));tone('triangle',f,f,.22,.14,0,{wet:.35});tone('sine',f*2,f*2,.3,.05,.03,{wet:.4});buzz(14)}},380+k*230))},650)}
 
-function pause(){if(state!=='play')return;state='pause';kL=kR=tL=tR=0;In.jump=In.sq=false;syncLR();renderHome();openPop()}
+function pause(){if(state!=='play')return;state='pause';dropHeld();renderHome();openPop()}
 function resume(){closePop();if(sheets['#sMap'].open)closeSheet('#sMap');state='play';last=performance.now()}
 
 $('#hPlay').addEventListener('click',()=>start(nextStage()));
@@ -1389,6 +1405,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});
 
 /* ---------- 入力（押した瞬間に反応） ---------- */
 const syncLR=()=>{In.l=kL||tL;In.r=kR||tR;$('#dL').classList.toggle('on',!!tL);$('#dR').classList.toggle('on',!!tR)};
+/* 押しっぱなしの指の操作を止める（画面が切りかわる時）。指を置き直すまで動かない */
+function dropHeld(){kL=kR=tL=tR=0;In.jump=In.sq=false;dpId=null;for(const e of document.querySelectorAll('#pad .on'))e.classList.remove('on');syncLR()}
 function setStick(v){In.stick=v;$('#kStick').classList.toggle('tg',v)}
 function toggleStick(){if(!has('s')||state!=='play')return;setStick(!In.stick);seen('s');buzz(10);SFX.stick();toast(In.stick?'くっつく ON':'くっつく OFF',900);}
 function pressJump(){if(state!=='play')return;In.jump=true;if(P)P.buf=.12}
@@ -1619,7 +1637,7 @@ function mpFrame(dt){
 }
 function coopReady(){if(!MP.partner)return false;const s=shades[MP.partner];if(!s)return false;
  if(s.ex||s.d)return true;if(!coopWait||clock-coopWait>4){coopWait=clock;toast('相手が出口に来るのを待とう',1600)}return false}
-function coopWin(){state='clear';hideToast();SFX.clear();for(let i=0;i<30;i++)sparkle(P.x+(Math.random()-.5)*2,P.y+(Math.random()-.5)*2);
+function coopWin(){state='clear';dropHeld();hideToast();SFX.clear();for(let i=0;i<30;i++)sparkle(P.x+(Math.random()-.5)*2,P.y+(Math.random()-.5)*2);
  const got=sug.filter(s=>s.got).length;save.coop=save.coop||{};const k=li-100,prev=save.coop[k];save.coop[k]={time:Math.min(time,prev?prev.time:1e9)};persist();
  $('#clR').textContent='きょうりょく';$('#clT').textContent='ふたりで脱出！';$('#clS').textContent=L.name;$('#clStars').hidden=true;$('#clRank').hidden=true;
  $('#clStat').innerHTML=`<div class="cap">砂糖<b>${got}/${sug.length}</b></div><div class="cap">タイム<b>${fmt1(time)}</b><i>${prev&&time<prev.time?'新記録！':''}</i></div><div class="cap">ベスト<b>${fmt1(save.coop[k].time)}</b></div>`;

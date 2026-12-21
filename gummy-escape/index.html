@@ -1391,7 +1391,7 @@ const syncLR=()=>{In.l=kL||tL;In.r=kR||tR;$('#dL').classList.toggle('on',!!tL);$
 function setStick(v){In.stick=v;$('#kStick').classList.toggle('tg',v)}
 function toggleStick(){if(!has('s')||state!=='play')return;setStick(!In.stick);seen('s');buzz(10);SFX.stick();toast(In.stick?'くっつく ON':'くっつく OFF',900);}
 function pressJump(){if(state!=='play')return;In.jump=true;if(P)P.buf=.12}
-function pressSq(){if(!has('q')||state!=='play')return;In.sq=true;seen('q')}
+function pressSq(){if(!has('q')||state!=='play')return;In.sq=true;seen('q');if(document.body.classList.contains('touch')&&!save.slideTip&&li>=2){save.slideTip=1;persist();setTimeout(()=>toast('ジャンプへ指をすべらせると つぶれジャンプ',3200),700)}}
 addEventListener('keydown',e=>{ac();const k=e.key;
  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(k))e.preventDefault();
  if(e.repeat)return;
@@ -1422,6 +1422,12 @@ function hold(el,on,off){el.addEventListener('pointerdown',e=>{ac();e.preventDef
  const end=()=>{if(!el.classList.contains('on'))return;el.classList.remove('on');off()};['pointerup','pointercancel','lostpointercapture'].forEach(t=>el.addEventListener(t,end))}
 hold($('#kJump'),pressJump,()=>{In.jump=false});
 hold($('#kSquash'),pressSq,()=>{In.sq=false});
+/* つぶれを押したまま指をジャンプへすべらせると、つぶれたままジャンプ（親指1本で つぶれ＋ジャンプ） */
+{const sq=$('#kSquash'),jb=$('#kJump');let slid=false;
+ const inJump=e=>{const r=jb.getBoundingClientRect(),m=8;return e.clientX>r.left-m&&e.clientX<r.right+m&&e.clientY>r.top-m&&e.clientY<r.bottom+m};
+ const out=()=>{if(!slid)return;slid=false;jb.classList.remove('on');In.jump=false};
+ sq.addEventListener('pointermove',e=>{if(!sq.classList.contains('on'))return;const i=inJump(e);if(i&&!slid){slid=true;jb.classList.add('on');pressJump();buzz(8)}else if(!i)out()});
+ ['pointerup','pointercancel','lostpointercapture'].forEach(t=>sq.addEventListener(t,out))}
 $('#kStick').addEventListener('pointerdown',e=>{ac();e.preventDefault();$('#kStick').classList.add('on');toggleStick()});
 ['pointerup','pointercancel','pointerleave'].forEach(t=>$('#kStick').addEventListener(t,()=>$('#kStick').classList.remove('on')));
 $('#pad').addEventListener('contextmenu',e=>e.preventDefault());

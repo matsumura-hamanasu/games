@@ -66,6 +66,8 @@ svg{display:block}
 .sq{width:48px;height:48px;flex:none;border-radius:16px;display:grid;place-items:center;box-shadow:inset 0 -4px 0 rgba(0,0,0,.15),inset 0 2px 0 rgba(255,255,255,.4),0 4px 10px rgba(120,20,60,.25)}
 .sq svg{width:28px;height:28px;fill:#fff}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;border-bottom:1px solid #fde1eb;font-size:16px;font-weight:800}
+.row[hidden]{display:none}.gnote{margin:6px 0 0;font-size:13px;font-weight:700;color:#b0436d;line-height:1.4}.gnote[hidden]{display:none}
+@media (max-height:430px) and (min-width:600px){#set .sheet,#pz .sheet{display:grid;grid-template-columns:1fr 1fr;column-gap:24px;align-content:start;width:min(96%,760px);max-width:760px;max-height:calc(100% - 8px);overflow:auto}#set .sheet>.handle,#set .sheet>.btns,#pz .sheet>h2,#pz .sheet>.btns,#set .gnote,#pz .gnote{grid-column:1/-1}#set .row,#pz .row{min-height:48px;font-size:15px}}
 input[type=range]{width:55%;accent-color:var(--pink);height:32px}
 .tg{width:52px;height:32px;border-radius:999px;background:#f3c2d4;position:relative;transition:background .2s var(--ease);flex:none}
 .tg::after{content:"";position:absolute;top:2px;left:2px;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2);transition:transform .25s var(--ease)}
@@ -159,6 +161,7 @@ input[type=range]{width:55%;accent-color:var(--pink);height:32px}
 #heal::before{content:"";position:absolute;inset:-4px;border-radius:50%;background:conic-gradient(var(--mint) calc(var(--hp)*360deg),transparent 0);-webkit-mask:radial-gradient(circle,transparent 27px,#000 28px);mask:radial-gradient(circle,transparent 27px,#000 28px)}
 .badge{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#fff;color:var(--deep);font-size:12px;line-height:22px;text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 2px 4px rgba(74,15,42,.3)}
 .cb.dim{opacity:.45}
+#jump.jp>svg{animation:jp .32s var(--ease)}@keyframes jp{0%{transform:translateY(0) scale(1,1)}30%{transform:translateY(-7px) scale(.85,1.15)}65%{transform:translateY(1px) scale(1.12,.88)}100%{transform:none}}
 #slots{position:absolute;right:calc(var(--sr) + 16px);bottom:calc(var(--sb) + 200px);display:flex;gap:6px;pointer-events:none}
 .sl{pointer-events:auto;position:relative;height:46px;min-width:50px;padding:0 10px;border-radius:16px;display:flex;align-items:center;gap:6px;touch-action:none;transition:transform .1s var(--ease)}
 .sl svg{width:30px;height:22px;fill:#fff}
@@ -347,7 +350,7 @@ input[type=range]{width:55%;accent-color:var(--pink);height:32px}
     </ul>
     <p><b>頭に当てれば、どの武器でも1発。</b>木箱や低い塀のうしろでしゃがめば体は隠れる。立ち上がると顔だけ出して撃てるけど、そこを狙われるとあぶない。敵も同じように物陰に隠れて、顔を出して撃ってくる。</p>
     <p>建物のかべは弾を通さない。窓から撃ち合える。紫の「嵐」はだんだん縮んで、外にいると体力がへる。地図の白い円が次の安全地帯。あなたの体力は100で、頭に当たっても1発ではやられない。</p>
-    <p>左の親指で移動、右の親指で見回し。撃つボタンは押したまま指をすべらせても視点が動く。武器は撃つボタンの上で切り替え。回復グミは＋ボタン。PCはWASD・マウス・右クリックでねらう・R リロード・C しゃがむ・F ひろう・H 回復・1〜3 武器。</p>
+    <p>左の親指で移動、右の親指で見回し。撃つボタンは押したまま指をすべらせても視点が動く。↑ボタンでジャンプ。木箱や塀にも乗れる。設定でジャイロ視点をONにすると、スマホを傾けて見回せる（指と一緒に使える）。武器は撃つボタンの上で切り替え。回復グミは＋ボタン。PCはWASD・マウス・右クリックでねらう・スペース ジャンプ・R リロード・C しゃがむ・F ひろう・H 回復・1〜3 武器。</p>
     <button class="candy sub" data-close>とじる</button>
   </div>
 </div>
@@ -360,6 +363,8 @@ input[type=range]{width:55%;accent-color:var(--pink);height:32px}
     <div class="row">振動（対応端末のみ）<button class="tg" id="vib" aria-pressed="true" aria-label="振動"></button></div>
     <div class="row">エイムアシスト（タッチ操作）<button class="tg" id="aim" aria-pressed="true" aria-label="エイムアシスト"></button></div>
     <div class="row">自動で撃つ（敵にねらいが合うと発射）<button class="tg" id="auto" aria-pressed="true" aria-label="自動で撃つ"></button></div>
+    <div class="row">ジャイロ視点（傾けて見回す）<button class="tg" id="gyro" aria-pressed="false" aria-label="ジャイロ視点"></button></div>
+    <label class="row gyr">ジャイロの感度<input type="range" id="gsens" min="0.3" max="2.5" step="0.1" value="1"></label>
     <div class="btns"><button class="candy sub" data-close>とじる</button></div>
   </div>
 </div>
@@ -371,6 +376,8 @@ input[type=range]{width:55%;accent-color:var(--pink);height:32px}
     <div class="row">サウンド<button class="tg" id="snd2" aria-pressed="true" aria-label="サウンド"></button></div>
     <div class="row">エイムアシスト<button class="tg" id="aim2" aria-pressed="true" aria-label="エイムアシスト"></button></div>
     <div class="row">自動で撃つ<button class="tg" id="auto2" aria-pressed="true" aria-label="自動で撃つ"></button></div>
+    <div class="row">ジャイロ視点<button class="tg" id="gyro2" aria-pressed="false" aria-label="ジャイロ視点"></button></div>
+    <label class="row gyr">ジャイロの感度<input type="range" id="gsens2" min="0.3" max="2.5" step="0.1" value="1"></label>
     <div class="btns"><button class="candy" id="resume">つづける</button><button class="candy sub" id="phelp">あそびかた</button><button class="candy sub" id="quit">タイトルへ</button></div>
   </div>
 </div>
@@ -1041,7 +1048,7 @@ function botStep(b,dt){
     const k=Math.min(1,d/.6);mvx=dx*sp*k;mvz=dz*sp*k;}
   b.vx+=(mvx-(b.vx||0))*Math.min(1,dt*10);b.vz+=(mvz-(b.vz||0))*Math.min(1,dt*10);
   const ox=b.x,oz=b.z;b.x+=b.vx*dt;b.z+=b.vz*dt;
-  for(const o of A){if(o===b||!o.alive||o.phase!='ground')continue;const sx=b.x-o.x,sz=b.z-o.z,sd=Math.hypot(sx,sz);if(sd<.8&&sd>1e-3){b.x+=sx/sd*(.8-sd)*.5;b.z+=sz/sd*(.8-sd)*.5;}}
+  for(const o of A){if(o===b||!o.alive||o.phase!='ground'||Math.abs(o.y-b.y)>1.2)continue;const sx=b.x-o.x,sz=b.z-o.z,sd=Math.hypot(sx,sz);if(sd<.8&&sd>1e-3){b.x+=sx/sd*(.8-sd)*.5;b.z+=sz/sd*(.8-sd)*.5;}}
   collideXZ(b,.42);
   const gy=groundAt(b.x,b.z,b.y);if(b.y>gy){b.vy-=22*dt;b.y+=b.vy*dt;if(b.y<=gy){b.y=gy;b.vy=0;}}else{b.y=gy;b.vy=0;}
   // stuck detection
@@ -1063,7 +1070,7 @@ function botStep(b,dt){
       const w=WP[g.t],h=hitbox(t);const hd=ai.aimHead;
       const tx=hd?h[0]:h[4],ty=hd?h[1]:h[5],tz=hd?h[2]:h[6];const ey=eyeY(b);
       let dx=tx-b.x,dy=ty-ey,dz=tz-b.z;const dl=Math.hypot(dx,dy,dz);dx/=dl;dy/=dl;dz/=dl;
-      const mov=Math.hypot(t.isP?P.vx:t.vx||0,t.isP?P.vz:t.vz||0)>2?1.35:1;
+      const mov=(Math.hypot(t.isP?P.vx:t.vx||0,t.isP?P.vz:t.vz||0)>2?1.35:1)*(t.isP&&P.y>P.gy+.25?1.25:1);
       const spr=w.botSp*(1.9-ai.warm*1.15)*mov*(Math.hypot(b.vx,b.vz)>1?1.5:1)*(t.isP?DIFF:3);
       const dirs=[];for(let k=0;k<(w.pel||1);k++){const s=w.pel?w.spr*(t.isP?1:1.9):spr;const ex=gauss()*s,ey2=gauss()*s,ez=gauss()*s;let a=dx+ex,b2=dy+ey2,c=dz+ez;const l=Math.hypot(a,b2,c);dirs.push([a/l,b2/l,c/l]);}
       g.mag--;fireShot(b,dirs,g);b.wob=Math.max(b.wob,.35);
@@ -1110,6 +1117,10 @@ function vmUpdate(dt,speed){
 }
 
 /* ================= player actions ================= */
+// ジャンプの調整値: v=跳ぶ速さ gu=上り重力 gd=下り重力（落ちは速く） coy=コヨーテ buf=先押し mantle=よじ登れる高さ
+const JUMP={v:8.6,gu:21,gd:32,coy:.11,buf:.15,mantle:1.05};
+function ledgeTop(x,z,y){let top=0;nearBoxes(x,z,.15,b=>{if(b.y1<=y+.45||b.y1-y>JUMP.mantle||b.y1<=top)return;if(b.kind=='house'||b.kind=='roof'||b.kind=='tree')return;if(x>b.x0-.05&&x<b.x1+.05&&z>b.z0-.05&&z<b.z1+.05)top=b.y1;});
+  return top&&pointFree(x,z,.36,top)?top:0;}
 let cool=0,firing=false,jumpReq=false,adsOn=false,adsHold=false,usingTouch=false,swapT=0;
 function setCur(i){
   if(i>0&&!P.guns[i-1])return;
@@ -1419,7 +1430,7 @@ const fb=$('fire');
 fb.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();ac();usingTouch=e.pointerType!='mouse';fireId=e.pointerId;firing=true;fb.classList.add('dn2');
   if(e.pointerType!='mouse'&&look.id==null){look.id=e.pointerId;look.lx=e.clientX;look.ly=e.clientY;}});
 const btn=(id,fn)=>$(id).addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();ac();usingTouch=e.pointerType!='mouse';fn();});
-btn('jump',()=>{jumpReq=true;});
+btn('jump',()=>{jumpReq=true;const j=$('jump');j.classList.remove('jp');void j.offsetWidth;j.classList.add('jp');});
 btn('ads',()=>setAds(!adsOn));
 btn('crh',()=>setCrouch(!P.crouch));
 btn('rel',()=>{startReload();});
@@ -1430,7 +1441,7 @@ addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{keys[e.code]=true;
   if(e.code=='Escape'||e.code=='KeyP'){if(state=='play')pause();else if(state=='pause')resume();return;}
   if(!playing())return;
-  if(e.code=='Space'){e.preventDefault();if(P.phase=='fly')jumpOut();else jumpReq=true;}
+  if(e.code=='Space'){e.preventDefault();if(P.phase=='fly')jumpOut();else if(!e.repeat)jumpReq=true;}
   if(e.code=='Digit1')setCur(1);if(e.code=='Digit2')setCur(2);if(e.code=='Digit3')setCur(0);
   if(e.code=='KeyQ'){let i=P.cur;for(let k=0;k<3;k++){i=(i+1)%3;if(i==0||P.guns[i-1])break;}setCur(i);}
   if(e.code=='KeyR')startReload();if(e.code=='KeyH')startHeal();
@@ -1495,11 +1506,22 @@ function update(dt){
       const acc=onG?(ml>.05?18:24):4;P.vx+=(wx-P.vx)*Math.min(1,dt*acc);P.vz+=(wz-P.vz)*Math.min(1,dt*acc);
       if(selfTut&&ml>.3)tutDone('mv');
       P.x+=P.vx*dt;P.z+=P.vz*dt;
-      for(const o of A){if(o===P||!o.alive||o.phase!='ground')continue;const sx=P.x-o.x,sz=P.z-o.z,sd=Math.hypot(sx,sz);if(sd<.8&&sd>1e-3){P.x+=sx/sd*(.8-sd);P.z+=sz/sd*(.8-sd);}}
+      for(const o of A){if(o===P||!o.alive||o.phase!='ground'||Math.abs(o.y-P.y)>1.2)continue;const sx=P.x-o.x,sz=P.z-o.z,sd=Math.hypot(sx,sz);if(sd<.8&&sd>1e-3){P.x+=sx/sd*(.8-sd);P.z+=sz/sd*(.8-sd);}}
       collideXZ(P,.4);
-      if(jumpReq&&onG&&!P.crouch){P.vy=8;sfx('jump');K.land.kick(-.8);}else if(jumpReq&&P.crouch)setCrouch(false);jumpReq=false;
+      // ジャンプ: 地面を離れて少しの間（コヨーテ）と、着地の少し前の先押し（バッファ）でも跳べる
+      P.coy=onG?JUMP.coy:Math.max(0,(P.coy||0)-dt);
+      if(jumpReq){P.jbuf=JUMP.buf;jumpReq=false;}else P.jbuf=Math.max(0,(P.jbuf||0)-dt);
+      if(P.jbuf>0&&P.coy>0&&P.vy<=.01){if(P.crouch)setCrouch(false);P.vy=JUMP.v;P.coy=P.jbuf=0;P.mant=0;P.airT=0;
+        sfx('jump');K.land.kick(-1.1);K.fov.kick(14);vib(8);puff(P.x,P.y+.05,P.z,0xfff3c4);}
+      // 空中で木箱・塀のふちに当たったら、よじ登る手助け（前に進んでいるときだけ）
+      if(!onG&&!P.mant&&ml>.3&&P.vy<4){const lx=P.x+fx*my*.62+rx*mx*.62,lz=P.z+fz*my*.62+rz*mx*.62,top=ledgeTop(lx,lz,P.y);
+        if(top>0&&top-P.y<JUMP.mantle){P.mant=1;P.vy=Math.sqrt(2*JUMP.gu*(top-P.y+.15))+.6;K.land.kick(.7);sfx('crouch');vib(6);}}
       const gy=groundAt(P.x,P.z,P.y);P.gy=gy;
-      if(P.y>gy||P.vy>0){const pv=P.vy;P.vy-=22*dt;P.y+=P.vy*dt;if(P.y<=gy){P.y=gy;P.vy=0;if(pv<-4){K.land.kick(Math.min(3,-pv*.25));sfx('land',1,Math.min(1,-pv/12));vib(12);}}}else{P.y=gy;P.vy=0;}
+      if(P.y>gy||P.vy>0){const pv=P.vy;P.airT=(P.airT||0)+dt;
+        const g=P.vy>0?JUMP.gu:JUMP.gd;P.vy=Math.max(-24,P.vy-g*dt);P.y+=P.vy*dt;
+        if(P.y<=gy){P.y=gy;P.vy=0;P.mant=0;if(pv<-3){const f=Math.min(1,-pv/13);K.land.kick(.5+f*2.6);K.cr.kick(.25+f*.5);sfx('land',1,.35+f*.8);vib(8+f*14);
+          if(f>.45){puff(P.x,P.y+.05,P.z,0xfff3c4);puff(P.x,P.y+.05,P.z,0xffd6e6);}if(f>.7)shake=Math.max(shake,.05);}}}
+      else{P.y=gy;P.vy=0;P.airT=0;}
       speed=Math.hypot(P.vx,P.vz);
       // footsteps on the bob cycle
       if(onG&&speed>1){const ph=Math.floor(bobT/Math.PI);if(ph!==stepPh){stepPh=ph;sfx('step',1,P.crouch?.3:.7);}}
@@ -1703,6 +1725,65 @@ const _toT=toTitle;toTitle=function(){_toT();CH=null;CHI=-1;$('chb').textContent
 $('home').onclick=toTitle;$('quit').onclick=()=>toTitle();
 $('chb').textContent='★ '+chStars();
 window.__CH={over:w=>gameOver(w),CHS,set:i=>{CHI=i;CH=i<0?null:CHS[i]},get:()=>CH,stars:chSave};
+
+/* ================= ジャイロ視点 ================= */
+// スマホを傾けた分だけ見回す。指のスワイプと足し合わせて使う。角速度（devicemotion の rotationRate）を
+// 画面の向き（縦・横）に合わせて「左右の回転」「上下の回転」に読みかえる。
+if(set.gyro==null)set.gyro=false;if(set.gsens==null)set.gsens=1;
+const GY={live:false,got:false,last:0,asking:false};
+function gyNote(t){for(const id of['gnote','gnote2']){const n=$(id);if(!n)continue;n.textContent=t||'';n.hidden=!t;}}
+function scrAng(){const o=screen.orientation;const a=o&&typeof o.angle=='number'?o.angle:(typeof window.orientation=='number'?window.orientation:0);return a*Math.PI/180;}
+const GDZ=.9; // これより小さい回転（度/秒）は手ぶれとして捨てる
+const gdz=v=>Math.abs(v)<GDZ?0:v-Math.sign(v)*GDZ;
+function onMotion(e){
+  const r=e.rotationRate;if(!r||r.alpha==null&&r.beta==null&&r.gamma==null)return;
+  const now=performance.now(),dt=Math.min(.05,(now-(GY.last||now))/1000);GY.last=now;
+  if(!GY.got){GY.got=true;gyNote('');}
+  if(!set.gyro||state!='play'||!P.alive||!dt)return;
+  const a=scrAng(),bx=r.beta||0,gy=r.gamma||0;
+  // 画面の上向き軸まわり＝左右、画面の右向き軸まわり＝上下（度/秒）
+  const yawR=gdz(bx*Math.sin(a)+gy*Math.cos(a)),pitR=gdz(bx*Math.cos(a)-gy*Math.sin(a));
+  if(!yawR&&!pitR)return;
+  const z=1/Math.pow(1+(zoomOf()-1)*K.ads.x,.8),f=usingTouch&&set.aim&&onTarget?.7:1,k=Math.PI/180*dt*set.gsens*z*f;
+  const dyaw=yawR*k,dpit=pitR*k;
+  P.yaw+=dyaw;P.pitch+=dpit;clampP();
+  lookDX-=dyaw/.0062*.6;lookDY-=dpit/.0062*.6; // 指と同じく武器がゆれる
+  if(selfTut&&P.phase=='ground'&&Math.abs(dyaw)+Math.abs(dpit)>.004)tutDone('lk');
+}
+function gyListen(){if(GY.live)return;GY.live=true;GY.last=0;addEventListener('devicemotion',onMotion);
+  setTimeout(()=>{if(set.gyro&&!GY.got)gyNote('この端末ではジャイロの信号が来ません（PCなど）。指で見回してください');},1600);}
+// iPhone/iPad は「動きと向き」の許可をボタンを押した瞬間に求める必要がある
+function gyAsk(fromToggle){
+  const DM=window.DeviceMotionEvent;
+  if(!DM){if(fromToggle)gyNote('この端末はジャイロに対応していません');return Promise.resolve(false);}
+  if(typeof DM.requestPermission!='function'){gyListen();return Promise.resolve(true);}
+  if(GY.asking)return Promise.resolve(false);GY.asking=true;
+  let p;try{p=DM.requestPermission();}catch(e){GY.asking=false;return Promise.resolve(false);}
+  return Promise.resolve(p).then(r=>{GY.asking=false;
+    if(r=='granted'){gyListen();return true;}
+    if(fromToggle)gyNote('許可されませんでした。iPhoneは Safari を開き直してから、もう一度ONにすると許可を聞かれます');return false;
+  },()=>{GY.asking=false;if(fromToggle)gyNote('許可を求められませんでした。もう一度ONを押してください');return false;});
+}
+function gyToggle(){
+  ac();
+  if(set.gyro){set.gyro=false;saveSet();syncSet();gyNote('');sfx('tap');return;}
+  set.gyro=true;saveSet();syncSet();sfx('tap');vib(20);
+  gyAsk(true).then(ok=>{if(!ok){set.gyro=false;saveSet();syncSet();}else if(!GY.got)gyNote('スマホを左右・上下に傾けると見回せます');});
+}
+['gyro','gyro2'].forEach(i=>$(i).addEventListener('click',gyToggle));
+['gsens','gsens2'].forEach(i=>$(i).addEventListener('input',e=>{set.gsens=+e.target.value;saveSet();syncSet();}));
+// 前回ONにしていたら、最初のタップで（iPhoneは許可を）つなぎ直す
+if(set.gyro){
+  if(!window.DeviceMotionEvent||typeof DeviceMotionEvent.requestPermission!='function')gyListen();
+  else{const re=()=>{if(GY.live||!set.gyro){done();return;}gyAsk(false).then(ok=>{if(ok)done();});};
+    const done=()=>{removeEventListener('touchend',re,true);removeEventListener('click',re,true);};
+    addEventListener('touchend',re,true);addEventListener('click',re,true);}
+}
+{const add=id=>{const s=$(id);if(!s)return;const p=document.createElement('p');p.className='gnote';p.id=id=='gsens'?'gnote':'gnote2';p.hidden=true;s.closest('.row').after(p);};add('gsens');add('gsens2');}
+const _syncSet=syncSet;
+syncSet=function(){_syncSet();['gyro','gyro2'].forEach(i=>$(i).setAttribute('aria-pressed',set.gyro));['gsens','gsens2'].forEach(i=>{$(i).value=set.gsens;$(i).closest('.row').hidden=!set.gyro;});};
+syncSet();
+window.__GY={onMotion,state:()=>({...GY,on:set.gyro,gsens:set.gsens}),set:(k,v)=>{set[k]=v;syncSet();}};
 }
 </script>
 </body></html>

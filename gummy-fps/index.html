@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#ff4f86">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="グミファイト">
 <title>グミファイト サバイバル</title>
-<script>try{if(localStorage.getItem('gummybr-map')=='big'&&!/[?&]map=big/.test(location.search))location.replace(location.pathname+(location.search?location.search+'&':'?')+'map=big'+location.hash);}catch(e){}</script>
+<script>try{var gm=localStorage.getItem('gummybr-map');if(gm&&/^(big|city|mall|park)$/.test(gm)&&!/[?&]map=/.test(location.search))location.replace(location.pathname+(location.search?location.search+'&':'?')+'map='+gm+location.hash);}catch(e){}</script>
 <meta name="claude:search" content="グミ島に気球から降りて、拾った武器で最後の1体まで生きのこるスマホ向けFPS。半透明のグミベアたちが物陰に隠れて顔を出して撃ってくる。頭に当てれば1発、胴体は2〜3発。建物の窓や木箱を盾に撃ち合い、ちぢむ嵐から逃げながら勝ち残る。グミピストル、グミライフル、グミショットガン、グミスナイパー、しゃがみ、ズーム、リロード、回復グミつき。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
@@ -245,11 +245,17 @@ input[type=range]{width:55%;accent-color:var(--pink);height:32px}
 @keyframes chin{0%{opacity:0;transform:translateX(-16px)}100%{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.chc.ok .chs.pop{animation:none}}
 #fsgo{position:fixed;z-index:30;top:calc(var(--st) + 10px);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;min-height:44px;padding:0 16px 0 12px;border-radius:999px;color:#fff;font-weight:800;font-size:15px;pointer-events:auto;box-shadow:0 4px 14px rgba(74,15,42,.25)}#fsgo svg{width:22px;height:22px;fill:#fff}#fsgo[hidden]{display:none}#fsgo.pulse{animation:fsp 1.6s ease-in-out 3}@keyframes fsp{50%{transform:translateX(-50%) scale(1.08);background:rgba(255,79,134,.85)}}
-body.playing #fsgo{left:auto;transform:none;right:calc(var(--sr) + 184px);width:44px;padding:0;justify-content:center}body.playing #fsgo span{display:none}@media (orientation:portrait){body.playing #fsgo{top:calc(var(--st) + 62px);right:calc(var(--sr) + 186px)}}body.playing #fsgo.pulse{animation:none}
+@media (orientation:portrait){#fsgo{top:calc(var(--st) + 66px)}}body.playing #fsgo{left:auto;transform:none;right:calc(var(--sr) + 184px);width:44px;padding:0;justify-content:center}body.playing #fsgo span{display:none}@media (orientation:portrait){body.playing #fsgo{top:calc(var(--st) + 62px);right:calc(var(--sr) + 186px)}}body.playing #fsgo.pulse{animation:none}
 #fsg{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:rgba(74,15,42,.45);padding:calc(var(--st) + 12px) calc(var(--sr) + 12px) calc(var(--sb) + 12px) calc(var(--sl) + 12px)}#fsg[hidden]{display:none}
 #fsg .card{background:#fff;color:var(--ink);border-radius:24px;padding:18px 20px;max-width:560px;width:100%;max-height:100%;overflow:auto;box-shadow:0 10px 40px rgba(74,15,42,.35)}#fsg h2{margin:0 0 6px;font-size:20px}#fsg .lead{margin:0 0 10px;font-size:14px;line-height:1.5}
 #fsg ol{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px}#fsg li{display:flex;gap:10px;align-items:flex-start;font-size:15px;line-height:1.45}#fsg .n{flex:none;width:28px;height:28px;border-radius:999px;background:var(--pink);color:#fff;display:grid;place-items:center;font-weight:800}#fsg small{display:block;font-size:12px;opacity:.75}#fsg .ic{display:inline-block;width:20px;height:20px;vertical-align:-4px;fill:#2f9bff}#fsgx{width:100%}
 @media (orientation:landscape){#fsg ol{grid-template-columns:1fr 1fr}}
+#stgb{display:flex;align-items:center;gap:8px;margin:8px 0 2px;min-height:48px;padding:4px 14px 4px 18px;border-radius:999px;color:#fff;font-size:16px}#stgb small{font-size:11px;font-weight:800;opacity:.85}#stgb b{font-weight:800}#stgb svg{width:14px;height:14px;fill:#fff;transform:rotate(180deg)}
+#stg{position:fixed;inset:0;z-index:55;display:grid;place-items:center;background:rgba(74,15,42,.45);padding:calc(var(--st) + 12px) calc(var(--sr) + 12px) calc(var(--sb) + 12px) calc(var(--sl) + 12px)}#stg[hidden]{display:none}
+#stg .card{background:#fff;color:var(--ink);border-radius:24px;padding:16px;max-width:640px;width:100%;max-height:100%;overflow:auto;box-shadow:0 10px 40px rgba(74,15,42,.35);display:grid;gap:12px}#stg h2{margin:0;font-size:20px;text-align:center}
+#stg .sgrid{display:grid;grid-template-columns:1fr;gap:8px}@media (orientation:landscape){#stg .sgrid{grid-template-columns:1fr 1fr}}
+#stg .sgrid button{text-align:left;display:grid;gap:2px;padding:12px 14px;min-height:60px;border-radius:16px;background:color-mix(in srgb,var(--c) 14%,#fff);border:2px solid color-mix(in srgb,var(--c) 40%,#fff);color:var(--ink);transition:transform .1s}#stg .sgrid button b{font-size:17px;color:var(--c)}#stg .sgrid button span{font-size:12.5px;font-weight:700;opacity:.8}
+#stg .sgrid button[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#fff}#stg .sgrid button[aria-pressed=true] b{color:#fff}#stg .sgrid button.ld{transform:scale(.96)}
 </style>
 </head>
 <body>
@@ -338,6 +344,13 @@ body.playing #fsgo{left:auto;transform:none;right:calc(var(--sr) + 184px);width:
 <li><span class="n">3</span><span><b>「Webアプリとして開く」</b>がオンになっているのをたしかめて「追加」</span></li>
 <li><span class="n">4</span><span>ホーム画面の<b>グミファイト</b>のアイコンから開く</span></li></ol>
 <button id="fsgx" class="candy">わかった</button></div></div>
+<div id="stg" hidden role="dialog" aria-modal="true" aria-labelledby="stgh"><div class="card"><h2 id="stgh">ステージをえらぶ</h2><div class="sgrid">
+<button data-m="" style="--c:#4fcf8a"><b>ふつうの島</b><span>町といなか。まずはここから</span></button>
+<button data-m="big" style="--c:#2f9bff"><b>ひろい島</b><span>2倍の広さ・グミカートあり</span></button>
+<button data-m="city" style="--c:#9b3dff"><b>ビル街</b><span>高いビルの谷間・屋上から撃ち下ろせ</span></button>
+<button data-m="mall" style="--c:#ff9a3d"><b>ショッピングモール</b><span>屋内戦。お店・フードコート・ゲームコーナー</span></button>
+<button data-m="park" style="--c:#ff4f86"><b>遊園地</b><span>観覧車・コースター・お城・おばけ屋敷</span></button>
+</div><button id="stgx" class="candy sub">とじる</button></div></div>
 <div id="fstip" class="glass" hidden><svg class="fsi"><use href="#i-share"/></svg><span id="fstipt"><b>全画面で遊ぶには？</b><span class="more">Safari の共有ボタン → 「ホーム画面に追加」→ ホームにできたアイコンから開いてね。上のバーが消えて画面が広くなるよ</span></span><button id="fstipx" aria-label="とじる">×</button></div>
 <section id="title">
   <div class="tbar">
@@ -350,10 +363,10 @@ body.playing #fsgo{left:auto;transform:none;right:calc(var(--sr) + 184px);width:
   <div class="tmid">
     <div class="logo" aria-label="グミファイト"><span>グ</span><span>ミ</span><span>フ</span><span>ァ</span><span>イ</span><span>ト</span></div>
     <div class="sublogo">グミ島サバイバル</div>
-    <p class="tag glass">気球から降りて、武器をひろって、最後の1体まで生きのこれ！</p>
+    <p class="tag glass" id="tagl">気球から降りて、武器をひろって、最後の1体まで生きのこれ！</p>
     <button class="candy" id="start">しゅつげき</button>
-    <div id="mapsw" role="group" aria-label="島をえらぶ"><button data-m="norm">ふつうの島</button><button data-m="big">ひろい島<small>グミカートあり</small></button></div>
-    <p id="mapnote" hidden>ひろい島ではチャレンジはお休み</p>
+    <button id="stgb" class="glass" aria-haspopup="dialog"><small>ステージ</small><b id="stgn">ふつうの島</b><svg><use href="#i-arr"/></svg></button>
+    <p id="mapnote" hidden>このステージではチャレンジはお休み</p>
     <button class="candy sub chalb" id="chalb">チャレンジ<span class="chbadge" id="chb">★ 0</span></button>
   </div>
   <div></div>
@@ -552,11 +565,280 @@ function loops(){
   const o=AC.createOscillator(),o2=AC.createOscillator();o.type='sawtooth';o.frequency.value=55;o2.type='sine';o2.frequency.value=82;const lf=AC.createBiquadFilter();lf.type='lowpass';lf.frequency.value=300;humG=AC.createGain();humG.gain.value=0;o.connect(lf);o2.connect(lf);lf.connect(humG);humG.connect(MST);o.start();o2.start();
 }
 const setLoop=(g,v)=>{if(g&&AC)g.gain.setTargetAtTime(set.snd?v:0,AC.currentTime,.08);};
+/* ================= 新ステージ（?map=city ビル街 / mall ショッピングモール / park 遊園地） ================= */
+// 島の形・嵐・ベアのしくみはそのままで、町といなかの代わりにステージごとの建物を置く
+const STAGE=(()=>{try{const m=new URLSearchParams(location.search).get('map');return['big','city','mall','park'].includes(m)?m:'';}catch(e){return '';}})();
+const NEWST=STAGE=='city'||STAGE=='mall'||STAGE=='park',INDOOR=STAGE=='mall';
+const RBLD=[];   // 屋上にのぼれるビル（ベアの屋根追跡に使う）
+const OBST=[];   // ベアがまわりこむ大きな建物（入れない）
+const ANIMS=[];  // 観覧車・コースター・メリーゴーランド
+const STOWNS={
+  city:[{x:0,z:0,n:'中央ひろば',r:10},{x:-48,z:-48,n:'オフィス街',r:16},{x:48,z:-48,n:'駅前',r:16},{x:-48,z:48,n:'商店街',r:16},{x:48,z:48,n:'タワー公園',r:16},{x:0,z:-72,n:'北通り',r:10},{x:0,z:72,n:'南通り',r:10},{x:-72,z:0,n:'西通り',r:10},{x:72,z:0,n:'東通り',r:10}],
+  mall:[{x:0,z:0,n:'中央ひろば',r:10},{x:-28,z:26,n:'フードコート',r:12},{x:28,z:26,n:'ゲームコーナー',r:12},{x:-28,z:-26,n:'スーパー',r:12},{x:28,z:-26,n:'おもちゃ売り場',r:12},{x:-46,z:0,n:'西口',r:6},{x:46,z:0,n:'東口',r:6}],
+  park:[{x:0,z:0,n:'メリーゴーランド',r:9},{x:0,z:-40,n:'お城',r:12},{x:-50,z:-22,n:'観覧車',r:12},{x:44,z:-24,n:'コースター',r:14},{x:42,z:40,n:'おばけ屋敷',r:10},{x:-42,z:38,n:'コーヒーカップ',r:10},{x:0,z:66,n:'入口ゲート',r:10}]};
+const STNAME={'':'ふつうの島',big:'ひろい島',city:'ビル街',mall:'ショッピングモール',park:'遊園地'};
+
+/* ---------- 共通の部品 ---------- */
+function signTex(t,bg,fg,w,h){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');
+  x.fillStyle=bg;x.fillRect(0,0,w,h);x.fillStyle='rgba(255,255,255,.35)';x.fillRect(0,0,w,h*.12);
+  x.fillStyle=fg;x.font='800 '+Math.round(h*.56)+'px "M PLUS Rounded 1c",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,w/2,h/2+2,w-16);
+  return new THREE.CanvasTexture(c);}
+function sign(t,x,y,z,w,h,ry,bg='#ff4f86',fg='#fff'){
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:signTex(t,bg,fg,512,Math.round(512*h/w)),side:THREE.DoubleSide}));
+  m.position.set(x,y,z);m.rotation.y=ry;S.add(m);return m;}
+const GLASSM=new THREE.MeshBasicMaterial({color:0xbfe9ff,transparent:true,opacity:.28,depthWrite:false,side:THREE.DoubleSide});
+function glass(x,y,z,sx,sy,sz){const m=new THREE.Mesh(geoB,GLASSM);m.position.set(x,y,z);m.scale.set(sx,sy,sz);S.add(m);return m;}
+function stRect(x0,x1,z0,z1,m=1){RECTS.push({x0:x0-m,x1:x1+m,z0:z0-m,z1:z1+m});}
+// 建物の壁にぴったりつけた外階段（手すり・上は屋根と同じ高さの踊り場）。R は x0,x1,z0,z1,cx,cz を持つ長方形、s=0:z0 1:x1 2:z1 3:x0 の面
+function extStair(R,s,RT,dir,off0=.05){
+  const{x0,x1,z0,z1,cx,cz}=R;const N=Math.ceil(RT/.3),Rr=RT/N,D=.42,LD=1.2,run=(N-1)*D+LD,a0=-dir*run/2,off1=off0+1.7;
+  const box=(lo,hi,o0,o1,y0,y1,c,kd='stair')=>{if(s==0)solid(cx+lo,cx+hi,y0,y1,z0-o1,z0-o0,c,kd);else if(s==2)solid(cx+lo,cx+hi,y0,y1,z1+o0,z1+o1,c,kd);
+    else if(s==1)solid(x1+o0,x1+o1,y0,y1,cz+lo,cz+hi,c,kd);else solid(x0-o1,x0-o0,y0,y1,cz+lo,cz+hi,c,kd);};
+  const at=(a,o)=>s==0?{x:cx+a,z:z0-o}:s==2?{x:cx+a,z:z1+o}:s==1?{x:x1+o,z:cz+a}:{x:x0-o,z:cz+a};const om=(off0+off1)/2;
+  for(let k=0;k<N;k++){const dd=k==N-1?LD:D,a=a0+dir*k*D,b=a+dir*dd,lo=Math.min(a,b),hi=Math.max(a,b),top=(k+1)*Rr,c=k%2?0xffd1e0:0xfff3c4;
+    box(lo,hi,off0,off1,Math.max(0,top-1.2),top,c);box(lo,hi,off1-.12,off1,top,top+.95,0xff9ec2,'rail');
+    const m=at((lo+hi)/2,om);addGeo(NI.box,m.x,top+.02,m.z,s%2==0?dd+.04:1.72,.05,s%2==0?1.72:dd+.04,0xffffff);}
+  // 段の下の柱
+  for(let k=4;k<N;k+=5){const a=a0+dir*(k*D+D/2),m=at(a,om);addGeo(NI.box,m.x,(k*Rr-1.2)/2,m.z,.3,Math.max(.1,k*Rr-1.2),.3,0xd9c7f0);}
+  {const e=a0+dir*run;box(Math.min(e,e+dir*.12),Math.max(e,e+dir*.12),off0,off1,RT,RT+.95,0xff9ec2,'rail');}
+  const aT=a0+dir*((N-1)*D+LD*.5);
+  return{s,top:RT,aT,pts:[at(a0-dir*1.1,om),{...at(a0+dir*D*.5,om),st:1},{...at(aT,om),st:1},{...at(aT,-1.4),st:1}]};}
+function scatterSpots(n,rmax,m=1.6){for(let k=0;k<n;k++){const a=rnd()*Math.PI*2,r=Math.sqrt(rnd())*rmax,x=Math.cos(a)*r,z=Math.sin(a)*r;
+  if(stIn(x,z)&&freeR(x-m,x+m,z-m,z+m)){SPOTS.push({x,z});RECTS.push({x0:x-.5,x1:x+.5,z0:z-.5,z1:z+.5});}}}
+const MW=54,MD=34,MCH=7.5; // モールの広さ（半分）と天井の高さ
+function stIn(x,z){return INDOOR?Math.abs(x)<MW-2&&Math.abs(z)<MD-2:Math.hypot(x,z)<ISL-8;}
+function bench(x,z,ax){const L=2.2;if(ax)solid(x-L/2,x+L/2,0,.5,z-.3,z+.3,0xffb3c7,'crate');else solid(x-.3,x+.3,0,.5,z-L/2,z+L/2,0xffb3c7,'crate');
+  addGeo(NI.box,x+(ax?0:.32),.85,z+(ax?.32:0),ax?L:.1,.6,ax?.1:L,0xffd1e0);stRect(x-1.3,x+1.3,z-1.3,z+1.3,.2);}
+
+/* ---------- ビル街 ---------- */
+const BLDC=[0xffd1e0,0xd9c7f0,0xc9e6dc,0xfff0c8,0xcfe3ff,0xffe0cc],GLC=[0x7fc8ff,0x9fd8ff,0xb69cff,0x6fe0d0];
+function windows(x0,x1,z0,z1,h,gc){const fl=Math.floor((h-1)/3.4);
+  for(let f=0;f<fl;f++){const y=f*3.4+2.1;
+    addGeo(NI.box,(x0+x1)/2,y,z0-.03,x1-x0-.8,1.5,.08,gc);addGeo(NI.box,(x0+x1)/2,y,z1+.03,x1-x0-.8,1.5,.08,gc);
+    addGeo(NI.box,x0-.03,y,(z0+z1)/2,.08,1.5,z1-z0-.8,gc);addGeo(NI.box,x1+.03,y,(z0+z1)/2,.08,1.5,z1-z0-.8,gc);}}
+function tower(cx,cz,w,d,h){const x0=cx-w/2,x1=cx+w/2,z0=cz-d/2,z1=cz+d/2,c=BLDC[rnd()*BLDC.length|0],gc=GLC[rnd()*GLC.length|0];
+  solid(x0,x1,0,h,z0,z1,c,'bld');windows(x0,x1,z0,z1,h,gc);
+  addGeo(NI.box,cx,h+.25,cz,w+.4,.5,d+.4,0xffffff);addGeo(NI.box,cx,.6,cz,w+.3,1.2,d+.3,0xfff3c4);
+  if(rnd()<.5){addGeo(NI.cyl,cx+w*.2,h+2.5,cz,.12,4.5,.12,0xffffff);addGeo(NI.sph,cx+w*.2,h+4.9,cz,.3,.3,.3,0xff4f86);}
+  else addGeo(NI.box,cx-w*.15,h+1.2,cz+d*.1,w*.35,1.9,d*.35,c);
+  OBST.push({x0,x1,z0,z1,cx,cz});stRect(x0,x1,z0,z1,1.2);}
+function roofBld(cx,cz,s,dir){const w=15.6,d=12,RT=9.6,x0=cx-w/2,x1=cx+w/2,z0=cz-d/2,z1=cz+d/2,c=BLDC[rnd()*BLDC.length|0],gc=GLC[rnd()*GLC.length|0];
+  solid(x0,x1,0,RT,z0,z1,c,'bld');windows(x0,x1,z0,z1,RT,gc);
+  const H={x0,x1,z0,z1,cx,cz,doors:[],top:RT};H.stair=extStair(H,s,RT,dir);
+  // 屋上のふち（低い壁＝物陰）。階段の踊り場のところはあける
+  const P=.32,ph=1.0,gap=[H.stair.aT-1.5,H.stair.aT+1.5];
+  const edge=(sd)=>{const along=sd%2==0,L=along?w:d,c0=along?cx:cz;const segs=sd==s?[[-L/2,gap[0]],[gap[1],L/2]]:[[-L/2,L/2]];
+    for(const[a,b]of segs){if(b-a<.3)continue;if(sd==0)solid(c0+a,c0+b,RT,RT+ph,z0,z0+P,0xffffff,'wall');else if(sd==2)solid(c0+a,c0+b,RT,RT+ph,z1-P,z1,0xffffff,'wall');
+      else if(sd==1)solid(x1-P,x1,RT,RT+ph,c0+a,c0+b,0xffffff,'wall');else solid(x0,x0+P,RT,RT+ph,c0+a,c0+b,0xffffff,'wall');}};
+  for(let k=0;k<4;k++)edge(k);
+  // 屋上の物陰: 給水タンクと室外機
+  solid(cx-4.6,cx-2.6,RT,RT+2.2,cz-1,cz+1,0xcfe3ff,'crate');addGeo(NI.cyl,cx-3.6,RT+2.5,cz,1.1,.6,1.1,0xffffff);
+  solid(cx+2.4,cx+3.8,RT,RT+1.2,cz+1.2,cz+2.6,0xe8e0f0,'crate');solid(cx+.4,cx+1.6,RT,RT+1.2,cz-2.8,cz-1.6,0xe8e0f0,'crate');
+  SPOTS.push({x:cx+3,z:cz-2,roof:H},{x:cx-1,z:cz+2.5,roof:H});
+  RBLD.push(H);OBST.push(H);stRect(x0-2,x1+2,z0-2,z1+2,1);}
+function car(x,z,ax){const c=[0xff6b9a,0x5f9cff,0xffc44d,0x4fcf8a,0xb07cff,0xffffff][rnd()*6|0],L=4.2,W=1.9;
+  const hx=ax?L/2:W/2,hz=ax?W/2:L/2;solid(x-hx,x+hx,.3,1.15,z-hz,z+hz,c,'car');
+  solid(x-hx*(ax?.55:.85),x+hx*(ax?.55:.85),1.15,1.75,z-hz*(ax?.85:.55),z+hz*(ax?.85:.55),c,'car');
+  addGeo(NI.box,x,1.45,z,ax?L*.56:W*.88,.46,ax?W*.88:L*.56,0x9fd8ff);
+  for(const[u,v]of[[-.65,-.38],[.65,-.38],[-.65,.38],[.65,.38]])addGeo(NI.cyl,x+(ax?u*L*.5:v*W*1.1),.36,z+(ax?v*W*1.1:u*L*.5),.36,.25,.36,0x4a0f2a,0,Math.PI/2);
+  stRect(x-hx,x+hx,z-hz,z+hz,.6);}
+function buildCity(){
+  const PB=24,HB=8,RL=ISL-4;
+  // 道路（見た目だけ）と白線
+  for(let k=-4;k<4;k++){const a=k*PB+12;const L=Math.sqrt(Math.max(0,RL*RL-a*a));if(L<10)continue;
+    addGeo(NI.box,a,.02,0,8,.04,L*2,0xbdb3d1);addGeo(NI.box,0,.025,a,L*2,.04,8,0xbdb3d1);
+    for(let t=-L+3;t<L-3;t+=6){addGeo(NI.box,a,.05,t,.25,.02,2.6,0xffffff);addGeo(NI.box,t,.05,a,2.6,.02,.25,0xffffff);}}
+  const roofAt={'-1,-1':[2,1],'1,1':[0,-1],'-2,1':[0,1],'2,-1':[2,-1],'0,-2':[2,1],'0,2':[0,-1],'-2,-2':[2,-1],'2,2':[0,1]};
+  for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){const cx=i*PB,cz=j*PB;if(Math.hypot(cx,cz)+HB*1.2>ISL-6)continue;
+    if(i==0&&j==0){ // 中央ひろば: 噴水と花だん
+      solid(-3,3,0,.7,-3,-2.6,0xffffff,'wall');solid(-3,3,0,.7,2.6,3,0xffffff,'wall');solid(-3,-2.6,0,.7,-2.6,2.6,0xffffff,'wall');solid(2.6,3,0,.7,-2.6,2.6,0xffffff,'wall');
+      addGeo(NI.box,0,.35,0,5.2,.5,5.2,0x7fd6ff);solid(-.5,.5,0,2.2,-.5,.5,0xffd1e0,'wall');addGeo(NI.sph,0,2.5,0,.8,.6,.8,0x9fd8ff);
+      for(const[x,z]of[[-6,-6],[6,-6],[-6,6],[6,6]])tree(x,z);bench(-6,0,false);bench(6,0,false);bench(0,6.5,true);
+      stRect(-3,3,-3,3,1);SPOTS.push({x:-4.5,z:-4.5},{x:4.5,z:4.5});continue;}
+    const rk=roofAt[i+','+j];
+    if(rk){roofBld(cx,cz,rk[0],rk[1]);continue;}
+    const r=rnd();
+    if(r<.55){if(rnd()<.5)tower(cx,cz,10+rnd()*5|0,10+rnd()*5|0,16+rnd()*26|0);else{tower(cx-4,cz,6.5,12,14+rnd()*22|0);tower(cx+4.5,cz,6.5,10,14+rnd()*30|0);}
+      crate(cx+(rnd()<.5?-1:1)*7,cz+(rnd()<.5?-1:1)*7.2);}
+    else if(r<.8){const w=10+(rnd()*2|0),d=9+(rnd()*2|0);house(cx,cz,w,d,rnd()<.5?0:2);}
+    else{for(let k=0;k<4;k++){const x=cx+(rnd()-.5)*12,z=cz+(rnd()-.5)*12;if(freeR(x-.8,x+.8,z-.8,z+.8)){tree(x,z);stRect(x-.8,x+.8,z-.8,z+.8,.2);}}
+      bench(cx,cz+2,true);crate(cx-3,cz-3);crate(cx+3.4,cz-2.6);if(rnd()<.5)crate(cx+3.4,cz-2.6,1.2,1.3);SPOTS.push({x:cx,z:cz-1});}
+  }
+  // 道ばたの車・自販機・木箱
+  for(let k=-4;k<4;k++){const a=k*PB+12;const L=Math.sqrt(Math.max(0,(RL-6)**2-a*a));
+    for(let t=-L+6;t<L-6;t+=9){if(Math.abs(((t%PB)+PB)%PB-12)<5)continue;const q=rnd();
+      const side=rnd()<.5?-2.6:2.6;
+      if(q<.38){if(freeR(a+side-1.2,a+side+1.2,t-2.4,t+2.4))car(a+side,t,false);}
+      else if(q<.5){const x=a+side*1.7;if(freeR(x-.6,x+.6,t-.6,t+.6)){solid(x-.5,x+.5,0,1.9,t-.45,t+.45,0xff6b9a,'crate');addGeo(NI.box,x+(side>0?-.52:.52),1.3,t,.04,.6,.7,0x9fd8ff);stRect(x-.5,x+.5,t-.5,t+.5,.3);}}
+      if(rnd()<.35){const q2=rnd()<.5?-2.6:2.6;if(freeR(t-2.4,t+2.4,a+q2-1.2,a+q2+1.2))car(t,a+q2,true);}
+      else if(rnd()<.25){const z=a+(rnd()<.5?-5.4:5.4);if(freeR(t-1,t+1,z-1,z+1)){crate(t,z);SPOTS.push({x:t+1.6,z});}}}}
+  scatterSpots(90,ISL-12,1.2);}
+
+/* ---------- ショッピングモール ---------- */
+const SHOPN=['グミのくに','ぷるぷるシューズ','あめ玉ブックス','ソーダカフェ','わたあめ堂','キャンディ服店','もちもち雑貨','ラムネめがね','マシュマロ寝具','チョコ電気','グミフォン','ゼリー花店','ハッカ薬局','こんぺいとう文具','ドロップ時計店','ぺろぺろペット'];
+const SHOPC=['#ff4f86','#2f9bff','#ff9a3d','#2fc77a','#9b3dff','#ff6bb5','#16b6c7','#e0a800'];
+let shopI=0;
+function shop(x0,x1,z0,z1,fs){const cx=(x0+x1)/2,cz=(z0+z1)/2,T=.3,H={x0,x1,z0,z1,cx,cz,doors:[]},nm=SHOPN[shopI%SHOPN.length],sc=SHOPC[shopI%SHOPC.length];shopI++;
+  const wc=WALLC[rnd()*WALLC.length|0],K='house';
+  solid(x0,x0+T,0,MCH,z0,z1,wc,K);solid(x1-T,x1,0,MCH,z0,z1,wc,K);
+  const fz=fs==0?z0:z1-T,bz=fs==0?z1-T:z0,op=4.2,dn=fs==0?-1:1;
+  // 前: 大きな入口とショーケース（低い台＋ガラス）、上に看板
+  solid(x0+T,cx-op/2,0,.9,fz,fz+T,0xffffff,'wall');solid(cx+op/2,x1-T,0,.9,fz,fz+T,0xffffff,'wall');
+  glass((x0+T+cx-op/2)/2,2.15,fz+T/2,cx-op/2-x0-T,2.5,.06);glass((cx+op/2+x1-T)/2,2.15,fz+T/2,x1-T-cx-op/2,2.5,.06);
+  solid(x0+T,x1-T,3.4,MCH,fz,fz+T,wc,K);
+  sign(nm,cx,4.25,fz+T/2+dn*.2,Math.min(8,x1-x0-1.2),1.15,fs==0?Math.PI:0,sc);
+  // うら口（細い通路へ）
+  solid(x0+T,cx-.9,0,MCH,bz,bz+T,wc,K);solid(cx+.9,x1-T,0,MCH,bz,bz+T,wc,K);solid(cx-.9,cx+.9,2.4,MCH,bz,bz+T,wc,K);
+  H.doors.push({ox:cx,oz:fs==0?z0-1.4:z1+1.4,ix:cx,iz:fs==0?z0+1.4:z1-1.4},{ox:cx,oz:fs==0?z1+1.4:z0-1.4,ix:cx,iz:fs==0?z1-1.4:z0+1.4});
+  // 中: たなとレジ
+  const scol=0xfff3c4,pc=COLS;
+  solid(x0+T,x0+T+.7,0,1.8,z0+1.6,z1-1.6,scol,'crate');solid(x1-T-.7,x1-T,0,1.8,z0+1.6,z1-1.6,scol,'crate');
+  for(let k=0;k<6;k++){const zz=z0+2+k*(z1-z0-4)/6;addGeo(NI.box,x0+T+.35,1.2,zz,.5,.4,.5,pc[(k+shopI)%pc.length]);addGeo(NI.box,x1-T-.35,.6,zz,.5,.4,.5,pc[(k+shopI+2)%pc.length]);}
+  if(x1-x0>8){const kz=cz+dn*-.6;solid(cx-2.2,cx-.6,0,1.1,kz-.5,kz+.5,0xffd1e0,'crate');}
+  SPOTS.push({x:cx+1.4,z:cz,in:H});HOUSES.push(H);stRect(x0,x1,z0,z1,.4);}
+function buildMall(){
+  const W=MW,D=MD,CH=MCH,K='house',OW=0xfff0f5;
+  solid(-W-.5,W+.5,0,CH,-D-.5,-D,OW,K);solid(-W-.5,W+.5,0,CH,D,D+.5,OW,K);solid(-W-.5,-W,0,CH,-D,D,OW,K);solid(W,W+.5,0,CH,-D,D,OW,K);
+  // 東西の入口（ガラスの自動ドア・外は見えるだけ）
+  for(const sx of[-1,1]){glass(sx*(W-.05),1.6,0,.1,3.2,6);addGeo(NI.box,sx*(W-.1),3.5,0,.3,.4,6.6,0xff4f86);sign(sx<0?'西口':'東口',sx*(W-.3),4.4,0,3,.9,-sx*Math.PI/2,'#ff4f86');}
+  // 天井と天窓（見た目だけ）
+  {const cm=new THREE.Mesh(new THREE.PlaneGeometry(W*2+1,D*2+1),new THREE.MeshLambertMaterial({color:0xfff6fa,side:THREE.DoubleSide}));cm.rotation.x=Math.PI/2;cm.position.y=CH;S.add(cm);
+   const sk=new THREE.Mesh(new THREE.PlaneGeometry(W*2-10,9),new THREE.MeshBasicMaterial({color:0xd6f2ff,side:THREE.DoubleSide}));sk.rotation.x=Math.PI/2;sk.position.y=CH-.02;S.add(sk);
+   for(let x=-W+6;x<W-4;x+=6)addGeo(NI.box,x,CH-.1,0,.25,.2,9.4,0xffffff);
+   const dm=new THREE.Mesh(new THREE.CircleGeometry(10,32),new THREE.MeshBasicMaterial({color:0xe6f7ff,side:THREE.DoubleSide}));dm.rotation.x=Math.PI/2;dm.position.y=CH-.03;S.add(dm);}
+  // 店（大通りの北と南）。x は十字の通路と中央ひろばをあける
+  const XS=[[-W,-43],[-43,-34],[-26,-17],[17,26],[34,43],[43,W]];
+  for(const[a,b]of XS){shop(a,b,7,18,0);shop(a,b,-18,-7,2);}
+  // 大通りの柱・ベンチ・植木・売店
+  for(const x of[-40,-22,22,40]){for(const z of[-6.2,6.2]){solid(x-.4,x+.4,0,CH,z-.4,z+.4,0xffffff,'wall');}bench(x+4,0,true);}
+  for(const x of[-48,-30,30,48]){solid(x-1,x+1,0,1.1,-1,1,0xffd1e0,'crate');addGeo(NI.box,x,2.3,0,2.2,.2,2.2,0xff9ec2);addGeo(NI.cyl,x,1.7,0,.06,1.2,.06,0xffffff);stRect(x-1,x+1,-1,1,.4);SPOTS.push({x:x+2.2,z:-2.5});}
+  // 中央ひろば: ふん水・ベンチ・大きな植木・イベントステージ
+  solid(-3.2,3.2,0,.75,-3.2,3.2,0xffffff,'wall');addGeo(NI.box,0,.78,0,5.8,.06,5.8,0x7fd6ff);solid(-.6,.6,0,2.6,-.6,.6,0xffd1e0,'wall');addGeo(NI.sph,0,2.9,0,1,.7,1,0x9fd8ff);stRect(-3.2,3.2,-3.2,3.2,1);
+  for(const[x,z]of[[-9,-9],[9,-9],[-9,9],[9,9]]){solid(x-1,x+1,0,.8,z-1,z+1,0xffb3c7,'crate');addGeo(NI.sph,x,2,z,1.4,1.3,1.4,0x8fe3a8);addGeo(NI.cyl,x,1.1,z,.15,.8,.15,0xc98b5e);stRect(x-1,x+1,z-1,z+1,.5);}
+  bench(-6,0,false);bench(6,0,false);
+  solid(-5,5,0,.9,-16.5,-13,0xffc46b,'crate');addGeo(NI.box,0,.95,-14.75,10.1,.08,3.6,0xffffff);sign('グミのイベントステージ',0,3.4,-16.2,7,1.1,0,'#9b3dff');stRect(-5,5,-16.5,-13,.6);
+  SPOTS.push({x:0,z:-14.5},{x:-12,z:3},{x:12,z:-3},{x:0,z:12});
+  // 北と南のおくを分けるかべ
+  solid(-1,1,0,CH,18,D,OW,K);solid(-1,1,0,CH,-D,-18,OW,K);
+  // フードコート（北西）
+  sign('フードコート',-28,5.6,D-.3,9,1.4,Math.PI,'#ff9a3d');
+  for(let k=0;k<5;k++){const x=-50+k*10;solid(x-3.6,x+3.6,0,1.1,D-3.2,D-1.6,0xffffff,'crate');sign(['ラーメン','クレープ','たこやき','ハンバーガー','ソフトクリーム'][k],x,3.1,D-.35,6,1,Math.PI,SHOPC[k]);}
+  for(let x=-49;x<=-7;x+=7)for(const z of[22.5,27.5]){solid(x-.8,x+.8,0,.8,z-.8,z+.8,0xffe0cc,'crate');addGeo(NI.cyl,x,.4,z,.12,.8,.12,0xffffff);for(const[u,v]of[[-1.2,0],[1.2,0]])addGeo(NI.box,x+u,.25,z+v,.5,.5,.5,0xff9ec2);stRect(x-1.4,x+1.4,z-1,z+1,.2);}
+  SPOTS.push({x:-45,z:25},{x:-31,z:25},{x:-17,z:25},{x:-24,z:30});
+  // ゲームコーナー（北東）
+  sign('ゲームコーナー',28,5.6,D-.3,9,1.4,Math.PI,'#2f9bff');
+  for(let x=6;x<=48;x+=6)for(const z of[24,30]){const crane=(x/6+z)%3==0;
+    if(crane){solid(x-.9,x+.9,0,1.1,z-.9,z+.9,0xff6bb5,'crate');glass(x,1.75,z,1.7,1.3,1.7);addGeo(NI.box,x,2.5,z,1.8,.2,1.8,0xff6bb5);for(let q=0;q<3;q++)addGeo(NI.sph,x-.4+q*.4,1.25,z,.22,.22,.22,COLS[(((q+x)|0)%COLS.length+COLS.length)%COLS.length]);}
+    else{solid(x-.55,x+.55,0,1.9,z-.45,z+.45,[0x2f9bff,0x9b3dff,0xff4f86][(x+z)%3],'crate');addGeo(NI.box,x,1.45,z-.47,.8,.6,.04,0x6fe0d0);}
+    stRect(x-1,x+1,z-1,z+1,.3);}
+  SPOTS.push({x:9,z:21},{x:27,z:27},{x:45,z:21},{x:21,z:33});
+  // スーパー（南西）: たなの列
+  sign('グミスーパー',-28,5.6,-D+.3,9,1.4,0,'#2fc77a');
+  for(let x=-50;x<=-10;x+=4.4){solid(x-.45,x+.45,0,1.9,-31.5,-23.5,0xfff3c4,'crate');for(let k=0;k<5;k++){addGeo(NI.box,x-.5,1.1,-30.5+k*1.6,.12,.5,1.2,COLS[(((k+x)|0)%COLS.length+COLS.length)%COLS.length]);addGeo(NI.box,x+.5,.5,-30.5+k*1.6,.12,.5,1.2,COLS[(((k+x+2)|0)%COLS.length+COLS.length)%COLS.length]);}stRect(x-.5,x+.5,-31.5,-23.5,.3);}
+  for(let x=-48;x<=-14;x+=8.5){solid(x-1.4,x+1.4,0,1.05,-20.6,-19.8,0xffd1e0,'crate');stRect(x-1.4,x+1.4,-20.6,-19.8,.4);}
+  SPOTS.push({x:-47.8,z:-27},{x:-34.6,z:-27},{x:-21.4,z:-27},{x:-30,z:-21.5});
+  // おもちゃ売り場（南東）: 大きな積み木・ぬいぐるみ
+  sign('おもちゃのもり',28,5.6,-D+.3,9,1.4,0,'#ff9a3d');
+  for(let k=0;k<14;k++){const x=6+rnd()*44,z=-31+rnd()*11,s=1+rnd()*.8;if(!freeR(x-s,x+s,z-s,z+s))continue;solid(x-s/2,x+s/2,0,s,z-s/2,z+s/2,[0xff4f86,0x2f9bff,0xffc44d,0x2fc77a][k%4],'crate');if(rnd()<.4)solid(x-s/3,x+s/3,s,s*1.6,z-s/3,z+s/3,[0xffc44d,0xff4f86][k%2],'crate');stRect(x-s,x+s,z-s,z+s,.3);}
+  {const x=28,z=-28;solid(x-1.3,x+1.3,0,2.2,z-1.3,z+1.3,0xc98b5e,'crate');addGeo(NI.sph,x,2.6,z,1.7,1.9,1.5,0xffb36b);addGeo(NI.sph,x,4.4,z,1.2,1.1,1.1,0xffb36b);addGeo(NI.sph,x-.9,5.3,z,.4,.4,.3,0xffb36b);addGeo(NI.sph,x+.9,5.3,z,.4,.4,.3,0xffb36b);stRect(x-1.3,x+1.3,z-1.3,z+1.3,1);}
+  SPOTS.push({x:10,z:-26},{x:22,z:-22},{x:38,z:-26},{x:47,z:-22});
+  // 十字通路とうしろの通路の木箱
+  for(const[x,z]of[[-30,10],[-30,-12],[30,12],[30,-10],[-30,20],[30,-20],[-40,20.2],[40,-20.2]]){crate(x,z,1.2);SPOTS.push({x:x+1.6,z});}
+  scatterSpots(40,60,1.2);}
+
+/* ---------- 遊園地 ---------- */
+function stall(x,z,ry,name,c){const s=Math.sin(ry),co=Math.cos(ry);const P=(u,v)=>[x+u*co+v*s,z-u*s+v*co];
+  // ry は 0/±π/2/π のみ（箱は軸にそろえる）
+  const ax=Math.abs(co)>.5,hw=1.6,hd=1.1;const x0=x-(ax?hw:hd),x1=x+(ax?hw:hd),z0=z-(ax?hd:hw),z1=z+(ax?hd:hw);
+  const[fx,fz]=P(0,hd-.3),[bx,bz]=P(0,-hd+.15);
+  solid(Math.min(fx,fx)-(ax?hw:.3),fx+(ax?hw:.3),0,1.1,fz-(ax?.3:hw),fz+(ax?.3:hw),0xffffff,'crate');
+  solid(bx-(ax?hw:.15),bx+(ax?hw:.15),0,2.6,bz-(ax?.15:hw),bz+(ax?.15:hw),c,'wall');
+  for(let k=0;k<5;k++){const[u,v]=[-hw+.32+k*.64,0];const[px,pz]=P(u,0);addGeo(NI.box,px,2.75,pz,ax?.64:2.5,.14,ax?2.5:.64,k%2?0xffffff:c);}
+  const[sx,sz]=P(0,hd+.05);sign(name,sx,2.15,sz,2.8,.6,ry,'#'+c.toString(16).padStart(6,'0'));
+  stRect(x0,x1,z0,z1,.8);SPOTS.push({x:P(0,-hd-1.6)[0],z:P(0,-hd-1.6)[1]});}
+function horse(col){const g=new THREE.Group(),m=gm(col,.95),w=mat(0xffffff);
+  const add=(sx,sy,sz,x,y,z,mm=m)=>{const o=new THREE.Mesh(geoB,mm);o.scale.set(sx,sy,sz);o.position.set(x,y,z);g.add(o);return o;};
+  add(.5,.55,1.2,0,0,0);add(.32,.7,.36,0,.45,.5).rotation.x=-.4;add(.3,.3,.55,0,.8,.75);for(const[u,v]of[[-.17,-.45],[.17,-.45],[-.17,.45],[.17,.45]])add(.12,.6,.12,u,-.5,v);
+  add(.06,3.4,.06,0,.6,0,w);return g;}
+function buildPark(){
+  // 道（見た目だけ）: 輪の道と入口からの道
+  for(let k=0;k<48;k++){const a=k/48*Math.PI*2,x=Math.cos(a)*48,z=Math.sin(a)*48;addGeo(NI.box,x,.02,z,6.6,.04,6.4,0xfff0c8,-a);}
+  addGeo(NI.box,0,.02,62,6,.04,30,0xfff0c8);addGeo(NI.box,0,.02,-22,5,.04,40,0xfff0c8);addGeo(NI.box,-22,.02,0,40,.04,5,0xfff0c8);addGeo(NI.box,22,.02,0,40,.04,5,0xfff0c8);
+  // 入口ゲート
+  solid(-6,-4.6,0,6,72,73.4,0xff6b9a,'wall');solid(4.6,6,0,6,72,73.4,0xff6b9a,'wall');addGeo(NI.box,0,6.4,72.7,13,1,1.8,0xffc44d);
+  sign('ようこそ グミランドへ',0,6.4,71.75,11,.9,Math.PI,'#ff4f86');sign('ようこそ グミランドへ',0,6.4,73.65,11,.9,0,'#ff4f86');for(const x of[-5.3,5.3])addGeo(NI.sph,x,6.8,72.7,.9,.9,.9,0x9fd8ff);
+  solid(-12,-8,0,1.2,70,71,0xfff3c4,'wall');solid(8,12,0,1.2,70,71,0xfff3c4,'wall');stRect(-12,12,70,73.4,.8);
+  for(const x of[-9.5,9.5]){solid(x-1.2,x+1.2,0,2.4,74.5,76.5,0x9fd8ff,'house');addGeo(NI.box,x,2.6,75.5,2.8,.3,2.6,0xff4f86);stRect(x-1.2,x+1.2,74.5,76.5,.6);}
+  // メリーゴーランド（まんなか）
+  {solid(-4.2,4.2,0,.45,-4.2,4.2,0xffd1e0,'stage');solid(-5.4,5.4,0,.45,-2.2,2.2,0xffd1e0,'stage');solid(-2.2,2.2,0,.45,-5.4,5.4,0xffd1e0,'stage');
+   addGeo(NI.cyl,0,.23,0,5.7,.46,5.7,0xffd1e0);addGeo(NI.cyl,0,.47,0,5.75,.05,5.75,0xffffff);solid(-.9,.9,.45,4.7,-.9,.9,0xffc44d,'wall');
+   const g=new THREE.Group();g.position.y=.45;S.add(g);const roof=new THREE.Mesh(new THREE.ConeGeometry(6.4,2.2,16),gm(0xff6b9a,.95));roof.position.y=5.2;g.add(roof);
+   const rim=new THREE.Mesh(new THREE.CylinderGeometry(6.4,6.4,.6,16,1,true),mat(0xffffff));rim.position.y=3.9;g.add(rim);
+   for(let k=0;k<8;k++){const a=k/8*Math.PI*2,h=horse(COLS[k%COLS.length]);h.position.set(Math.cos(a)*4,1.2,Math.sin(a)*4);h.rotation.y=-a;h.userData.ph=k;g.add(h);}
+   ANIMS.push(dt=>{g.rotation.y+=dt*.35;for(const h of g.children)if(h.userData.ph!=null)h.position.y=1.2+Math.sin(T*2+h.userData.ph)*.25;});
+   stRect(-5.6,5.6,-5.6,5.6,1);SPOTS.push({x:2.8,z:-2.8},{x:-7.5,z:0});}
+  // お城（外階段で屋根へ）・角の塔
+  {const cx=0,cz=-40,w=16,d=13;house(cx,cz,w,d,2,{stair:true,wc:0xfff0f5,rc:0xb07cff});
+   for(const[x,z]of[[cx-w/2,cz-d/2],[cx+w/2,cz-d/2],[cx-w/2,cz+d/2],[cx+w/2,cz+d/2]]){solid(x-1.3,x+1.3,0,7,z-1.3,z+1.3,0xfff0f5,'house');addGeo(NI.cone,x,8.3,z,1.8,2.6,1.8,0xb07cff);addGeo(NI.cyl,x,10.2,z,.05,1.4,.05,0xffffff);addGeo(NI.box,x+.35,10.6,z,.7,.4,.04,0xff4f86);}
+   sign('グミのおしろ',cx,5,cz+d/2+.5,6,1,0,'#b07cff');}
+  // 観覧車
+  {const cx=-50,cz=-22,cy=15,Rw=12.5;solid(cx-7,cx+7,0,.6,cz-3,cz+3,0xffffff,'stage');
+   for(const sx of[-1,1])for(const sz of[-1.6,1.6]){const x=cx+sx*5.2,z=cz+sz;solid(x-.35,x+.35,0,.8,z-.35,z+.35,0xff9ec2,'wall');addGeo(NI.box,cx+sx*2.6,cy/2+.3,cz+sz,.5,cy+1.4,.5,0xff9ec2,0,0);}
+   for(const sz of[-1.6,1.6])for(const sx of[-1,1]){const m=new THREE.Mesh(geoB,mat(0xff9ec2));m.scale.set(.45,Math.hypot(5.2,cy),.45);m.position.set(cx+sx*2.6,cy/2,cz+sz);m.rotation.z=sx*Math.atan2(5.2,cy);S.add(m);}
+   solid(cx-1.8,cx+1.8,0,2.4,cz-.6,cz+.6,0xffc44d,'wall');sign('かんらんしゃ',cx,3,cz+3.1,4,.8,0,'#ff6b9a');
+   const g=new THREE.Group();g.position.set(cx,cy,cz);S.add(g);const ring=new THREE.Mesh(new THREE.TorusGeometry(Rw,.22,6,48),mat(0xffffff));g.add(ring);
+   const ring2=new THREE.Mesh(new THREE.TorusGeometry(Rw*.55,.15,6,32),mat(0xffc44d));g.add(ring2);
+   const gons=[];for(let k=0;k<12;k++){const a=k/12*Math.PI*2;const sp=new THREE.Mesh(geoB,mat(0xffffff));sp.scale.set(.12,Rw,.12);sp.position.set(Math.cos(a)*Rw/2,Math.sin(a)*Rw/2,0);sp.rotation.z=a-Math.PI/2;g.add(sp);
+     const gd=new THREE.Group();const c=new THREE.Mesh(geoB,gm(COLS[k%COLS.length],.95));c.scale.set(1.5,1.4,1.5);c.position.y=-1;gd.add(c);const rf=new THREE.Mesh(geoS,mat(0xffffff));rf.scale.set(.85,.3,.85);rf.position.y=-.2;gd.add(rf);
+     gd.position.set(Math.cos(a)*Rw,Math.sin(a)*Rw,0);g.add(gd);gons.push(gd);}
+   const hub=new THREE.Mesh(geoC,mat(0xff4f86));hub.scale.set(1,3.4,1);hub.rotation.x=Math.PI/2;g.add(hub);
+   ANIMS.push(dt=>{g.rotation.z+=dt*.08;for(const gd of gons)gd.rotation.z=-g.rotation.z;});
+   stRect(cx-7.5,cx+7.5,cz-3.5,cz+3.5,1);SPOTS.push({x:cx+3,z:cz+5},{x:cx-4,z:cz-5});}
+  // ジェットコースター（柱は物陰、線路と車は上を走るだけ）
+  {const cx=44,cz=-22,ax=24,az=13,N=96;const pt=t=>{const a=t*Math.PI*2;return[cx+Math.cos(a)*ax,4.2+3.2*(1+Math.sin(a*2+.6))+1.6*Math.sin(a*5),cz+Math.sin(a)*az*(1+.25*Math.cos(a*3))];};
+   const PTS=[];for(let k=0;k<N;k++)PTS.push(pt(k/N));
+   for(let k=0;k<N;k++){const[a,b,c]=PTS[k],[d,e,f]=PTS[(k+1)%N];const L=Math.hypot(d-a,e-b,f-c),ry=Math.atan2(d-a,f-c),rx=-Math.atan2(e-b,Math.hypot(d-a,f-c));
+     for(const o of[-.55,.55]){const ox=Math.cos(ry)*o,oz=-Math.sin(ry)*o;addGeo(NI.box,(a+d)/2+ox,(b+e)/2,(c+f)/2+oz,.14,.14,L+.05,0xff4f86,ry,rx);}
+     if(k%2==0)addGeo(NI.box,(a+d)/2,(b+e)/2-.12,(c+f)/2,1.3,.08,.18,0xffffff,ry,rx);
+     if(k%4==0){solid(a-.28,a+.28,0,b-.15,c-.28,c+.28,0xffc44d,'pole');stRect(a-.3,a+.3,c-.3,c+.3,.5);}}
+   const train=[];for(let i=0;i<4;i++){const m=new THREE.Group();const bd=new THREE.Mesh(geoB,gm([0xff4f86,0x2f9bff,0xffc44d,0x2fc77a][i],.95));bd.scale.set(1.4,.7,1.9);bd.position.y=.5;m.add(bd);
+     const st=new THREE.Mesh(geoB,mat(0xffffff));st.scale.set(1.2,.5,.2);st.position.set(0,1,-.7);m.add(st);S.add(m);train.push(m);}
+   let tt=0;const at=u=>{u=((u%1)+1)%1;const f=u*N,i=Math.floor(f),r=f-i,A=PTS[i],Bq=PTS[(i+1)%N];return[A[0]+(Bq[0]-A[0])*r,A[1]+(Bq[1]-A[1])*r,A[2]+(Bq[2]-A[2])*r];};
+   let sp=.05;ANIMS.push(dt=>{const y=at(tt)[1];sp+=(.035+(.12-.0*y)*.0+Math.max(0,(9-y))*.004-sp)*Math.min(1,dt*2);tt+=sp*dt;
+     train.forEach((m,i)=>{const u=tt-i*.012,p=at(u),q=at(u+.004);m.position.set(p[0],p[1],p[2]);m.lookAt(q[0],q[1],q[2]);});});
+   solid(cx+ax-3,cx+ax+3,0,1.2,cz-2.5,cz+2.5,0xffffff,'stage');sign('ジェットコースター',cx+ax,2.4,cz+2.6,5,.8,0,'#2f9bff');stRect(cx+ax-3,cx+ax+3,cz-2.5,cz+2.5,1);
+   SPOTS.push({x:cx,z:cz},{x:cx-12,z:cz+3},{x:cx+12,z:cz-3});}
+  // コーヒーカップ
+  {const cx=-42,cz=38;addGeo(NI.cyl,cx,.1,cz,8,.2,8,0xd9f7e8);for(let k=0;k<6;k++){const a=k/6*Math.PI*2,x=cx+Math.cos(a)*5,z=cz+Math.sin(a)*5,c=[0xff6b9a,0x5f9cff,0xffc44d,0x4fcf8a,0xb07cff,0xff9a3d][k];
+     solid(x-.95,x+.95,0,1.05,z-.95,z+.95,c,'crate');addGeo(NI.cyl,x,.55,z,1.25,1.1,1.25,c);addGeo(NI.cyl,x,1.08,z,1.05,.06,1.05,0xffffff);addGeo(NI.box,x+1.35,.7,z,.4,.5,.15,c);stRect(x-1,x+1,z-1,z+1,.5);}
+   addGeo(NI.sph,cx,2.2,cz,1.6,1.4,1.6,0xffffff);solid(cx-.8,cx+.8,0,2.4,cz-.8,cz+.8,0xffffff,'wall');SPOTS.push({x:cx,z:cz+2.5},{x:cx+2.5,z:cz-2});stRect(cx-8,cx+8,cz-8,cz+8,0);}
+  // おばけ屋敷（外階段で屋根へ）
+  {house(42,40,13,11,3,{stair:true,wc:0xb9a6d9,rc:0x5c3d8a});sign('おばけやしき',42-7,4.6,40,5,1,-Math.PI/2,'#5c3d8a');
+   addGeo(NI.sph,42,5.4,40,1,1.2,1,0xffffff);addGeo(NI.sph,41.65,5.6,39.2,.12,.16,.05,0x4a0f2a);addGeo(NI.sph,42.35,5.6,39.2,.12,.16,.05,0x4a0f2a);}
+  // おみやげ屋（入れる家）
+  for(const[x,z,dr]of[[-26,-60,2],[26,-60,2],[-62,8,1],[64,8,3],[-24,60,0],[26,62,0]])if(freeR(x-6,x+6,z-6,z+6))house(x,z,9,8,dr);
+  // 屋台（輪の道ぞい）
+  const SN=['わたあめ','ポップコーン','チュロス','かき氷','りんごあめ','グミパフェ','ホットドッグ','ジュース'];
+  for(let k=0;k<12;k++){const a=k/12*Math.PI*2+.13,r=k%2?41:55,x=Math.round(Math.cos(a)*r),z=Math.round(Math.sin(a)*r);
+    const ry=Math.abs(Math.cos(a))>Math.abs(Math.sin(a))?(Math.cos(a)>0?-Math.PI/2:Math.PI/2):(Math.sin(a)>0?Math.PI:0);
+    if(freeR(x-2.6,x+2.6,z-2.6,z+2.6))stall(x,z,ry,SN[k%SN.length],[0xff6b9a,0x5f9cff,0xffc44d,0x4fcf8a,0xb07cff,0xff9a3d][k%6]);}
+  // 木・ベンチ・プレゼント箱・さく
+  for(let k=0;k<260;k++){const a=rnd()*Math.PI*2,r=Math.sqrt(rnd())*(ISL-10),x=Math.cos(a)*r,z=Math.sin(a)*r,t=rnd();
+    if(Math.abs(Math.hypot(x,z)-48)<4.5)continue;
+    if(t<.35){if(!freeR(x-1,x+1,z-1,z+1))continue;tree(x,z);RECTS.push({x0:x-1,x1:x+1,z0:z-1,z1:z+1});}
+    else if(t<.6){if(!freeR(x-1.2,x+1.2,z-1.2,z+1.2))continue;crate(x,z);if(rnd()<.4)crate(x+1.35,z);if(rnd()<.25)crate(x,z,1.2,1.3);RECTS.push({x0:x-1.2,x1:x+2.6,z0:z-1.2,z1:z+1.2});if(rnd()<.6)SPOTS.push({x:x+1.6,z:z+1.5});}
+    else if(t<.72){if(!freeR(x-1.5,x+1.5,z-1.5,z+1.5))continue;bench(x,z,rnd()<.5);}
+    else if(t<.85){const L=4+rnd()*3,ax=rnd()<.5;const x0=ax?x-L/2:x-.15,x1=ax?x+L/2:x+.15,z0=ax?z-.15:z-L/2,z1=ax?z+.15:z+L/2;if(!freeR(x0-1,x1+1,z0-1,z1+1))continue;
+      solid(x0,x1,0,1.2,z0,z1,0xffffff,'wall');for(let q=0;q<=L;q+=.8)addGeo(NI.cone,ax?x0+q:x,1.35,ax?z:z0+q,.18,.3,.18,0xff9ec2);RECTS.push({x0:x0-1,x1:x1+1,z0:z0-1,z1:z1+1});}
+    else{if(!freeR(x-.6,x+.6,z-.6,z+.6))continue;addGeo(NI.cyl,x,1.4,z,.03,2.8,.03,0xffffff);addGeo(NI.sph,x,3,z,.55,.65,.55,COLS[rnd()*COLS.length|0]);}}
+  scatterSpots(60,ISL-14,1.4);
+  for(let k=0;k<200;k++){const a=rnd()*Math.PI*2,r=Math.sqrt(rnd())*(ISL-4),x=Math.cos(a)*r,z=Math.sin(a)*r;addGeo(NI.sph,x,.05,z,.25,.15,.25,COLS[rnd()*COLS.length|0]);}}
+function buildStage(){if(STAGE=='city')buildCity();else if(STAGE=='mall')buildMall();else buildPark();}
 
 /* ================= world ================= */
 // ひろい島（?map=big）: 島の半径が約1.75倍、町15か所、ベア23体、グミカートあり
-const BIG=(()=>{try{return new URLSearchParams(location.search).get('map')=='big';}catch(e){return false;}})();
-const ISL=BIG?150:86,GO=ISL+14,G=8,GN=Math.ceil(GO*2/G);
+const BIG=STAGE=='big';
+const ISL=BIG?150:STAGE=='city'?96:STAGE=='mall'?66:STAGE=='park'?88:86,GO=ISL+14,G=8,GN=Math.ceil(GO*2/G);
 const B=[];const grid=Array.from({length:GN*GN},()=>[]);
 const cellI=v=>Math.floor((v+GO)/G);
 function addBox(x0,x1,y0,y1,z0,z1,col,kind){
@@ -569,7 +851,7 @@ const SG={p:[],n:[],c:[]};
 const _m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_e=new THREE.Euler(),_v=new THREE.Vector3(),_s=new THREE.Vector3(),_p=new THREE.Vector3(),_col=new THREE.Color(),_nm=new THREE.Matrix3();
 const NI={box:geoB.toNonIndexed(),sph:new THREE.IcosahedronGeometry(1,1),cyl:new THREE.CylinderGeometry(1,1,1,10).toNonIndexed(),cone:new THREE.ConeGeometry(1,1,4).toNonIndexed()};
 function addGeo(g,x,y,z,sx,sy,sz,col,ry=0,rx=0){
-  _m.compose(_p.set(x,y,z),_q.setFromEuler(_e.set(rx,ry,0)),_s.set(sx,sy,sz));_nm.getNormalMatrix(_m);
+  _m.compose(_p.set(x,y,z),_q.setFromEuler(_e.set(rx,ry,0,'YXZ')),_s.set(sx,sy,sz));_nm.getNormalMatrix(_m);
   const p=g.attributes.position.array,n=g.attributes.normal.array;_col.setHex(col);
   for(let i=0;i<p.length;i+=3){_v.set(p[i],p[i+1],p[i+2]).applyMatrix4(_m);SG.p.push(_v.x,_v.y,_v.z);
     _v.set(n[i],n[i+1],n[i+2]).applyMatrix3(_nm).normalize();SG.n.push(_v.x,_v.y,_v.z);
@@ -578,15 +860,15 @@ function addGeo(g,x,y,z,sx,sy,sz,col,ry=0,rx=0){
 function solid(x0,x1,y0,y1,z0,z1,col,kind){addGeo(NI.box,(x0+x1)/2,(y0+y1)/2,(z0+z1)/2,x1-x0,y1-y0,z1-z0,col);return addBox(x0,x1,y0,y1,z0,z1,col,kind);}
 const rnd=mulberry(181226);
 const TOWNS0=[{x:0,z:0,n:'まんなか広場',r:19,h:6},{x:-50,z:-36,n:'いちご村',r:15,h:5},{x:47,z:-44,n:'レモン港',r:15,h:5},{x:-42,z:46,n:'ソーダ団地',r:15,h:5},{x:50,z:38,n:'メロン農園',r:14,h:4},{x:2,z:-64,n:'みかん丘',r:11,h:3},{x:-68,z:4,n:'ぶどう浜',r:10,h:3},{x:68,z:-2,n:'もも駅',r:10,h:3},{x:4,z:64,n:'ラムネ岬',r:10,h:3}];
-const TOWNS=BIG?[...TOWNS0.map(t=>({...t,x:Math.round(t.x*1.6),z:Math.round(t.z*1.6),r:Math.round(t.r*1.15),h:t.h+1})),{x:-96,z:-92,n:'キャラメル谷',r:13,h:4},{x:98,z:-90,n:'ハッカ浜',r:13,h:4},{x:-100,z:94,n:'チェリー町',r:13,h:4},{x:96,z:96,n:'マシュマロ台',r:13,h:4},{x:0,z:-124,n:'ココア村',r:11,h:3},{x:0,z:124,n:'ピーチ岬',r:11,h:3}]:TOWNS0;
+const TOWNS=NEWST?STOWNS[STAGE]:BIG?[...TOWNS0.map(t=>({...t,x:Math.round(t.x*1.6),z:Math.round(t.z*1.6),r:Math.round(t.r*1.15),h:t.h+1})),{x:-96,z:-92,n:'キャラメル谷',r:13,h:4},{x:98,z:-90,n:'ハッカ浜',r:13,h:4},{x:-100,z:94,n:'チェリー町',r:13,h:4},{x:96,z:96,n:'マシュマロ台',r:13,h:4},{x:0,z:-124,n:'ココア村',r:11,h:3},{x:0,z:124,n:'ピーチ岬',r:11,h:3}]:TOWNS0;
 const RECTS=[],HOUSES=[],SPOTS=[];
 const inIsl=(x,z,m=6)=>Math.hypot(x,z)<ISL-m;
 function freeR(x0,x1,z0,z1){if(!inIsl(x0,z0)||!inIsl(x1,z0)||!inIsl(x0,z1)||!inIsl(x1,z1))return false;for(const r of RECTS)if(x0<r.x1&&x1>r.x0&&z0<r.z1&&z1>r.z0)return false;return true;}
 const WALLC=[0xffe1ec,0xfff3c4,0xd9f7e8,0xe0ecff,0xffe6d0,0xf3e3ff];
 const ROOFC=[0xff6b9a,0xffa94d,0x4fcf8a,0x5f9cff,0xb07cff,0xff7d7d];
 const HH=3.2,TW=.36;
-function house(cx,cz,w,d,door){
-  const ci=rnd()*WALLC.length|0,wc=WALLC[ci],rc=ROOFC[(ci+(rnd()*2|0))%ROOFC.length];
+function house(cx,cz,w,d,door,o){
+  const ci=rnd()*WALLC.length|0,wc=o&&o.wc||WALLC[ci],rc=o&&o.rc||ROOFC[(ci+(rnd()*2|0))%ROOFC.length];
   const x0=cx-w/2,x1=cx+w/2,z0=cz-d/2,z1=cz+d/2;
   const H={x0,x1,z0,z1,cx,cz,doors:[]};
   const doors=[door];if(rnd()<.6)doors.push((door+2)%4);
@@ -617,7 +899,7 @@ function house(cx,cz,w,d,door){
   addGeo(NI.box,cx,HH+.36,cz,w+.9,.12,d+.9,0xffffff);
   solid(x0+.85,x0+1.55,HH+.4,HH+1.6,z0+.85,z0+1.55,0xfff3c4,'roof');
   // 外階段（屋根にのぼれる）: ドアのない壁にぴったりつけて、低い段・外側に手すり・上は屋根と同じ高さの踊り場。マップの乱数は使わない
-  const hn=HOUSES.length;if(hn%3!=1){const sides=[0,1,2,3].filter(s=>!doors.includes(s));const s=sides[hn%sides.length];
+  const hn=HOUSES.length;if(hn%3!=1||(o&&o.stair)){const sides=[0,1,2,3].filter(s=>!doors.includes(s));const s=sides[hn%sides.length];
     const RT=HH+.32,N=12,R=RT/N,D=.42,LD=1.1,run=(N-1)*D+LD,along=s%2==0?w:d;if(along>=run+.6){
       const dir=hn%2?1:-1,a0=-dir*run/2;const off0=.3,off1=off0+1.7;
       const box=(lo,hi,o0,o1,y0,y1,c,kd='stair')=>{if(s==0)solid(cx+lo,cx+hi,y0,y1,z0-o1,z0-o0,c,kd);else if(s==2)solid(cx+lo,cx+hi,y0,y1,z1+o0,z1+o1,c,kd);
@@ -642,7 +924,12 @@ function house(cx,cz,w,d,door){
 const CRC=[0xffb3c7,0xc8a2ff,0xa6ecc8,0xffd98a,0x9fd4ff];
 function crate(x,z,s=1.3,y=0){const c=CRC[rnd()*CRC.length|0],h=s/2;solid(x-h,x+h,y,y+1.3,z-h,z+h,c,'crate');
   addGeo(NI.box,x,y+1.3,z,s+.06,.08,s+.06,0xffffff);addGeo(NI.box,x,y+.65,z,s+.04,.16,s+.04,0xffffff);}
+function tree(x,z){const h=2.4+rnd()*1.4;solid(x-.22,x+.22,0,h,z-.22,z+.22,0xc98b5e,'tree');
+  const c=[0xff8fb8,0x8fe3a8,0xffc46b,0xb69cff,0x7fd6ff][rnd()*5|0];
+  if(rnd()<.5){addGeo(NI.sph,x,h+1.1,z,1.5,1.3,1.5,c);addGeo(NI.sph,x+.6,h+1.6,z-.3,.9,.8,.9,c);}
+  else{addGeo(NI.cone,x,h+1.2,z,1.6,2.6,1.6,c);addGeo(NI.cone,x,h+2.4,z,1.1,1.8,1.1,c);}}
 RECTS.push({x0:-10,x1:10,z0:-10,z1:10});
+if(NEWST){if(STAGE!='mall')RECTS.pop();buildStage();}else{
 for(const t of TOWNS){
   let placed=0;
   for(let tries=0;tries<80&&placed<t.h;tries++){
@@ -666,13 +953,10 @@ for(let k=0;k<(BIG?600:200);k++){
     const c=[0xe8cfe0,0xd9c7f0,0xc9e6dc][rnd()*3|0];solid(x-w/2,x+w/2,0,h,z-d/2,z+d/2,c,'rock');addGeo(NI.sph,x,h,z,w*.5,.35,d*.5,c);RECTS.push({x0:x-w/2-1,x1:x+w/2+1,z0:z-d/2-1,z1:z+d/2+1});}
   else{if(!freeR(x-.6,x+.6,z-.6,z+.6))continue;tree(x,z);RECTS.push({x0:x-.8,x1:x+.8,z0:z-.8,z1:z+.8});}
 }
-function tree(x,z){const h=2.4+rnd()*1.4;solid(x-.22,x+.22,0,h,z-.22,z+.22,0xc98b5e,'tree');
-  const c=[0xff8fb8,0x8fe3a8,0xffc46b,0xb69cff,0x7fd6ff][rnd()*5|0];
-  if(rnd()<.5){addGeo(NI.sph,x,h+1.1,z,1.5,1.3,1.5,c);addGeo(NI.sph,x+.6,h+1.6,z-.3,.9,.8,.9,c);}
-  else{addGeo(NI.cone,x,h+1.2,z,1.6,2.6,1.6,c);addGeo(NI.cone,x,h+2.4,z,1.1,1.8,1.1,c);}}
 for(let k=0;k<(BIG?180:60);k++){const a=rnd()*Math.PI*2,r=Math.sqrt(rnd())*(ISL-14),x=Math.cos(a)*r,z=Math.sin(a)*r;if(freeR(x-2,x+2,z-2,z+2)){SPOTS.push({x,z});RECTS.push({x0:x-.5,x1:x+.5,z0:z-.5,z1:z+.5});}}
 // decorative flowers/candy on ground (no collision)
 for(let k=0;k<(BIG?460:160);k++){const a=rnd()*Math.PI*2,r=Math.sqrt(rnd())*(ISL-4),x=Math.cos(a)*r,z=Math.sin(a)*r;addGeo(NI.sph,x,.05,z,.25,.15,.25,COLS[rnd()*COLS.length|0]);}
+}
 {
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.Float32BufferAttribute(SG.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(SG.n,3));g.setAttribute('color',new THREE.Float32BufferAttribute(SG.c,3));
@@ -680,14 +964,17 @@ for(let k=0;k<(BIG?460:160);k++){const a=rnd()*Math.PI*2,r=Math.sqrt(rnd())*(ISL
 }
 // ground, beach, sea
 {
-  const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.fillStyle='#bfeaa6';x.fillRect(0,0,128,128);
-  for(let i=0;i<220;i++){x.fillStyle=['#a9df8e','#cdf2b6','#b4e69a'][i%3];x.beginPath();x.arc(Math.random()*128,Math.random()*128,1+Math.random()*3,0,7);x.fill();}
-  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(BIG?70:40,BIG?70:40);
+  const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');let rep=BIG?70:40;
+  if(STAGE=='mall'){for(let i=0;i<4;i++)for(let j=0;j<4;j++){x.fillStyle=(i+j)%2?'#fff4f8':'#ffe3ee';x.fillRect(i*32,j*32,32,32);}x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=2;for(let i=0;i<=4;i++){x.beginPath();x.moveTo(i*32,0);x.lineTo(i*32,128);x.stroke();x.beginPath();x.moveTo(0,i*32);x.lineTo(128,i*32);x.stroke();}rep=ISL/2.2;}
+  else if(STAGE=='city'){x.fillStyle='#ecd9e4';x.fillRect(0,0,128,128);x.strokeStyle='#dfc8d6';x.lineWidth=2;for(let i=0;i<=4;i++){x.beginPath();x.moveTo(i*32,0);x.lineTo(i*32,128);x.stroke();x.beginPath();x.moveTo(0,i*32);x.lineTo(128,i*32);x.stroke();}rep=ISL/3;}
+  else{x.fillStyle='#bfeaa6';x.fillRect(0,0,128,128);
+  for(let i=0;i<220;i++){x.fillStyle=['#a9df8e','#cdf2b6','#b4e69a'][i%3];x.beginPath();x.arc(Math.random()*128,Math.random()*128,1+Math.random()*3,0,7);x.fill();}}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep,rep);
   const gr=new THREE.Mesh(new THREE.CircleGeometry(ISL,72),new THREE.MeshLambertMaterial({map:t}));gr.rotation.x=-Math.PI/2;S.add(gr);
   const sd=new THREE.Mesh(new THREE.RingGeometry(ISL-.5,ISL+16,72),new THREE.MeshLambertMaterial({color:0xfff0c8}));sd.rotation.x=-Math.PI/2;sd.position.y=-.02;S.add(sd);
   const sea=new THREE.Mesh(new THREE.PlaneGeometry(900,900),new THREE.MeshLambertMaterial({color:0x5fd0ff}));sea.rotation.x=-Math.PI/2;sea.position.y=-.35;S.add(sea);
   // plaza tiles
-  const pl=new THREE.Mesh(new THREE.CircleGeometry(9,40),new THREE.MeshLambertMaterial({color:0xffe1ec}));pl.rotation.x=-Math.PI/2;pl.position.y=.01;S.add(pl);
+  if(STAGE!='mall'&&STAGE!='city'){const pl=new THREE.Mesh(new THREE.CircleGeometry(9,40),new THREE.MeshLambertMaterial({color:0xffe1ec}));pl.rotation.x=-Math.PI/2;pl.position.y=.01;S.add(pl);}
 }
 const BOUND=ISL+12;
 
@@ -787,7 +1074,7 @@ function makeBear(col){
   return {g,inner,m,hand,sh,umb};
 }
 const NAMES=['いちごベア','レモンベア','メロンベア','ソーダベア','ももベア','みかんベア','ぶどうベア','ラムネベア','コーラベア','りんごベア','ライチベア','ゆずベア','ベリーベア','キウイベア','マンゴーベア','ミントベア','ココアベア','ピーチベア','バナナベア','チェリーベア','ハッカベア','カシスベア','ザクロベア'];
-const BOTN=BIG?23:15;
+const BOTN=BIG?23:STAGE=='city'?17:STAGE=='mall'?13:15;
 const A=[];   // all actors (player first)
 const P={isP:true,id:0,name:'あなた',col:0xff4f86,x:0,y:0,z:0,vy:0,yaw:0,pitch:0,hp:100,alive:true,cr:0,crouch:false,guns:[null,null],cur:0,heals:0,kills:0,dmg:0,hs:0,phase:'fly',vx:0,vz:0};
 function hitbox(a){const c=a.cr;
@@ -850,7 +1137,7 @@ const puffs=[];
 function puff(x,y,z,col){chunks(x,y,z,col,3,2.5,.6);}
 
 /* ================= zone ================= */
-const ZP=BIG?[{wait:95,shrink:40,r:100,dps:2},{wait:55,shrink:32,r:62,dps:3},{wait:40,shrink:26,r:34,dps:4},{wait:30,shrink:20,r:16,dps:6},{wait:22,shrink:16,r:7,dps:9},{wait:16,shrink:14,r:0,dps:12}]:[{wait:75,shrink:30,r:56,dps:2},{wait:40,shrink:24,r:34,dps:3},{wait:30,shrink:20,r:18,dps:5},{wait:22,shrink:16,r:8,dps:8},{wait:16,shrink:14,r:0,dps:12}];
+const ZP=NEWST?[{wait:INDOOR?40:75,shrink:30,r:56,dps:2},{wait:40,shrink:24,r:34,dps:3},{wait:30,shrink:20,r:18,dps:5},{wait:22,shrink:16,r:8,dps:8},{wait:16,shrink:14,r:0,dps:12}].map(p=>({...p,r:Math.round(p.r*ISL/86)})):BIG?[{wait:95,shrink:40,r:100,dps:2},{wait:55,shrink:32,r:62,dps:3},{wait:40,shrink:26,r:34,dps:4},{wait:30,shrink:20,r:16,dps:6},{wait:22,shrink:16,r:7,dps:9},{wait:16,shrink:14,r:0,dps:12}]:[{wait:75,shrink:30,r:56,dps:2},{wait:40,shrink:24,r:34,dps:3},{wait:30,shrink:20,r:18,dps:5},{wait:22,shrink:16,r:8,dps:8},{wait:16,shrink:14,r:0,dps:12}];
 const Z={cx:0,cz:0,r:ISL+30,ncx:0,ncz:0,nr:ISL+30,ph:0,t:0,shr:false,sx:0,sz:0,sr:0,dps:1};
 const zoneM=new THREE.Mesh(new THREE.CylinderGeometry(1,1,120,64,1,true),new THREE.MeshBasicMaterial({color:0x9b3dff,transparent:true,opacity:.22,side:THREE.DoubleSide,depthWrite:false,fog:false}));
 zoneM.position.y=50;S.add(zoneM);zoneM.visible=false;
@@ -1978,11 +2265,14 @@ window.__TP={cam,tpCam,killCam,TPK:()=>TPK,set:v=>{set.view=v;syncSet();}};
 
 /* ================= ひろい島の切りかえ・グミカート ================= */
 // 島はページを読みこむ時に作るので、切りかえは ?map=big をつけて読み直す
-function mapGo(big){try{localStorage.setItem('gummybr-map',big?'big':'');}catch(e){}
-  const u=new URL(location.href);if(big)u.searchParams.set('map','big');else u.searchParams.delete('map');location.replace(u.toString());}
-{const sw=$('mapsw');if(sw){sw.querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',(b.dataset.m=='big')==BIG);
-  b.addEventListener('click',()=>{const big=b.dataset.m=='big';if(big===BIG)return;sfx('tap');vib(10);b.classList.add('ld');setTimeout(()=>mapGo(big),120);});});}
- if(BIG){$('chalb').hidden=true;$('mapnote').hidden=false;}}
+function mapGo(m){try{localStorage.setItem('gummybr-map',m||'');}catch(e){}
+  const u=new URL(location.href);if(m)u.searchParams.set('map',m);else u.searchParams.delete('map');location.replace(u.toString());}
+{const sg=$('stg');$('stgn').textContent=STNAME[STAGE];
+ $('stgb').addEventListener('click',()=>{ac();sfx('tap');vib(8);sg.hidden=false;});
+ $('stgx').addEventListener('click',()=>{sfx('tap');sg.hidden=true;});sg.addEventListener('click',e=>{if(e.target===sg)sg.hidden=true;});
+ sg.querySelectorAll('.sgrid button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.m==STAGE);
+  b.addEventListener('click',()=>{const m=b.dataset.m;if(m===STAGE){sg.hidden=true;return;}sfx('tap');vib(10);b.classList.add('ld');setTimeout(()=>mapGo(m),120);});});
+ if(STAGE){$('chalb').hidden=true;$('mapnote').hidden=false;}}
 
 /* ---------- グミカート ---------- */
 const KARTS=[];
@@ -2073,8 +2363,11 @@ const _dm=drawMap;drawMap=function(){_dm();if(!KARTS.length)return;for(const k o
 window.__KART={KARTS,BIG,enter:k=>enterCar(k||nearK),exit:exitCar,near:()=>nearK,car:()=>P.car};
 
 /* ================= ベア: 外階段で屋根へ・グミカートに乗る ================= */
-function roofOf(x,z){for(const H of HOUSES)if(x>H.x0-.3&&x<H.x1+.3&&z>H.z0-.3&&z<H.z1+.3)return H;return null;}
-const onRoof=a=>a.y>3&&roofOf(a.x,a.z);
+function roofOf(x,z){for(const H of HOUSES)if(x>H.x0-.3&&x<H.x1+.3&&z>H.z0-.3&&z<H.z1+.3)return H;for(const H of RBLD)if(x>H.x0-.3&&x<H.x1+.3&&z>H.z0-.3&&z<H.z1+.3)return H;return null;}
+const rTop=H=>H.top||3.52;
+// 屋根（屋上）の上にいれば、その家（ビル）
+const roofUp=a=>{const H=roofOf(a.x,a.z);return H&&a.y>rTop(H)-.6?H:null;};
+const onRoof=a=>!!roofUp(a);
 // 家をまわりこむ道（角を通る）。まっすぐ行くと家にぶつかる時だけ
 function around(H,a,c){const e=2.4,x0=H.x0-e,x1=H.x1+e,z0=H.z0-e,z1=H.z1+e;
   const hit=(()=>{for(let i=1;i<20;i++){const t=i/20,x=a.x+(c.x-a.x)*t,z=a.z+(c.z-a.z)*t;if(x>H.x0-.6&&x<H.x1+.6&&z>H.z0-.6&&z<H.z1+.6)return true;}return false;})();
@@ -2085,16 +2378,16 @@ function around(H,a,c){const e=2.4,x0=H.x0-e,x1=H.x1+e,z0=H.z0-e,z1=H.z1+e;
 const _sg13=setGoal;
 setGoal=function(b,x,z){const ai=b.ai,t=ai.tgt;
   // 相手が屋根の上: 階段のある家なら、外階段の下→段→屋根の順にたどる
-  if(t&&t.alive&&t.y>3&&!b.car){const H=roofOf(t.x,t.z);
+  if(t&&t.alive&&roofUp(t)&&!b.car){const H=roofUp(t);
     // 見えないので屋根へ向かう時と、半分のベア（id が偶数）は近ければ見えていても のぼってくる。のぼり始めたら屋根まで続ける
     const near=H&&Math.hypot(H.cx-b.x,H.cz-b.z)<32;if(!ai.rt0)ai.rt0=T;
-    if(H&&H.stair&&b.y<3.3&&(b.y<1.5||ai.climbH===H)&&(roofOf(x,z)===H||ai.climbH===H||(near&&(b.id%2==0||T-ai.rt0>8)))){ai.climbH=H;x=Math.max(H.x0+.4,Math.min(H.x1-.4,t.x));z=Math.max(H.z0+.4,Math.min(H.z1-.4,t.z));const k='u'+H.cx+','+H.cz+':'+(x|0)+','+(z|0);if(ai.gk===k&&ai.goal)return;
+    if(H&&H.stair&&b.y<rTop(H)-.2&&(b.y<1.5||ai.climbH===H)&&(roofOf(x,z)===H||ai.climbH===H||(near&&(b.id%2==0||T-ai.rt0>8)))){ai.climbH=H;x=Math.max(H.x0+.4,Math.min(H.x1-.4,t.x));z=Math.max(H.z0+.4,Math.min(H.z1-.4,t.z));const k='u'+H.cx+','+H.cz+':'+(x|0)+','+(z|0);if(ai.gk===k&&ai.goal)return;
       const S=H.stair.pts;if(b.y>.2){ai.path=[S[2],S[3],{x,z}];ai.gk=k;ai.goal={x,z};return;}
       _sg13(b,S[0].x,S[0].z);const last=ai.path.pop();ai.path.push(...around(H,ai.path.length?ai.path[ai.path.length-1]:b,S[0]),last,S[1],S[2],S[3],{x,z});ai.gk=k;ai.goal={x,z};return;}
     // 同じ屋根の上にいる時は、屋根の上でうごく（物陰をさがして地面へ降りない）
-    if(H&&b.y>3&&roofOf(b.x,b.z)===H){x=Math.max(H.x0+.4,Math.min(H.x1-.4,x));z=Math.max(H.z0+.4,Math.min(H.z1-.4,z));}}
-  if(!t||t.y<3)ai.rt0=0;
-  if(ai.climbH&&(!t||t.y<3||b.y>3))ai.climbH=null;
+    if(H&&roofUp(b)===H){x=Math.max(H.x0+.4,Math.min(H.x1-.4,x));z=Math.max(H.z0+.4,Math.min(H.z1-.4,z));}}
+  if(!t||!roofUp(t))ai.rt0=0;
+  if(ai.climbH&&(!t||!roofUp(t)||b.y>rTop(ai.climbH)-.6))ai.climbH=null;
   return _sg13(b,x,z);};
 
 /* ---------- ベアの運転（ひろい島） ---------- */
@@ -2155,6 +2448,51 @@ const _ek=enterCar;enterCar=function(k){if(!k||k.drv)return;return _ek(k);};
 const _ts13=start;start=function(...a){for(const b of BOTS){if(b.car){b.car.drv=null;b.car=null;}b.ai.wantK=null;b.ai.carCd=0;b.inner.scale.set(1,1,1);}for(const k of KARTS)k.drv=null;return _ts13(...a);};
 window.__BOT={roofOf,botEnter,botExit};
 const _bt13=botThink;botThink=function(b){_bt13(b);if(b.ai.climbH){b.ai.wc=0;b.ai.cov=null;}};
+/* ================= 新ステージの動き（屋内のスタート・動くかざり・ベアの道・ミニマップ） ================= */
+// 動くかざり（観覧車・コースター・メリーゴーランド）
+const _u14=update;update=function(dt){_u14(dt);if(ANIMS.length){const d=Math.min(.05,dt||0);for(const f of ANIMS)f(d);}};
+if(INDOOR){S.fog.color.setHex(0xfff0f5);S.fog.near=40;S.fog.far=120;R.setClearColor&&R.setClearColor(0xfff0f5);}
+if(INDOOR&&$('tagl'))$('tagl').textContent='閉店後のモールで、武器をひろって、最後の1体まで生きのこれ！';
+else if(STAGE=='city'&&$('tagl'))$('tagl').textContent='ビルの屋上から、路地から。最後の1体まで生きのこれ！';
+else if(STAGE=='park'&&$('tagl'))$('tagl').textContent='閉園後の遊園地で、最後の1体まで生きのこれ！';
+// 屋内（モール）: 気球からとびおりずに、ばらばらの場所からスタート
+function indoorDrop(){
+  route=null;balloon.visible=false;$('jo').hidden=true;$('mm').classList.remove('big');
+  const sp=SPOTS.filter(s=>!s.roof&&stIn(s.x,s.z)).sort(()=>Math.random()-.5);const used=[];
+  const pick=()=>{let best=null,bd=-1;for(let i=0;i<Math.min(sp.length,40);i++){const s=sp[i];const d=used.reduce((m,u)=>Math.min(m,Math.hypot(u.x-s.x,u.z-s.z)),1e9);if(d>bd){bd=d;best=s;}}
+    sp.splice(sp.indexOf(best),1);used.push(best);return best;};
+  const sP=pick();Object.assign(P,{x:sP.x+.8,z:sP.z+.8,y:0,vy:0,vx:0,vz:0,gy:0});P.yaw=Math.atan2(P.x,P.z);P.pitch=0;landP();
+  for(const b of BOTS){if(!b.alive||b.phase!='fly')continue;const s=pick();b.phase='ground';b.g.visible=true;b.umb.visible=false;b.x=s.x+(Math.random()-.5);b.z=s.z+(Math.random()-.5);b.y=0;b.vy=0;b.wob=1;}
+  hint('閉店後のモールで生きのこれ！ 武器をひろおう',3400);}
+const _st14=start;start=function(...a){const r=_st14(...a);if(INDOOR&&state=='play')indoorDrop();return r;};
+// ベアの道: 大きな建物をまわりこむ・お店はおもての入口とうら口を通りぬける
+if(NEWST){
+  const cross=(a,c,H,m)=>{for(let i=1;i<24;i++){const t=i/24,x=a.x+(c.x-a.x)*t,z=a.z+(c.z-a.z)*t;if(x>H.x0-m&&x<H.x1+m&&z>H.z0-m&&z<H.z1+m)return true;}return false;};
+  const _sg14=setGoal;
+  setGoal=function(b,x,z){const ai=b.ai,k0=(x|0)+','+(z|0);if(ai.gk===k0&&ai.goal)return;_sg14(b,x,z);if(ai.climbH||b.y>1)return;
+    const path=ai.path,out=[];let cur={x:b.x,z:b.z};
+    for(const wp of path){let guard=0;
+      while(guard++<3){let hit=null;
+        if(!wp.st)for(const H of OBST)if(cross(cur,wp,H,.5)&&!(cur.x>H.x0-.6&&cur.x<H.x1+.6&&cur.z>H.z0-.6&&cur.z<H.z1+.6)){hit={H,o:1};break;}
+        if(!hit&&!wp.st)for(const H of HOUSES){if(H.doors.length<2)continue;const inA=cur.x>H.x0&&cur.x<H.x1&&cur.z>H.z0&&cur.z<H.z1,inB=wp.x>H.x0&&wp.x<H.x1&&wp.z>H.z0&&wp.z<H.z1;if(inA||inB)continue;if(cross(cur,wp,H,.3)){hit={H,o:0};break;}}
+        if(!hit)break;
+        if(hit.o){const r=around(hit.H,cur,wp);if(!r.length)break;out.push(...r);cur=r[r.length-1];}
+        else{const H=hit.H,nd=(p)=>H.doors.reduce((m,d)=>!m||Math.hypot(d.ox-p.x,d.oz-p.z)<Math.hypot(m.ox-p.x,m.oz-p.z)?d:m,null);const d0=nd(cur),d1=nd(wp);if(d0===d1)break;
+          out.push({x:d0.ox,z:d0.oz},{x:d0.ix,z:d0.iz},{x:d1.ix,z:d1.iz},{x:d1.ox,z:d1.oz});cur={x:d1.ox,z:d1.oz};}}
+      out.push(wp);cur=wp;}
+    ai.path=out;};
+}
+// ミニマップ: ステージの床・建物を描きなおす
+if(NEWST){const c=mmStatic.getContext('2d'),s=MMW/(2*MM);
+  c.fillStyle=INDOOR?'#d9c7f0':'#5fd0ff';c.fillRect(0,0,MMW,MMW);
+  if(INDOOR){c.fillStyle='#fff4f8';c.fillRect(mpx(-MW),mpx(-MD),2*MW*s,2*MD*s);}
+  else{c.fillStyle='#fff0c8';c.beginPath();c.arc(mpx(0),mpx(0),(ISL+10)*s,0,7);c.fill();c.fillStyle=STAGE=='city'?'#f4e8ef':'#bfeaa6';c.beginPath();c.arc(mpx(0),mpx(0),ISL*s,0,7);c.fill();}
+  const fill=(b,col)=>{c.fillStyle=col;c.fillRect(mpx(b.x0),mpx(b.z0),Math.max(1,(b.x1-b.x0)*s),Math.max(1,(b.z1-b.z0)*s));};
+  for(const b of B){if(b.kind=='roof')fill(b,'#ff8fb3');else if(b.kind=='bld')fill(b,b.y1>12?'#9b7fc0':'#c9a9e0');else if(b.kind=='house')fill(b,INDOOR?'#c48aa8':'rgba(120,80,110,.5)');
+    else if(b.kind=='tree'){c.fillStyle='#86cf76';c.beginPath();c.arc(mpx(b.x0),mpx(b.z0),1.6,0,7);c.fill();}
+    else if(b.kind!='rail')fill(b,'rgba(120,80,110,.35)');}
+  if(STAGE=='park'){c.strokeStyle='#fff0c8';c.lineWidth=6*s;c.beginPath();c.arc(mpx(0),mpx(0),48*s,0,7);c.stroke();}}
+window.__STG={STAGE,NEWST,INDOOR,RBLD,OBST,ANIMS:ANIMS.length,TOWNS,drop:indoorDrop,go:(b,x,z)=>setGoal(b,x,z)};
 }
 </script>
 </body></html>

@@ -589,9 +589,19 @@ function house(cx,cz,w,d,door){
     seg(cur,len/2,0,HH);
   }
   solid(x0-.35,x1+.35,HH,HH+.32,z0-.35,z1+.35,rc,'roof');
-  addGeo(NI.box,cx,HH+.48,cz,w-.6,.32,d-.6,rc);
+  solid(cx-(w-.6)/2,cx+(w-.6)/2,HH+.32,HH+.64,cz-(d-.6)/2,cz+(d-.6)/2,rc,'roof');
   addGeo(NI.box,cx,HH+.36,cz,w+.9,.12,d+.9,0xffffff);
-  addGeo(NI.box,x0+1.2,HH+1,z0+1.2,.7,1.2,.7,0xfff3c4);
+  solid(x0+.85,x0+1.55,HH+.4,HH+1.6,z0+.85,z0+1.55,0xfff3c4,'roof');
+  // 外階段（屋根にのぼれる）: ドアのない壁ぞいに。マップの乱数は使わない（ほかの配置が変わらないように）
+  const hn=HOUSES.length;if(hn%3!=1){const sides=[0,1,2,3].filter(s=>!doors.includes(s));const s=sides[hn%sides.length];
+    const N=8,R=(HH+.32-.45)/N,D=.6,run=N*D,along=s%2==0?w:d;if(along>=run+1){
+      const dir=hn%2?1:-1,a0=-dir*run/2;const off0=TW*0+.85,off1=off0+1.15;
+      for(let k=0;k<N;k++){const a=a0+dir*k*D,b=a+dir*D,lo=Math.min(a,b),hi=Math.max(a,b),top=(k+1)*R,c=k%2?0xffd1e0:0xfff3c4;
+        if(s==0)solid(cx+lo,cx+hi,0,top,z0-off1,z0-off0,c,'stair');else if(s==2)solid(cx+lo,cx+hi,0,top,z1+off0,z1+off1,c,'stair');
+        else if(s==1)solid(x1+off0,x1+off1,0,top,cz+lo,cz+hi,c,'stair');else solid(x0-off1,x0-off0,0,top,cz+lo,cz+hi,c,'stair');
+        const mx=s%2==0?cx+(lo+hi)/2:(s==1?x1+(off0+off1)/2:x0-(off0+off1)/2),mz=s%2==0?(s==0?z0-(off0+off1)/2:z1+(off0+off1)/2):cz+(lo+hi)/2;
+        addGeo(NI.box,mx,top+.02,mz,s%2==0?D+.04:1.19,.06,s%2==0?1.19:D+.04,0xffffff);}
+      H.stair={s,top:N*R};}}
   for(const[px,pz]of[[x0,z0],[x1,z0],[x0,z1],[x1,z1]])addGeo(NI.box,px,HH/2,pz,.55,HH,.55,rc);
   addGeo(NI.box,cx,.18,z0,w+.1,.36,TW+.12,0xffffff);addGeo(NI.box,cx,.18,z1,w+.1,.36,TW+.12,0xffffff);addGeo(NI.box,x0,.18,cz,TW+.12,.36,d+.1,0xffffff);addGeo(NI.box,x1,.18,cz,TW+.12,.36,d+.1,0xffffff);
   // interior: a candy crate as cover + loot spots

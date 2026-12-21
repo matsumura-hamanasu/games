@@ -2,7 +2,8 @@
    各ゲームのトップ画面（#home が見えている間）とポータルに「ご意見」ボタンを出す。
    かんたん（えらぶだけ）／チャット（会話で）／おくったもの（対応の進み具合）の3タブ。
    送信先: 公開MQTTブローカーに retained で置く → GitHub Actions が拾って Issue にする → ack を返す。
-   進み具合は GitHub の公開API（Issue の状態と、開発者の返事）から読む。
+   進み具合（受付済み→対応中→解決済み／見送り）は GitHub の公開API（Issue の状態と、開発者の返事）から読む。
+   状態が変わると収集の Action が fb/st/<id> で合図し、ボタンの赤丸とトーストで知らせる。
    送った文面はプレイヤーが書いたデータ。どこでも textContent でしか表示しない。 */
 (function () {
   'use strict';
@@ -64,7 +65,7 @@
     if (!window.mqtt) return null;
     conns = BROKERS.map(function (url) {
       var c = window.mqtt.connect(url, { clientId: 'ggfb_' + rid(10), clean: true, keepalive: 30, connectTimeout: 8000, reconnectPeriod: 4000, protocolVersion: 4 });
-      c.on('message', function (topic, buf) { onAck(topic, buf); });
+      c.on('message', function (topic, buf) { if (topic.indexOf(NS + 'st/') === 0) onSt(topic.slice((NS + 'st/').length), buf); else onAck(topic, buf); });
       c.on('error', function () {});
       return c;
     });
@@ -97,6 +98,7 @@
     });
   }
   function onAck(topic, buf) {
+    if (topic.indexOf(NS + 'ack/') !== 0) return;
     var id = topic.slice((NS + 'ack/').length);
     if (!/^[a-z0-9]{10,24}$/.test(id)) return;
     var v; try { v = JSON.parse(String(buf)); } catch (e) { return; }
@@ -104,7 +106,8 @@
     if (!(n > 0 && n < 1e7 && Math.floor(n) === n)) return;
     var list = load(), it = list.filter(function (x) { return x.id === id; })[0];
     if (!it || it.issue) return;
-    it.issue = n; it.st = 'open'; save(list);
+    it.issue = n; it.st = 'open'; it.nw = 1; save(list);
+    watchStatus();
     ackCbs.forEach(function (f) { f(); });
   }
   function flushOutbox() {
@@ -121,32 +124,95 @@
     });
   }
 
-  /* ---------- 進み具合（GitHub の公開API） ---------- */
+  /* ---------- 進み具合（GitHub の公開API） ----------
+     状態: open=受付済み → working/review=対応中 → done/answered=解決済み（skip=見送り）。
+     収集の Action が状態の変わった Issue を fb/st/<id> に知らせる（中身は「見に来て」の合図だけ）。
+     本当の状態とへんじは必ず GitHub から読む（MQTT は誰でも書けるので信じない）。 */
+  var TRUST = { OWNER: 1, MEMBER: 1, COLLABORATOR: 1 };
+  function trusted(c) { return c && (TRUST[c.author_association] || (c.user && c.user.login === 'github-actions[bot]')); }
   function cleanReply(body) {
     var m = /<!--\s*player-reply\s*-->([\s\S]*?)<!--\s*\/player-reply\s*-->/.exec(String(body || ''));
     if (!m) return '';
     return m[1].replace(/[`*_>#\[\]]/g, '').replace(/\s+/g, ' ').trim().slice(0, 240);
   }
-  function fetchStatus(force) {
+  function stateOf(is) {
+    var labels = (is.labels || []).map(function (l) { return l && l.name; });
+    function has(n) { return labels.indexOf(n) >= 0; }
+    if (has('fb:skip')) return 'skip';
+    if (has('fb:answered')) return 'answered';
+    if (is.state === 'closed') return (is.state_reason === 'not_planned') ? 'skip' : 'done';
+    if (has('fb:done')) return 'done';
+    if (has('needs-approval')) return 'review';
+    if (has('fb:working')) return 'working';
+    return 'open';
+  }
+  var FIN = { done: 1, answered: 1, skip: 1, closed: 1 };
+  function fetchStatus(force, only) {
     var list = load(), now = Date.now();
-    var need = list.filter(function (it) { return it.issue && it.st !== 'done' && it.st !== 'closed' && it.st !== 'answered' && (force || now - (it.chk || 0) > 10 * 60e3); }).slice(-6);
+    var need = list.filter(function (it) {
+      if (!it.issue) return false;
+      if (only) return only.indexOf(it.id) >= 0;
+      /* 解決後も3日はへんじを待つ */
+      if (FIN[it.st] && it.reply && now - (it.fin || 0) > 3 * 864e5) return false;
+      if (FIN[it.st] && now - (it.fin || now) > 14 * 864e5) return false;
+      return force || now - (it.chk || 0) > 10 * 60e3;
+    }).slice(-8);
     need.forEach(function (it) {
       Promise.all([
         fetch(GH + '/issues/' + it.issue, { headers: { Accept: 'application/vnd.github+json' } }).then(function (r) { return r.ok ? r.json() : null; }),
-        fetch(GH + '/issues/' + it.issue + '/comments?per_page=50', { headers: { Accept: 'application/vnd.github+json' } }).then(function (r) { return r.ok ? r.json() : null; })
+        fetch(GH + '/issues/' + it.issue + '/comments?per_page=100', { headers: { Accept: 'application/vnd.github+json' } }).then(function (r) { return r.ok ? r.json() : null; })
       ]).then(function (a) {
         var is = a[0], cm = a[1]; if (!is) return;
-        var labels = (is.labels || []).map(function (l) { return l && l.name; });
-        var st = 'open';
-        if (labels.indexOf('fb:working') >= 0) st = 'working';
-        if (labels.indexOf('needs-approval') >= 0) st = 'review';
-        if (is.state === 'closed') st = (is.state_reason === 'completed' || labels.indexOf('fb:done') >= 0) ? 'done' : 'closed';
-        if (labels.indexOf('fb:answered') >= 0) st = 'answered';
-        var reply = '';
-        (Array.isArray(cm) ? cm : []).forEach(function (c) { var r = cleanReply(c && c.body); if (r) reply = r; });
-        var l = load(); l.forEach(function (x) { if (x.id === it.id) { x.st = st; x.reply = reply; x.chk = Date.now(); } }); save(l); refresh();
+        /* 自分が送ったものの Issue か確かめる（にせの番号を指されても他人の Issue を出さない） */
+        if (String(is.body || '').indexOf('<!-- fbid:' + it.id + ' -->') < 0) { var l0 = load(); l0.forEach(function (x) { if (x.id === it.id) { x.issue = 0; x.st = ''; } }); save(l0); refresh(); return; }
+        var st = stateOf(is), reply = '';
+        (Array.isArray(cm) ? cm : []).forEach(function (c) { if (!trusted(c)) return; var r = cleanReply(c.body); if (r) reply = r; });
+        var l = load(), changed = false;
+        l.forEach(function (x) {
+          if (x.id !== it.id) return;
+          if ((x.st || 'open') !== st || (x.reply || '') !== reply) { changed = true; x.nw = 1; }
+          if (FIN[st] && !x.fin) x.fin = Date.now();
+          x.st = st; x.reply = reply; x.chk = Date.now();
+        });
+        save(l); refresh();
+        if (changed) notify(it.id);
       }).catch(function () {});
     });
+  }
+  var stSub = {};
+  function watchStatus() {
+    var cs = brokers(); if (!cs) return;
+    load().forEach(function (it) {
+      if (!it.issue || stSub[it.id]) return;
+      if (FIN[it.st] && it.reply && Date.now() - (it.fin || 0) > 3 * 864e5) return;
+      stSub[it.id] = 1;
+      cs.forEach(function (c) { function go() { c.subscribe(NS + 'st/' + it.id, { qos: 0 }); } if (c.connected) go(); c.on('connect', go); });
+    });
+  }
+  var stSeen = {};
+  function onSt(id, buf) {
+    if (!/^[a-z0-9]{10,24}$/.test(id)) return;
+    var v; try { v = JSON.parse(String(buf)); } catch (e) { return; }
+    var at = v && String(v.at || '').slice(0, 30); if (!at || stSeen[id] === at) return;
+    var it = load().filter(function (x) { return x.id === id; })[0];
+    if (!it || !it.issue || it.stAt === at) { stSeen[id] = at; return; }
+    stSeen[id] = at;
+    var l = load(); l.forEach(function (x) { if (x.id === id) x.stAt = at; }); save(l);
+    /* 合図が続いても GitHub を叩きすぎない */
+    setTimeout(function () { fetchStatus(true, [id]); }, 300 + Math.random() * 1500);
+  }
+  var noted = {};
+  function notify(id) {
+    refreshDot();
+    if (isOpen && cur === 'mine') return;
+    var it = load().filter(function (x) { return x.id === id; })[0]; if (!it) return;
+    var key = id + ':' + it.st + ':' + (it.reply || '').length; if (noted[key]) return; noted[key] = 1;
+    var msg = it.st === 'done' ? 'ご意見が「解決済み」になったよ！ へんじが とどいています'
+      : it.st === 'answered' ? 'ご意見に へんじが とどいたよ'
+      : it.st === 'working' || it.st === 'review' ? 'ご意見が「対応中」になったよ'
+      : it.st === 'skip' ? 'ご意見に へんじが とどいたよ'
+      : it.reply ? 'ご意見に へんじが とどいたよ' : '';
+    if (msg && fab && !fab.hidden) { toast(msg, 4200); blip('msg'); }
   }
 
   /* ---------- 送る ---------- */
@@ -220,8 +286,15 @@
     '.ggfb-item{background:#fff;border-radius:18px;padding:12px 14px;margin-bottom:10px;box-shadow:0 2px 0 rgba(42,22,48,.06)}' +
     '.ggfb-item .top{display:flex;align-items:center;gap:8px;font-size:12px;color:#7a6280}.ggfb-item .txt{margin-top:6px;word-break:break-word}' +
     '.ggfb-st{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;font-weight:800;font-size:12px;color:#fff;background:#b9a3c0}' +
-    '.ggfb-st.open{background:#3d7bff}.ggfb-st.working{background:#ff8a2f}.ggfb-st.done{background:#3cc26b}.ggfb-st.review{background:#8a5cff}.ggfb-st.answered{background:#1fb3c9}' +
+    '.ggfb-st{flex:none}.ggfb-st.open{background:#3d7bff}.ggfb-st.working,.ggfb-st.review{background:#ff8a2f}.ggfb-st.done,.ggfb-st.answered{background:#3cc26b}.ggfb-st.skip,.ggfb-st.closed{background:#b9a3c0}' +
     '.ggfb-reply{margin-top:8px;padding:8px 12px;border-radius:12px;background:#fff1f6;font-size:14px}.ggfb-reply b{display:block;font-size:11px;color:#d9336a}' +
+    '.ggfb-reply.fin{background:#eaf9ef}.ggfb-reply.fin b{color:#23934b}.ggfb-reply.skip{background:#f4eef6}.ggfb-reply.skip b{color:#7a6280}' +
+    '.ggfb-item.nw{box-shadow:0 0 0 2px #ff4f86,0 2px 0 rgba(42,22,48,.06)}.ggfb-item .meta{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ggfb-item .new{flex:none;padding:0 7px;border-radius:999px;background:#ff4f86;color:#fff;font-weight:800;font-size:10px;line-height:18px}' +
+    '.ggfb-steps{display:flex;align-items:flex-start;margin:12px 2px 2px}.ggfb-steps.off{opacity:.45;filter:grayscale(1)}' +
+    '.ggfb-step{flex:none;width:58px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:800;color:#b9a3c0}' +
+    '.ggfb-step i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;background:#f1e4ec;color:#b9a3c0}.ggfb-step i svg{width:16px;height:16px}' +
+    '.ggfb-step.on{color:#2a1630}.ggfb-step.on i{background:#3cc26b;color:#fff}.ggfb-step.now i{background:#ff8a2f;box-shadow:0 0 0 4px rgba(255,138,47,.22)}.ggfb-step.now:first-child i{background:#3d7bff;box-shadow:0 0 0 4px rgba(61,123,255,.2)}.ggfb-step.now:last-child i{background:#3cc26b;box-shadow:0 0 0 4px rgba(60,194,107,.22)}' +
+    '.ggfb-bar2{flex:1;height:4px;margin:11px -14px 0;border-radius:2px;background:#f1e4ec}.ggfb-bar2.on{background:#3cc26b}' +
     '.ggfb-empty{text-align:center;color:#7a6280;padding:40px 10px}' +
     '.ggfb-toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);z-index:2147483003;transform:translate(-50%,20px);opacity:0;padding:10px 16px;border-radius:999px;background:#2a1630;color:#fff;font:700 14px/1.3 "M PLUS Rounded 1c",system-ui,sans-serif;transition:transform .25s cubic-bezier(.23,1,.32,1),opacity .2s;pointer-events:none;max-width:90vw;text-align:center}.ggfb-toast.on{transform:translate(-50%,0);opacity:1}' +
     '@media (prefers-reduced-motion:reduce){.ggfb-sheet,.ggfb-back,.ggfb-fab{transition:opacity .15s}.ggfb-sheet{transform:none;opacity:0}.ggfb-sheet.on{opacity:1}.ggfb-b,.ggfb-done .ok{animation:none}.ggfb-typing i{animation:none}}';
@@ -270,7 +343,7 @@
     if (APP === 'portal') { fab.style.top = 'auto'; fab.style.bottom = 'calc(env(safe-area-inset-bottom,0px) + 16px)'; }
     refreshDot();
   }
-  function toast(t) { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { toastEl.classList.remove('on'); }, 2600); }
+  function toast(t, ms) { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function () { toastEl.classList.remove('on'); }, ms || 2600); }
 
   function stopAll(e) { e.stopPropagation(); }
   function open(tab) {
@@ -297,7 +370,7 @@
     show(tab || cur);
     requestAnimationFrame(function () { requestAnimationFrame(function () { back.classList.add('on'); sheet.classList.add('on'); }); });
     document.addEventListener('keydown', onKey, true);
-    flushOutbox(); fetchStatus();
+    flushOutbox(); watchStatus(); fetchStatus();
   }
   function onKey(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } }
   function close() {
@@ -305,7 +378,7 @@
     document.removeEventListener('keydown', onKey, true);
     var s = sheet, b = back; s.classList.remove('on'); b.classList.remove('on');
     setTimeout(function () { s.remove(); b.remove(); }, 260);
-    refreshDot();
+    refreshDot(); fresh = {};
   }
   /* 上のつまみ・見出しを下へ引くと閉じる（指に1:1でついてくる） */
   function dragClose() {
@@ -466,31 +539,69 @@
   }
 
   /* --- おくったもの --- */
-  var ST = { wait: '送信中', sent: 'とどいた', open: '受けつけ', working: 'なおしている', review: '確認中', done: 'なおしたよ', answered: 'へんじしたよ', closed: 'お休み中' };
+  /* 3つの段階（受付済み → 対応中 → 解決済み）を、いまどこかが一目で分かる線で見せる */
+  var STEPS = ['受付済み', '対応中', '解決済み'];
+  var ST = {
+    wait: { t: '送信中', s: 0, d: 'まだ とどいていません。電波のよい所で ひらくと、もういちど送ります。' },
+    sent: { t: 'とどいた', s: 0, d: 'とどきました。受付まで 少し まってね。' },
+    open: { t: '受付済み', s: 1, d: '受け付けたよ。じゅんばんに 見ていくね。' },
+    working: { t: '対応中', s: 2, d: 'いま なおしているよ。できたら ここで お知らせするね。' },
+    review: { t: '対応中', s: 2, d: 'どう対応するか 相談しているよ。決まったら ここで お知らせするね。' },
+    done: { t: '解決済み', s: 3, d: 'なおしたよ！ また あそんでみてね。' },
+    answered: { t: '解決済み', s: 3, d: 'へんじをしたよ。' },
+    skip: { t: '見送り', s: -1, d: '今回は 見送りにしたよ。ほかにもあったら、また 送ってね。' },
+    closed: { t: '見送り', s: -1, d: '今回は 見送りにしたよ。ほかにもあったら、また 送ってね。' }
+  };
+  function steps(k) {
+    var info = ST[k] || ST.open, row = el('div', 'ggfb-steps');
+    row.setAttribute('role', 'img'); row.setAttribute('aria-label', '進み具合: ' + info.t);
+    if (info.s < 0) { row.classList.add('off'); }
+    STEPS.forEach(function (t, i) {
+      var n = i + 1, s = el('div', 'ggfb-step' + (info.s >= n ? ' on' : '') + (info.s === n ? ' now' : ''));
+      var dot = el('i'); if (info.s > n || (info.s === n && n === 3)) svg(dot, 'ok'); else dot.textContent = String(n);
+      s.appendChild(dot); s.appendChild(el('span', '', t));
+      row.appendChild(s);
+      if (i < 2) row.appendChild(el('b', 'ggfb-bar2' + (info.s > n ? ' on' : '')));
+    });
+    return row;
+  }
+  var fresh = {};
   function renderMine() {
     var list = load().slice().reverse();
     if (!list.length) { bodyEl.appendChild(el('div', 'ggfb-empty', 'まだ送ったものはありません。\n気になったことがあったら、気軽に送ってね。')); bodyEl.lastChild.style.whiteSpace = 'pre-line'; footEl.style.display = 'none'; return; }
     list.forEach(function (it) {
-      var c = el('div', 'ggfb-item'); var top = el('div', 'top');
-      var k = it.st || (it.issue ? 'open' : it.sent ? 'sent' : 'wait');
-      top.appendChild(el('span', 'ggfb-st ' + k, ST[k] || k));
+      var k = it.st || (it.issue ? 'open' : it.sent ? 'sent' : 'wait'), info = ST[k] || ST.open;
+      var nw = it.nw || fresh[it.id];
+      var c = el('div', 'ggfb-item' + (nw ? ' nw' : '')); var top = el('div', 'top');
+      top.appendChild(el('span', 'ggfb-st ' + k, info.t));
       var cat = CATS.filter(function (x) { return x.k === it.cat; })[0];
-      top.appendChild(el('span', '', (cat ? cat.t : '') + ' ・ ' + (NAMES[it.app] || it.app) + ' ・ ' + new Date(it.t).toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' })));
+      top.appendChild(el('span', 'meta', (cat ? cat.t : '') + ' ・ ' + (NAMES[it.app] || it.app) + ' ・ ' + new Date(it.t).toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' })));
+      if (nw) top.appendChild(el('span', 'new', 'NEW'));
       c.appendChild(top);
       c.appendChild(el('div', 'txt', it.text || '（くわしい内容なし）'));
-      if (it.reply) { var r = el('div', 'ggfb-reply'); r.appendChild(el('b', '', '開発からのへんじ')); r.appendChild(document.createTextNode(it.reply)); c.appendChild(r); }
+      c.appendChild(steps(k));
+      /* 解決済み・見送りは必ずへんじを出す（開発のへんじがまだなら決まり文句） */
+      var r = el('div', 'ggfb-reply' + (info.s === 3 ? ' fin' : info.s < 0 ? ' skip' : ''));
+      var who = el('b', '', it.reply ? '開発からのへんじ' : info.s === 3 || info.s < 0 ? '開発からのへんじ' : 'いまの ようす');
+      r.appendChild(who); r.appendChild(document.createTextNode(it.reply || info.d));
+      c.appendChild(r);
       bodyEl.appendChild(c);
     });
     footEl.style.display = 'none';
+    refreshDot();
   }
   function refresh() { if (isOpen && cur === 'mine') show('mine'); refreshDot(); }
   function refreshDot() {
     if (!fab) return;
-    var news = load().some(function (it) { return it.reply && !it.seen; });
+    var news = load().filter(function (it) { return it.nw; }).length;
     var d = fab.querySelector('.dot'); if (news && !d) fab.appendChild(el('i', 'dot')); if (!news && d) d.remove();
-    if (isOpen && cur === 'mine') { var l = load(); l.forEach(function (x) { if (x.reply) x.seen = 1; }); save(l); }
+    fab.setAttribute('aria-label', 'ご意見・不具合をおくる' + (news ? '（お知らせ ' + news + '件）' : ''));
+    /* 見たらお知らせを消す（見ている間の表示の「NEW」は次に開くまで残す） */
+    if (isOpen && cur === 'mine' && news) { var l = load(); l.forEach(function (x) { if (x.nw) fresh[x.id] = 1; x.nw = 0; }); save(l); var d2 = fab.querySelector('.dot'); if (d2) d2.remove(); }
   }
   ackCbs.push(function () { refresh(); fetchStatus(true); });
+  /* 古い版で保存した「へんじ未読」もお知らせにする */
+  (function () { var l = load(), ch = false; l.forEach(function (x) { if (x.reply && !x.seen && x.nw == null) { x.nw = 1; ch = true; } }); if (ch) save(l); })();
 
   /* ---------- トップ画面の間だけボタンを出す ---------- */
   function visible(e) {
@@ -507,7 +618,9 @@
 
   function init() {
     build(); tick(); setInterval(tick, 400);
-    setTimeout(function () { flushOutbox(); fetchStatus(); }, 4000);
+    setTimeout(function () { flushOutbox(); watchStatus(); fetchStatus(); }, 4000);
+    /* 開いたままでも30分ごとに見直す */
+    setInterval(function () { if (!document.hidden) fetchStatus(); }, 30 * 60e3);
     window.ggFeedback = { open: open, close: close, items: load, _mask: mask };
     if (Q.get('fb') === '1') setTimeout(function () { open(Q.get('fbtab') || undefined); }, 300);
   }

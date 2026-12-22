@@ -70,7 +70,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stro
 .goal{display:flex;align-items:center;gap:10px;border-radius:24px;padding:6px 8px 6px 14px;margin-top:6px;flex:none}
 .goal .lv{font-weight:800;font-size:.8rem;color:var(--sub);line-height:1.1}
 .goal .lv b{display:block;font-size:1.1rem;color:var(--ink)}
-.cols{display:flex;gap:6px;flex:1;justify-content:center;flex-wrap:wrap}
+.cols{align-content:center;display:flex;gap:6px;flex:1;justify-content:center;flex-wrap:wrap}
 .cchip{display:flex;align-items:center;gap:3px;height:34px;padding:0 10px 0 4px;border-radius:17px;background:#fff;font-weight:800;font-size:.95rem;transition:transform .2s var(--ease)}
 .cchip canvas{width:26px;height:26px}
 .cchip.ok{background:var(--acc);color:#fff}
@@ -357,11 +357,12 @@ class Board{
    for(const cid of c.ids){const p=F.P.get(cid);const nx=p[0]+dx,ny=p[1]+dy;const inside=nx>=0&&ny>=0&&nx<this.W&&ny<this.H&&!c.ids.includes(F.ids[ny*this.W+nx]);if(inside||wall)this.dust(p[0]+dx*.48,p[1]+dy*.48,dx,dy)}
    this.sh.vx+=dx*(wall?90:40)*Math.sqrt(sz);this.sh.vy+=dy*(wall?90:40)*Math.sqrt(sz)}}
  settle(){const a=this.anim;this.cur=a.F[a.n];this.anim=null;this.combo0=0;this.movers();this.o.onSettle&&this.o.onSettle(a)}
- undo(){if(this.anim)this.skip();const h=this.hist.pop();if(!h)return false;this.cur=h;this.fxReset();this.arrow=null;this.movers();for(const id in this.vis){this.vis[id].pv=RM?0:5}SFX.undo();return true}
+ // 動いている間は その手をなかったことにする（着地も決着もさせない）
+ undo(){const h=this.hist.pop();if(!h)return false;this.anim=null;this.hitstop=0;this.combo0=0;this.cur=h;this.fxReset();this.arrow=null;this.movers();for(const id in this.vis){this.vis[id].pv=RM?0:5}SFX.undo();return true}
  // ---- スイッチとびら・あな の演出（絵だけ。ルールと手の長さには関わらない）----
  isOpen(g){return this.T.some((t,i)=>t==='%'&&g[i]!=='.'&&g[i]!=='x')}
  // もどす・面のはじめ: 今の盤のとおりの絵に そのまま合わせる（音も動きもなし）
- fxReset(){this.fl={};this.links=[];const o=this.isOpen(this.cur.g);this.dr={open:o,t:9,wait:0,from:o?1:0}}
+ fxReset(){this.fl={};this.links=[];this.sw={};this.T.forEach((t,i)=>{if(t==='%')this.sw[i]=this.cur.g[i]!=='.'?1:0});const o=this.isOpen(this.cur.g);this.dr={open:o,t:9,wait:0,from:o?1:0}}
  doorTo(open,wait){this.dr={from:this.doorPos(),open,t:0,wait}}
  // とびらの開きぐあい 0=しまる 1=あく。ためる(wait) → ばねで行きすぎて止まる
  doorPos(){const d=this.dr,to=d.open?1:0;if(RM||d.t>.6)return to;
@@ -400,7 +401,7 @@ class Board{
  dust(x,y,dx,dy){if(RM)return;for(let i=0;i<4;i++){const sp=(Math.random()-.5)*3;this.parts.push({x:x+.5,y:y+.5,vx:-dx*.6+dy*sp,vy:-dy*.6+dx*sp,g:0,life:0,max:.3+Math.random()*.2,r:.06+Math.random()*.05,c:'rgba(255,255,255,.9)',drag:4})}}
  say(x,y,t,c){this.texts.push({x:x+.5,y:y+.5,t,c,life:0})}
  // ---- 毎フレーム ----
- update(dt){this.time+=dt;if(this.dr)this.dr.t+=dt;for(const l of this.links||[])l.t+=dt;if(this.links&&this.links.length&&this.links[0].t>.5)this.links=[];
+ update(dt){this.time+=dt;if(this.L){const g=(this.anim?this.anim.F[this.anim.k]:this.cur).g;for(const i in this.sw)this.sw[i]=Math.max(0,Math.min(1,this.sw[i]+(g[i]!=='.'?dt:-dt)/(RM?.001:.12)))}if(this.dr)this.dr.t+=dt;for(const l of this.links||[])l.t+=dt;if(this.links&&this.links.length&&this.links[0].t>.5)this.links=[];
   for(const k in this.fl){const f=this.fl[k],b=f.t;f.t+=dt;if(b<.09&&f.t>=.09)this.crumbs(+k);if(f.t>.8)delete this.fl[k]}
   if(this.gw)for(const k in this.gw){this.gw[k]-=dt*2.5;if(this.gw[k]<=0)delete this.gw[k]}
   const sp=(o,k,c,d)=>{o.v+=(-k*o.x-c*o.v)*d;o.x+=o.v*d};
@@ -424,9 +425,10 @@ class Board{
   // かげ → グミ本体（かたまりごと）
   const list=st.F.list.map(c=>this.compGeo(c,st));
   for(const c of list)this.drawComp(c,true);
+  this.drawLinks();// 糸は グミの下を通す（顔にかけない）
   this.drawFalling();
   for(const c of list)this.drawComp(c,false);
-  this.drawLinks();this.drawArrow();
+  this.drawSwitchOn();this.drawArrow();
   // 粒と文字
   for(const p of this.parts){const k=p.life/p.max;x.globalAlpha=1-k;x.fillStyle=p.c;
    if(p.ring){x.strokeStyle=p.c;x.lineWidth=s*.08*(1-k);x.beginPath();x.arc(p.x*s,p.y*s,s*(.3+k*.9),0,7);x.stroke()}
@@ -495,6 +497,11 @@ class Board{
    for(let i=-s*1.3;i<s;i+=s*.26){x.beginPath();x.moveTo(i,-s*.5);x.lineTo(i+s*.13,-s*.5);x.lineTo(i+s*1.13,s*.5);x.lineTo(i+s,s*.5);x.fill()}x.restore();
    x.fillStyle=p>.5?'#ffd24a':'#3d2480';x.fillRect(g<0?-s*.44+w-s*.045:s*.44-w,-s*.42,s*.045,s*.88)}
   x.restore();x.restore()}
+ // のっている間の印: マスの四すみに金のかぎ（グミの顔・からだの外がわ）。すべって通りすぎるだけの時は うすく出て消える
+ drawSwitchOn(){const x=this.x,s=this.s;x.save();x.lineCap='round';x.lineJoin='round';
+  for(const i in this.sw){const k=this.sw[i];if(k<=0)continue;x.save();x.globalAlpha=k*k;x.translate((i%this.W+.5)*s,((i/this.W|0)+.5)*s);const o=s*(.56-.1*k),l=s*.15;
+   for(const[c,w]of[['#5b3aa8',.12],['#ffd24a',.06]]){x.strokeStyle=c;x.lineWidth=s*w;x.beginPath();for(const a of[-1,1])for(const b of[-1,1]){x.moveTo(a*(o-l),b*o);x.lineTo(a*o,b*o);x.lineTo(a*o,b*(o-l))}x.stroke()}x.restore()}
+  x.restore()}
  drawChoco(cx,cy){const x=this.x,s=this.s;x.fillStyle='rgba(70,30,10,.28)';this.rr(cx+s*.04,cy+s*.12,s*.92,s*.9,s*.2);x.fill();
   x.fillStyle='#6b3a1f';this.rr(cx+s*.04,cy+s*.02,s*.92,s*.92,s*.2);x.fill();x.fillStyle='#8a5130';this.rr(cx+s*.1,cy+s*.06,s*.8,s*.78,s*.16);x.fill();
   x.fillStyle='#7a4526';this.rr(cx+s*.18,cy+s*.14,s*.27,s*.27,s*.06);x.fill();this.rr(cx+s*.55,cy+s*.14,s*.27,s*.27,s*.06);x.fill();this.rr(cx+s*.18,cy+s*.5,s*.27,s*.27,s*.06);x.fill();this.rr(cx+s*.55,cy+s*.5,s*.27,s*.27,s*.06);x.fill();
@@ -592,7 +599,7 @@ let scr='home';
 let goT;function go(to){if(to===scr)return;const a=$(scr),b=$(to);scr=to;clearTimeout(goT);
  if(!RM)a.animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(.97)'}],{duration:140,easing:'ease-in'});
  goT=setTimeout(()=>{for(const id of['home','map','game'])$(id).hidden=id!==to;if(!RM)b.animate([{opacity:0,transform:'scale(1.03)'},{opacity:1,transform:'scale(1)'}],{duration:240,easing:'cubic-bezier(.23,1,.32,1)'});
-  if(to==='game'){GB.layout()}if(to==='home'){HB.layout();drawHome()}if(to==='map')drawMap()},RM?0:130)}
+  if(to==='game'){fixHud();GB.layout()}if(to==='home'){HB.layout();drawHome()}if(to==='map')drawMap()},RM?0:130)}
 let sheetCb=null;
 function openSheet(html,cb){const sh=$('sheet');sh.innerHTML='<div class="grab"></div>'+html;$('scrim').classList.add('on');sheetCb=cb||null;sh.style.transform='translateY(0)';
  if(!RM)sh.animate([{transform:'translateY(110%)'},{transform:'translateY(-2%)',offset:.7},{transform:'translateY(0)'}],{duration:420,easing:'cubic-bezier(.23,1,.32,1)'})}
@@ -629,13 +636,16 @@ $('mapList').onclick=e=>{const b=e.target.closest('.node');if(!b||b.disabled)ret
 const GB=new Board($('cv'),{pad:20});boards.add(GB);
 let G={i:0,L:null,used:0,hint:3,hinted:false,over:false,extra:0,daily:null};
 function startLevel(i,daily){const L=daily?DAILY[daily.k]:LV[i];G={i,L,used:0,hint:3,hinted:false,over:false,extra:0,daily};hintGuard();hintAsk(false);
- GB.load(L);$('wName').textContent=daily?'まいにち':WORLDS[L.w].n;$('lvName').textContent=daily?daily.label:lvName(i);hud(true);go('game');
+ GB.load(L);G.n0=colCount();$('wName').textContent=daily?'まいにち':WORLDS[L.w].n;$('lvName').textContent=daily?daily.label:lvName(i);hud(true);fixHud();go('game');
  setTimeout(()=>{GB.layout();
   const w=daily?-1:L.w;if(w>=0&&!SV.seen[w]&&(i%10===0)){SV.seen[w]=1;save();showIntro(w,i===0?tutorial:null)}else if(!daily&&i===0)tutorial()},RM?10:300)}
 function lim(){return G.L.lim+G.extra}
+function colCount(){const n={};for(const c of GB.cur.list)if(c.col!=='o')n[c.col]=(n[c.col]||0)+1;return n}
+const chips=(n,pop)=>Object.keys(n).sort().map(c=>`<div class="cchip num${n[c]===1?' ok':''}${pop&&pop[c]&&pop[c]!==n[c]?' pop':''}" data-c="${c}"><canvas width="52" height="52"></canvas>${n[c]===1?'<svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M5 12l5 5 9-10"/></svg>':'×'+n[c]}</div>`).join('');
+// 目標の段の高さは 面のはじめの色の数で決めて固定する（色がそろって段が減っても 盤は動かない）。はかり直すのは面のはじめと画面の大きさが変わった時だけ
+function fixHud(){const e=$('cols');if(!G.n0||!e.offsetParent)return false;const h0=e.style.height;e.style.height='';e.innerHTML=chips(G.n0);const h=e.offsetHeight;hud(true);e.style.height=h+'px';return e.style.height!==h0}
 function hud(init){const left=lim()-G.used,m=$('moves');$('mvN').textContent=left;m.classList.toggle('low',left<=2);if(!init){m.classList.remove('tick');void m.offsetWidth;m.classList.add('tick')}
- const n={};for(const c of GB.cur.list)if(c.col!=='o')n[c.col]=(n[c.col]||0)+1;
- const prev=hud.prev||{};$('cols').innerHTML=Object.keys(n).sort().map(c=>`<div class="cchip num${n[c]===1?' ok':''}${!init&&prev[c]&&prev[c]!==n[c]?' pop':''}" data-c="${c}"><canvas width="52" height="52"></canvas>${n[c]===1?'<svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M5 12l5 5 9-10"/></svg>':'×'+n[c]}</div>`).join('');
+ const n=colCount();$('cols').innerHTML=chips(n,init?null:hud.prev||{});
  hud.prev=n;$('cols').querySelectorAll('canvas').forEach(cv=>miniGum(cv,cv.parentNode.dataset.c));
  $('bUndo').disabled=!GB.hist.length;$('hintN').textContent=G.hint;$('bHint').disabled=G.hint<=0}
 function miniGum(cv,c){const x=cv.getContext('2d'),C=COL[c];x.clearRect(0,0,52,52);x.fillStyle=C.d;x.beginPath();x.roundRect?x.roundRect(5,6,42,42,14):x.rect(5,6,42,42);x.fill();
@@ -645,7 +655,7 @@ GB.o.onStart=()=>{G.used++;hideHand();hintAsk(false);hud()};
 GB.o.onRefuse=()=>toast('その方向には うごけないよ');
 GB.o.onSettle=a=>{hud();if(G.over)return;const g=G;// やりなおし・もどるで面が変わっていたら 前の結果は出さない
  if(solved(GB.cur.g,GB.W,GB.H)){G.over=true;keepStars();setTimeout(()=>{if(G===g)win()},RM?100:380);return}
- if(G.used>=lim()){G.over=true;setTimeout(()=>{if(G===g)lose()},500)}};
+ if(G.used>=lim()){G.over=true;G.loseT=setTimeout(()=>{g.loseT=0;if(G===g)lose()},500)}};
 // 入力: 指を動かした瞬間に傾ける → 28px で発射
 const stage=$('stage');let ptr=null;
 function bindSwipe(el,B,canPlay){
@@ -659,15 +669,27 @@ bindSwipe(stage,GB,()=>scr==='game'&&!G.over&&!$('scrim').classList.contains('on
 bindSwipe($('heroWrap'),HB,()=>scr==='home');
 addEventListener('keydown',e=>{const k={ArrowUp:0,ArrowRight:1,ArrowDown:2,ArrowLeft:3,w:0,d:1,s:2,a:3}[e.key];if(k===undefined)return;AU.init();e.preventDefault();
  if(scr==='game'&&!G.over&&!$('scrim').classList.contains('on'))GB.tryMove(k);else if(scr==='home'){heroUser=4;HB.tryMove(k)}});
-addEventListener('resize',()=>{GB.layout();HB.layout();demoB&&demoB.layout()});
+addEventListener('resize',()=>{fixHud();GB.layout();HB.layout();demoB&&demoB.layout()});
+// 字が後から届いたら 段の高さをはかり直す（チップがはみ出さないように）
+document.fonts&&document.fonts.addEventListener&&document.fonts.addEventListener('loadingdone',()=>{if(fixHud())GB.layout()});
 // ボタン
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;AU.init();const a=b.dataset.a;SFX.tap();
+// 下の3つ（もどす・ヒント・やりなおし）は指をはなした時に効かせる。スワイプのすぐ後のタップは、
+// ブラウザが「流れを止めるタッチ」とみなして click を出さないことがあるため。後から来た同じタップの click は捨てる
+let actP=null,actUp=null;
+const actBtn=e=>e.target.closest&&e.target.closest('.acts [data-a]');
+document.addEventListener('pointerdown',e=>{const b=actBtn(e);if(b&&!e.button)actP={id:e.pointerId,b}});
+document.addEventListener('pointercancel',e=>{if(actP&&actP.id===e.pointerId)actP=null});
+document.addEventListener('pointerup',e=>{const p=actP;if(!p||p.id!==e.pointerId)return;actP=null;const r=p.b.getBoundingClientRect();
+ if(p.b.disabled||e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return;actUp={b:p.b,t:performance.now()};press(p.b)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;
+ if(e.detail&&actUp&&actUp.b===b&&performance.now()-actUp.t<700){actUp=null;return}press(b)});
+function press(b){AU.init();const a=b.dataset.a;SFX.tap();
  ({play:()=>startLevel(nextLevel()),map:()=>go('map'),home:()=>go('home'),back:()=>{closeSheet(true);G.daily?go('home'):go('map')},set:openSettings,daily:startDaily,
-  undo:()=>{if(G.over||!GB.hist.length)return;hintAsk(false);if(GB.undo()){G.used=Math.max(0,G.used-1);hud()}},
+  undo:()=>{if($('scrim').classList.contains('on')||!GB.hist.length)return;if(G.over){if(!G.loseT)return;clearTimeout(G.loseT);G.loseT=0;G.over=false}hintAsk(false);if(GB.undo()){G.used=Math.max(0,G.used-1);hud()}},
   hint:doHint,retry:()=>{closeSheet(true);G.daily?startLevel(0,G.daily):startLevel(G.i)},
   next:()=>{closeSheet(true);if(G.daily){go('home');return}const n=G.i+1;if(n<LV.length)startLevel(n);else go('map')},
   more:()=>{closeSheet(true);G.extra+=2;G.over=false;G.capped=true;hud();toast('あと2手 がんばろう！')},
-  close:()=>closeSheet(),undoLose:()=>{closeSheet(true);G.over=false;GB.undo();G.used--;hud()}})[a]?.()});
+  close:()=>closeSheet(),undoLose:()=>{closeSheet(true);G.over=false;GB.undo();G.used--;hud()}})[a]?.()}
 // ヒント: 面の開始・シートを閉じた直後 0.6秒は受けつけない（「やってみる」「つぎへ」の押しすぎ対策）。
 // ★が減る時だけ、1回目は「もういちど おすと ヒント」の吹き出し → 2回目で使う。
 let hintLockT=0,askT=null;

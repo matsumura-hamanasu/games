@@ -170,6 +170,14 @@ body{font-variant-numeric:tabular-nums}
 .x{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:50%;background:#f1e0c9;display:grid;place-items:center}
 .x svg{width:18px;height:18px;stroke:var(--ink);stroke-width:3;fill:none;stroke-linecap:round}
 #stars{margin:6px 0 8px;height:96px}
+#brkC{display:none;width:100%;max-width:400px;height:clamp(140px,22vh,190px);margin:8px auto 12px;border-radius:20px;border:3px solid #fff;box-shadow:0 3px 0 #e2ccb2}
+#res.brk #stars{display:none}
+#res.brk #brkC{display:block}
+#res.brk #rt{margin-top:4px}
+#res.brk #rp{font-size:15px;line-height:1.5;margin-bottom:16px}
+#res.brk #rp b{display:block;font-weight:900;font-size:18px;color:var(--ink)}
+#res.brk #rp b i{display:inline-block;width:16px;height:16px;border-radius:5px;margin-right:6px;vertical-align:-2px}
+#res.brk #rp span{display:inline-block}
 #intro .sw{width:96px;height:106px;margin:8px auto 12px;border-radius:30px 30px 38px 38px;box-shadow:inset -10px -12px 0 rgba(0,0,0,.16),inset 10px 10px 0 rgba(255,255,255,.4)}
 #intro p{font-weight:800;margin:0 0 16px}
 #confirm p{font-weight:800}
@@ -253,7 +261,7 @@ body{font-variant-numeric:tabular-nums}
  <button data-t="dex"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>図鑑</button>
  <button data-t="opt"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>設定</button>
 </nav>
-<div class="ov" id="res"><div class="sh" id="resS"><div class="ribbon" id="rr"></div><button class="x" id="rx" aria-label="とじる"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div id="stars"></div><h3 class="disp" id="rt"></h3><p id="rp"></p><div id="mpRank"></div><div class="cta"><button class="b3 big" id="rb1"></button><button class="b3 c big" id="rb2"></button></div><button class="hintb" id="rh" hidden></button></div></div>
+<div class="ov" id="res"><div class="sh" id="resS"><div class="ribbon" id="rr"></div><button class="x" id="rx" aria-label="とじる"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div id="stars"></div><h3 class="disp" id="rt"></h3><canvas id="brkC" role="img"></canvas><p id="rp"></p><div id="mpRank"></div><div class="cta"><button class="b3 big" id="rb1"></button><button class="b3 c big" id="rb2"></button></div><button class="hintb" id="rh" hidden></button></div></div>
 <div class="ov" id="intro"><div class="sh"><div class="ribbon">新しいグミ</div><div class="sw" id="iSw"></div><h3 class="disp" id="iT"></h3><p id="iP"></p><div class="bars" id="iB" style="max-width:280px;margin:0 auto 18px;text-align:left"></div><div class="cta"><button class="b3 big" id="iOk">わかった</button></div></div></div>
 <div class="ov" id="confirm"><div class="sh"><h3 class="disp">記録をリセット？</h3><p>★、デイリーの連続記録、ヒントの数が最初の状態にもどります。元には戻せません。</p><div class="cta"><button class="b3 big" id="cY">リセットする</button><button class="b3 c big" id="cN">やめる</button></div></div></div>
 </div>
@@ -553,7 +561,7 @@ function genDailyOld(key){for(let tr=0;tr<40;tr++){const R=rng(key*31+tr*7919),r
  return {t:'デイリー',hint:'今日の1問。',blocks:[{x:0,y:400,w:110},{x:290,y:400,w:110}],pegs:[[110,400],[290,400],[200,445]],float:[2],stock:{hard:2,soft:1},par:2,sol:[[0,2,'hard'],[2,1,'hard']],daily:key}}
 const W=400,H=640,POOL=575;
 const $=id=>document.getElementById(id);
-const cv=$('cv'),cx=cv.getContext('2d');
+const cv=$('cv');let cx=cv.getContext('2d');
 let best=load();if(best.h==null)best.h=3;
 const OS_RM=matchMedia('(prefers-reduced-motion: reduce)').matches;let RM=OS_RM||!!best.rm;
 let S,cur=0,w,stock,sel,placed=[],drag=null,parts=[],pops=[],state='title',tFail=0,sc=1,ox=0,oy=0,time=0,shake=0,retract=null,muted=!!best.m,novib=!!best.nv,tutT=0,ghost=null,fails=0,mode='stage';
@@ -771,7 +779,7 @@ function onPopC(c){hitstop=.14;sfx.snap();vib([40,30,60]);shake=RM?0:12;pop(c.x,
 function onCandy(k){const n=w.candies.filter(q=>q.got).length;sfx.candy(n);vib(12);hitstop=.05;pop(k.x,k.y-18,n==w.candies.length?'あめコンプ！':'あめ！','#ffb81c');burst(k.x,k.y,'#ffb81c',12,220);ring(k.x,k.y,'#fff3c4');sparkle(k.x,k.y,6)}
 function peg(i){return {x:S.pegs[i][0],y:S.pegs[i][1]}}
 function burst(x,y,c,n=14,sp=260){for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-.5)*sp,vy:-Math.random()*sp*.85,l:1,c,r:2+Math.random()*3.5})}
-function onBreak(r,x,y){if(state=='run'){hitstop=.09;if(!lastBrk)lastBrk=[x,y]}sfx.snap();vib([30,30,40]);shake=RM?0:10;pop(x,y,'ぷちっ！',TYPES[r.type].col);burst(x,y,TYPES[r.type].col)}
+function onBreak(r,x,y){if(state=='run'){hitstop=.09;if(!lastBrk)lastBrk=window.__brk=brkRecord(r,x,y)}sfx.snap();vib([30,30,40]);shake=RM?0:10;pop(x,y,'ぷちっ！',TYPES[r.type].col);burst(x,y,TYPES[r.type].col)}
 function pop(x,y,t,c){pops.push({x,y,t,c,l:1})}
 function ui(){const many=Object.keys(S.myStock||S.stock||S.budget).length>2;if($('bot').classList.contains('many')!=many){$('bot').classList.toggle('many',many);fit()}$('lv').textContent=mode=='daily'?'デイリー':mode=='vs'?'対戦':mode=='coop'?'協力':'ステージ '+(cur+1);mpPublish();const b=state=='build';if(b)planSoon();
  {const e=$('gl'),hs=goalHtml();if(e.dataset.h!=hs[0]||e.dataset.w!=innerWidth){e.dataset.h=hs[0];e.dataset.w=innerWidth;for(const h of hs){e.innerHTML=h;e.style.fontSize='';let f=parseFloat(getComputedStyle(e).fontSize);while(e.scrollWidth>e.clientWidth+1&&f>11){f-=1;e.style.fontSize=f+'px'}if(e.scrollWidth<=e.clientWidth+1)break}}}
@@ -797,8 +805,8 @@ function nearPeg(p,ex){let bi=-1,bd=40;S.pegs.forEach((q,i)=>{if(i===ex)return;c
 let tapRope=null;const TAP=12;// px the finger may wander and still be a tap
 function ropeD(r,p){let d=1e9;for(const sp of r.springs){const A=r.nodes[sp.a],B=r.nodes[sp.b],q=segCol(p.x,p.y,A.x,A.y,B.x,B.y).d;if(q<d)d=q}return d}
 // where the x sits: the point nearest the middle of the bridge that is clear of pegs, other bridges and their x
-function cutAt(r){if(r.cut==null||r.cutN!=w.ropes.length){const mine=w.ropes.filter(q=>!q.theirs),used=[];for(const q of mine){q.cutN=w.ropes.length;const n=q.nodes,L=n.length-1;let best=L>>1,bs=-1e9;
-   for(let i=1;i<L;i++){const p=n[i];let s=-Math.abs(i/L-.5)*50;for(const g of S.pegs)s-=Math.max(0,34-Math.hypot(g[0]-p.x,g[1]-p.y))*2;for(const o of w.ropes)if(o!==q)s-=Math.max(0,24-ropeD(o,p))*2;for(const u of used)s-=Math.max(0,36-Math.hypot(u.x-p.x,u.y-p.y))*3;if(s>bs){bs=s;best=i}}
+function cutAt(r){if(r.cut==null||r.cutN!=w.ropes.length){const mine=w.ropes.filter(q=>!q.theirs),used=[],mr=memoRope();for(const q of mine){q.cutN=w.ropes.length;const n=q.nodes,L=n.length-1;let best=L>>1,bs=-1e9;
+   for(let i=1;i<L;i++){const p=n[i];let s=-Math.abs(i/L-.5)*50;for(const g of S.pegs)s-=Math.max(0,34-Math.hypot(g[0]-p.x,g[1]-p.y))*2;for(const o of w.ropes)if(o!==q)s-=Math.max(0,24-ropeD(o,p))*2;for(const u of used)s-=Math.max(0,36-Math.hypot(u.x-p.x,u.y-p.y))*3;if(mr){const m=memoAt(mr);s-=Math.max(0,34-Math.hypot(m.x-p.x,m.y-p.y))*4}if(s>bs){bs=s;best=i}}
    q.cut=best;used.push(n[best])}}
  const p=r.nodes[Math.min(r.cut,r.nodes.length-1)];return [p.x,p.y]}
 // the bridge meant by a tap at p: its x first, then the closest bridge; on a peg itself, none
@@ -852,15 +860,15 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;time+=dt;
  stepSprings(dt);setCheck();if(hitstop>0){hitstop-=dt;acc=0}else{TS+=((state=='run'?RUN_TS:state=='fail'&&tFail<.5?.45:1)-TS)*Math.min(1,dt*8);acc+=dt*TS;while(acc>=DT){acc-=DT;if(!planWait)step(w);tick()}}camStep(dt);draw();requestAnimationFrame(loop)}
 function tick(){const c=w.ch;for(const q of chars(w)){q.rot+=q.vx*DT/q.R;q.sq*=.86;feel(q)}if(flashRope){flashRope[2]-=DT*1.5;if(flashRope[2]<=0)flashRope=null}for(const j of S.jelly||[])if(j.fl)j.fl=Math.max(0,j.fl-DT*1.5);shake*=.85;if(tutT>=0)tutT+=DT;
  if(state=='title'&&c.gr&&Math.random()<.008){c.vy=-230;c.sq=1}
- if(state=='run'&&!planWait){const c0=chars(w)[0];if(c0&&(!runPath.length||Math.hypot(c0.x-runPath[runPath.length-1][0],c0.y-runPath[runPath.length-1][1])>9))runPath.push([c0.x,c0.y]);for(const r of w.ropes)if(r.type=='melt'&&!r.broken&&Math.random()<r.melt*.25){const n=r.nodes[1+Math.floor(Math.random()*(r.nodes.length-2))];parts.push({x:n.x,y:n.y+r.th/2,vx:0,vy:20,l:.9,c:TYPES.melt.col,r:1.5+Math.random()*2})}
+ if(state=='run'&&!planWait){brkRode();const c0=chars(w)[0];if(c0&&(!runPath.length||Math.hypot(c0.x-runPath[runPath.length-1][0],c0.y-runPath[runPath.length-1][1])>9))runPath.push([c0.x,c0.y]);for(const r of w.ropes)if(r.type=='melt'&&!r.broken&&Math.random()<r.melt*.25){const n=r.nodes[1+Math.floor(Math.random()*(r.nodes.length-2))];parts.push({x:n.x,y:n.y+r.th/2,vx:0,vy:20,l:.9,c:TYPES.melt.col,r:1.5+Math.random()*2})}
   for(const r of w.ropes)if(w.heatZ&&!r.broken&&r.mt>0&&r.type!='melt'&&Math.random()<.12){const n=r.nodes[1+Math.floor(Math.random()*(r.nodes.length-2))];if(inHeat({nodes:[n]},w))parts.push({x:n.x,y:n.y+r.th/2,vx:0,vy:20,l:.8,c:TYPES[r.type].col,r:1.5+Math.random()*2})}
   const CS=chars(w),o=outcome(w),fell=CS.find(q=>q.y>595);
   const sq=CS.find(q=>q.slipT>SM.slip);if(o<0&&sq){state='fail';tFail=0;sfx.fail();vib([30,40,30]);failWhy='steep';steepFail(sq);failMem={path:runPath.slice(),x:sq.x,y:sq.y}}
   else if(o<0){state='fail';tFail=0;sfx.fail();vib(80);shake=RM?0:6;failWhy=CS.some(q=>q.dead)?'spike':'fall';if(fell){failWhy=fell.big?'heavy':'fall';splash(fell.x);sfx.splash()}
-   const dq=CS.find(q=>q.dead)||fell||CS[0];failMem={path:runPath.slice(),x:lastBrk&&failWhy!='spike'?lastBrk[0]:dq.x,y:lastBrk&&failWhy!='spike'?lastBrk[1]:Math.min(dq.y,POOL-12)}}
+   const dq=CS.find(q=>q.dead)||fell||CS[0];failMem={path:runPath.slice(),x:lastBrk&&failWhy!='spike'?lastBrk.x:dq.x,y:lastBrk&&failWhy!='spike'?lastBrk.y:Math.min(dq.y,POOL-12),brk:brkShown()}}
   else if(o>0){state='win';w.won=true;tFail=0;hitstop=.12;sfx.win();vib([20,50,20,50,40]);celebrate();pop(w.goal+10,S.blocks[S.blocks.length-1].y-96,'ゴール！','#ffb81c')}
   else if(CS.every(q=>q.home)){state='fail';tFail=0;sfx.fail();failWhy='candy'}
-  else{const sx=CS.reduce((a,q)=>a+q.x,0);w.pt+=DT;if(w.px==null||sx>w.px+6){w.px=sx;w.pt=0}if(w.pt>6){state='fail';tFail=0;sfx.fail();failWhy='stuck';failMem={path:runPath.slice(),x:w.ch.x,y:w.ch.y}}}}
+  else{const sx=CS.reduce((a,q)=>a+q.x,0);w.pt+=DT;if(w.px==null||sx>w.px+6){w.px=sx;w.pt=0}if(w.pt>6){state='fail';tFail=0;sfx.fail();failWhy='stuck';failMem={path:runPath.slice(),x:w.ch.x,y:w.ch.y,brk:brkShown()}}}}
  if(state=='fail'){tFail+=DT;if(tFail>.9&&!resShown){resShown=1;result(false)}}
  if(state=='win'){tFail+=DT;if(c.gr&&tFail<1.3&&Math.random()<.08){c.vy=-280;c.sq=1}if(tFail>1.2&&!resShown){resShown=1;result(true)}}
  for(const p of parts){if(p.ring){p.rr+=(p.rmax-p.rr)*DT*9;p.l-=DT*2.4;continue}p.vy+=G*(p.du?-.04:p.sp?.12:.6)*DT;if(p.dr){p.vx*=.975;p.vy=Math.min(p.vy,150)}if(p.va)p.a+=p.va*DT;if(p.du){p.vx*=.9;p.vy*=.9;p.r+=DT*9}p.x+=p.vx*DT;p.y+=p.vy*DT;p.l-=DT*(p.du?1.6:p.sp?1.4:1.2)}parts=parts.filter(p=>p.l>0);
@@ -871,7 +879,7 @@ const STAR='<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.
 function result(ok){const used=placed.length;if(mode=='vs'||mode=='coop')return resultMp(ok,ropeStars(used));const daily=mode=='daily',tr=tryRec(),rs=ropeStars(used),st=Math.min(rs,skillCap());
  if(ok)delete tries[tryKey()];else if(used)tr.f++;
  const why=[];if(tr.h)why.push('ヒントなしでわたれたら★3');else if(tr.f)why.push('やり直し'+tr.f+'回。1回でわたれたら★3');if(rs<3)why.push('★3はグミ'+S.par+'本');
- $('rr').textContent=daily?'デイリー '+(new Date().getMonth()+1)+'/'+new Date().getDate():'ステージ '+(cur+1);$('rh').hidden=true;
+ $('rr').textContent=daily?'デイリー '+(new Date().getMonth()+1)+'/'+new Date().getDate():'ステージ '+(cur+1);$('rh').hidden=true;brkSheet(null);
  if(ok){let extra='';
   if(daily){best.dd=best.dd||{};const first=!best.dd[today()];best.dd[today()]=Math.max(best.dd[today()]||0,st);
    postDaily(st,used);if(first){if(best.dk==yKey())best.ds=(best.ds||0)+1;else if(best.dk!=today())best.ds=1;best.dk=today();best.h++;extra='　ヒント+1・連続'+best.ds+'日'}
@@ -882,13 +890,13 @@ function result(ok){const used=placed.length;if(mode=='vs'||mode=='coop')return 
   $('rb1').textContent=daily?'デイリーにもどる':last?'マップへ':'つぎのステージ';$('rb1').onclick=()=>{if(daily)setTab('daily');else if(last)setTab('map');else startStage(cur+1)};
   $('rb2').textContent=st<3?'★3をねらう':'もう一回';$('rb2').onclick=()=>daily?startDaily():startStage(cur);
   [...$('stars').children].forEach((el,i)=>{const sp=Spring(0,v=>{el.style.opacity=Math.min(1,v*2);el.style.transform=`scale(${.5+.5*v}) rotate(${(1-v)*-20}deg)`});setTimeout(()=>{go(sp,1,.6,.4);if(i<st)sfx.star(i)},280+i*220)})}
- else{fails++;$('stars').innerHTML='';const br=w.ropes.some(r=>r.broken),melted=w.ropes.some(r=>r.broken&&r.type=='melt');const spk=lastBrk&&(w.spikes||[]).some(q=>Math.hypot(q.x-lastBrk[0],q.y-lastBrk[1])<q.r+20),heated=w.heatZ&&w.ropes.some(r=>r.broken&&r.type!='melt'&&r.mt>0);$('rt').textContent={steep:'のぼれない…',spike:'トゲでぱちん…',candy:'あめを取りのこした…',heavy:'おもすぎた…',fall:'ぽちゃん…'}[failWhy]||'とまっちゃった…';
-  $('rp').textContent=failWhy=='steep'?'この坂はグミンにはのぼれないよ。坂をゆるくするか、たるまない橋にしよう':failWhy=='spike'?'グミンがトゲにさわったよ。トゲから離れた道を通ろう':failWhy=='candy'?'あめを全部取らないとゴールできないよ。グミンが通る道を考えよう':spk?'たるんだグミがトゲに当たって切れたよ。トゲから離れた橋にしよう':melted?'とけるグミが溶けてちぎれたよ。先に渡る谷に使おう':heated?'ランプの熱で橋がとけたよ。熱をさけるか、熱に強いグミを使おう':failWhy=='heavy'?'大きなグミンの重さで橋が切れたよ。重さにたえる橋にしよう':br?'グミが細すぎてちぎれたよ。短く太く！':'橋のかけ方を変えてみよう';
+ else{fails++;$('stars').innerHTML='';const bk=brkShown();$('rt').textContent={steep:'のぼれない…',spike:'トゲでぱちん…',candy:'あめを取りのこした…',heavy:bk&&bk.on.includes(true)?'おもすぎた…':'ぽちゃん…',fall:'ぽちゃん…'}[failWhy]||'とまっちゃった…';
+  $('rp').textContent=failWhy=='steep'?'この坂はグミンにはのぼれないよ。坂をゆるくするか、たるまない橋にしよう':failWhy=='spike'?'グミンがトゲにさわったよ。トゲから離れた道を通ろう':failWhy=='candy'?'あめを全部取らないとゴールできないよ。グミンが通る道を考えよう':'橋のかけ方を変えてみよう';brkSheet(bk);
   $('rb1').textContent='橋をなおす';$('rb1').onclick=()=>daily?startDaily(true):startStage(cur,true);$('rb2').textContent='もう一回';$('rb2').onclick=()=>daily?startDaily():startStage(cur);
   if(fails>=2&&S.sol&&best.h>0){$('rh').hidden=false;$('rh').textContent='ヒントを使う（のこり'+best.h+'）';$('rh').onclick=()=>{placed=[];daily?startDaily():startStage(cur);useHint()}}}
- openOv('res')}
+ openOv('res');if(!ok&&brkShown())brkDraw(lastBrk)}
 $('rx').onclick=()=>{closeOv('res');if((mode=='vs'||mode=='coop')&&mp){view='mp';openMp()}else setTab(mode=='daily'?'daily':'map')};
-function resultMp(ok,st){const vs=mode=='vs';$('rr').textContent=vs?'対戦':'協力';$('rh').hidden=true;$('mpRank').innerHTML='';
+function resultMp(ok,st){brkSheet(null);const vs=mode=='vs';$('rr').textContent=vs?'対戦':'協力';$('rh').hidden=true;$('mpRank').innerHTML='';
  if(ok){const ms=Date.now()-mp.startAt;if(vs)mp.r.presence({st:'win',ms,n:placed.length}).catch(()=>{});
   $('stars').innerHTML=[0,1,2].map(i=>STAR.replace('FILL',i<st?'#ffb81c':'#e6d5c2')).join('');[...$('stars').children].forEach((el,i)=>{el.style.opacity=1;el.style.transform=''});
   $('rt').textContent=vs?'ゴール！':'みんなでクリア！';$('rp').textContent=vs?(ms/1000).toFixed(1)+'秒・グミ'+placed.length+'本':'力を合わせて渡れたよ';
@@ -988,12 +996,12 @@ function gummy(pts,col,hi,th){cx.lineCap='round';cx.lineJoin='round';const ba=cx
  cx.globalAlpha=ba*.85;cx.strokeStyle=hi;cx.lineWidth=Math.max(1.5,th*.28);tubePath(pts,-th*.2);cx.stroke();cx.globalAlpha=ba}
 // 前回の失敗の記憶：通った道を点線で、失敗した場所に印（Angry Birds の弾道の記憶と同じ考え方）
 function drawMemo(){if(!memo||state!='build')return;cx.save();
- cx.fillStyle='rgba(255,255,255,.55)';memo.path.forEach(([x,y],i)=>{if(i%2)return;cx.beginPath();cx.arc(x,y,2.6,0,7);cx.fill()});
+ cx.fillStyle='rgba(255,255,255,.55)';memo.path.forEach(([x,y],i)=>{if(i%2)return;cx.beginPath();cx.arc(x,y,2.6,0,7);cx.fill()});if(memo.brk){cx.restore();return drawMemoBrk()}
  const p=.5+.5*Math.sin(time*5),x=memo.x,y=memo.y;cx.globalAlpha=.85;cx.strokeStyle='#ff2d4f';cx.lineWidth=3;cx.beginPath();cx.arc(x,y,13+p*5,0,7);cx.stroke();
  cx.lineWidth=4;cx.lineCap='round';cx.beginPath();cx.moveTo(x-6,y-6);cx.lineTo(x+6,y+6);cx.moveTo(x+6,y-6);cx.lineTo(x-6,y+6);cx.stroke();
  cx.globalAlpha=1;cx.font='800 12px "M PLUS Rounded 1c",sans-serif';cx.textAlign='center';cx.lineJoin='round';cx.lineWidth=4;cx.strokeStyle='#fff';cx.strokeText('前回ここで',x,y-24);cx.fillStyle='#ff2d4f';cx.fillText('前回ここで',x,y-24);cx.restore()}
 function drawRope(rp){const t=TYPES[rp.type],runs=[],k=glide(rp),N=k>0?rp.nodes.map((n,i)=>({x:n.x+rp.from[i][0]*k,y:n.y+rp.from[i][1]*k})):rp.nodes;let run=[N[0]];
- rp.springs.forEach(sp=>{if(sp.ok)run.push(N[sp.b]);else{runs.push(run);run=[N[sp.b]]}});runs.push(run);
+ rp.springs.forEach(sp=>{if(sp.ok)run.push(N[sp.b]);else{runs.push(run);run=[N[sp.b]]}});runs.push(run);memoGlow(rp,N);
  if(tapRope&&tapRope.r===rp&&!tapRope.off){cx.lineCap='round';cx.lineJoin='round';cx.strokeStyle='#fff';cx.lineWidth=rp.th+9;tubePath(N,0);cx.stroke();cx.strokeStyle='#ff2d4f';cx.lineWidth=rp.th+4;tubePath(N,0);cx.stroke()}
  const danger=state=='run'?Math.min(1,Math.max(0,(curStrain(rp)-.22)/.1)):0;
  if(rp.melt)cx.globalAlpha=1-rp.melt*.35;for(const pts of runs)if(pts.length>1)gummy(pts,danger>.5&&Math.sin(time*30)>0?'#ff8a9e':t.col,t.hi,rp.th*(1-danger*.25));cx.globalAlpha=1}
@@ -1084,6 +1092,63 @@ function drawLinks(){if(!S.link)return;if(linkFlash>0)linkFlash=Math.max(0,linkF
   cx.restore()})}
 function drawHeartBadge(i,x,y){let k=-1;S.link.forEach(([a,b],j)=>{if(a==i||b==i)k=j});if(k<0)return;const c=LKC[k%3],on=linkOn(k),bx=x-13,by=y-14,s=on?8.5+Math.max(0,Math.sin(time*6))*1.2:8;
  cx.save();cx.fillStyle='#fff';heartP(bx,by,s+2.6);cx.fill();cx.fillStyle=c;heartP(bx,by,s);cx.fill();if(on){cx.fillStyle='rgba(255,255,255,.85)';cx.beginPath();cx.arc(bx-2.5,by-2.5,1.8,0,7);cx.fill()}cx.restore()}
+// ---- the first bridge that broke: what happened (facts only), its picture on the result sheet, its mark on the board ----
+// called from onBreak() inside step(): nothing here writes to the world, so the run is not changed
+function brkRecord(r,x,y){const i=r.springs.findIndex(q=>{if(q.ok)return false;const A=r.nodes[q.a],B=r.nodes[q.b];return (A.x+B.x)/2===x&&(A.y+B.y)/2===y}),sp=r.springs[i],A=r.nodes[sp.a],B=r.nodes[sp.b],n=r.nodes,e=n[n.length-1];
+ const hit=(w.spikes||[]).some(q=>segHitsSpike(A.x,A.y,B.x,B.y,q,r.th/2)),why=hit?'spike':(r.melt||0)>=.2?(r.type=='melt'?'melt':'heat'):'pull';
+ // on it: touching from above now, or this bridge is the last thing it stood on and it is still over it (a small bounce)
+ const over=c=>c.x>Math.min(n[0].x,e.x)-c.R&&c.x<Math.max(n[0].x,e.x)+c.R&&c.y<POOL;
+ const on=chars(w).filter(c=>!c.dead&&(c.stood===r&&over(c)||n.some((p,k)=>{if(!k)return false;const q=segCol(c.x,c.y,n[k-1].x,n[k-1].y,p.x,p.y);return q.d<c.R+r.th/2&&(c.y-q.cy)/(q.d||1)<-.3}))).map(c=>!!c.big);
+ // a very short bridge can blow up in the physics: its picture then uses the straight line between its pegs
+ const line=(o,p,k,q=o.nodes,z=q[q.length-1],f=k/(q.length-1))=>Math.abs(p.x)<2000&&Math.abs(p.y)<2000?{x:p.x,y:p.y}:{x:q[0].x+(z.x-q[0].x)*f,y:q[0].y+(z.y-q[0].y)*f};
+ if(!(Math.abs(x)<2000&&Math.abs(y)<2000)){const p=line(r,{x,y},i+.5);x=p.x;y=p.y}
+ return {x,y,type:r.type,a:pegAt(n[0]),b:pegAt(e),i,f:(i+.5)/r.springs.length,why,on,rode:!!r.rode,
+  snap:{me:w.ropes.indexOf(r),ropes:w.ropes.map(o=>({type:o.type,th:o.th,melt:o.melt,nodes:o.nodes.map((p,k)=>line(o,p,k)),springs:o.springs.map(q=>({a:q.a,b:q.b,ok:q.ok}))})),
+   chars:chars(w).map(c=>({x:c.x,y:c.y,vx:0,vy:0,R:c.R,big:c.big,dead:c.dead,sq:0,rot:0,gr:null,sweat:1})),candies:(w.candies||[]).map(k=>({...k}))}}}
+function brkRode(){for(const c of chars(w))if(c.gr){c.stood=c.gr.r||0;if(c.stood)c.stood.rode=1}}
+// is the broken bridge the thing to show? steep / candy keep their own words; a spike does too unless Gumin was on the bridge when it broke
+function brkShown(){return lastBrk&&(mode=='stage'||mode=='daily')&&(['fall','heavy','stuck'].includes(failWhy)||failWhy=='spike'&&lastBrk.on.length>0)?lastBrk:null}
+function brkText(k){const who=k.on.length>1?'グミンたちがわたっている時に、':k.on.length?(k.on[0]?'大きなグミン':'グミン')+'がわたっている時に、':k.rode?'グミンが乗ったあとに、':'グミンが乗る前に、';
+ return [TYPES[k.type].name+'の橋が切れた',who,{spike:'トゲに当たって',heat:'ランプの熱で弱って',melt:'とけて弱くなって',pull:'のびすぎて'}[k.why]]}
+function brkSheet(k){$('res').classList.toggle('brk',!!k);if(!k)return;const t=brkText(k);
+ $('rp').innerHTML=`<b><i style="background:${TYPES[k.type].col}"></i>${t[0]}</b><span>${t[1]}</span><span>${t[2]}</span>`;$('brkC').setAttribute('aria-label',t.join(' '))}
+// the moment it broke, drawn once with the game's own brushes (cx, w and state are lent and given back)
+function brkDraw(k){const c=$('brkC'),d=Math.min(devicePixelRatio||1,3),cw=c.clientWidth,ch=c.clientHeight;if(!cw)return;c.width=cw*d;c.height=ch*d;
+ const o=k.snap,me=o.ropes[k.snap.me],pts=me.nodes.concat(o.chars.filter(q=>q.y<POOL).flatMap(q=>[{x:q.x-q.R,y:q.y-q.R-8},{x:q.x+q.R,y:q.y+q.R}]));
+ const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y),x0=Math.min(...xs)-26,x1=Math.max(...xs)+26,y0=Math.min(...ys)-20,y1=Math.max(...ys)+22,z=Math.min(cw/Math.max(210,x1-x0),ch/(y1-y0)),vw=cw/z,vh=ch/z;
+ const X=(x0+x1)/2-vw/2,Y=(y0+y1)/2-vh/2,k0=[cx,w,state];
+ try{cx=c.getContext('2d');w={...w,ropes:o.ropes,chars:o.chars,candies:o.candies};state='brk';cx.setTransform(d*z,0,0,d*z,-X*z*d,-Y*z*d);
+  cx.fillStyle='#8fdcec';cx.fillRect(X,Y,vw,vh);cx.fillStyle='#1391b0';cx.fillRect(X,POOL,vw,vh);
+  for(const i of S.float){const [x,y]=S.pegs[i];cx.fillStyle='#fff6e6';cx.fillRect(x-3.5,y,7,POOL-y)}
+  S.blocks.forEach((b,i)=>{const l=i?b.x:Math.min(X,b.x)-20,r=i==S.blocks.length-1?Math.max(X+vw,b.x+b.w)+20:b.x+b.w;cx.fillStyle='#5a3424';rr(l,b.y,r-l,H,10);cx.fill();cx.fillStyle='#fff6e6';rr(l,b.y-4,r-l,15,7);cx.fill()});
+  drawHeat();o.ropes.forEach((r,i)=>{if(i!=o.me)drawRope(r)});
+  cx.fillStyle='rgba(214,243,248,.42)';cx.fillRect(X,Y,vw,vh);// everything but the broken bridge steps back
+  // the two halves, their ends pulled a little apart so the cut can be seen at this size
+  const N=me.nodes,L=N.slice(0,k.i+1),R=N.slice(k.i+1),cut=(q,s)=>{let left=7/z;while(q.length>1){const e=q[q.length-1],p=q[q.length-2],l=Math.hypot(e.x-p.x,e.y-p.y);if(l>left){q[q.length-1]={x:e.x+(p.x-e.x)*left/l,y:e.y+(p.y-e.y)*left/l};break}left-=l;q.pop()}return q};
+  const hs=[cut(L.slice()),cut(R.slice().reverse())].filter(q=>q.length>1),t=TYPES[k.type],th=Math.max(me.th,6/z);
+  cx.lineCap='round';cx.lineJoin='round';for(const [s,g] of [['#fff',11],['#ff2d4f',4]])for(const q of hs){cx.strokeStyle=s;cx.lineWidth=th+g/z;tubePath(q,0);cx.stroke()}
+  for(const q of hs)gummy(q,t.col,t.hi,th);
+  drawSpikes();drawCandies();
+  S.pegs.forEach(([x,y],i)=>{const m=i==k.a||i==k.b;cx.fillStyle=m?'#fff':'rgba(255,255,255,.7)';cx.beginPath();cx.arc(x,y,m?12.5:9,0,7);cx.fill();cx.fillStyle=m?'#ff4f6d':'#f0899b';cx.beginPath();cx.arc(x,y,m?9.5:7,0,7);cx.fill()});
+  {const m=offPeg(N,k.i+.5,22/z);brkMark(m.x,m.y,1/z)};for(const q of o.chars.slice().reverse())if(!q.dead)drawChar(q)}
+ finally{[cx,w,state]=k0}}
+// a point on the bridge at node index f, slid along it until it is d away from both its pegs (a break at the very end would hide the peg)
+function offPeg(n,f,d){const at=q=>{const i=Math.min(n.length-2,q|0),u=q-i;return {x:n[i].x+(n[i+1].x-n[i].x)*u,y:n[i].y+(n[i+1].y-n[i].y)*u}},E=n.length-1,far=p=>Math.min(Math.hypot(p.x-n[0].x,p.y-n[0].y),Math.hypot(p.x-n[E].x,p.y-n[E].y)),s=f<E/2?.25:-.25;let p=at(f);while(far(p)<d&&Math.abs(f-E/2)>.25){f+=s;p=at(f)}return p}
+// little burst with a crack: "it broke here" (not an x: the x on a bridge means "take off")
+function brkMark(x,y,s){cx.save();cx.translate(x,y);cx.scale(s,s);cx.lineJoin='round';cx.lineCap='round';cx.beginPath();for(let i=0;i<16;i++){const a=i*Math.PI/8+.2,r=i%2?8:14;cx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}cx.closePath();cx.strokeStyle='#fff';cx.lineWidth=5;cx.stroke();cx.fillStyle='#ff2d4f';cx.fill();
+ cx.strokeStyle='#fff';cx.lineWidth=2.6;cx.beginPath();cx.moveTo(2,-7);cx.lineTo(-2,-2);cx.lineTo(2.5,1);cx.lineTo(-1.5,7);cx.stroke();cx.restore()}
+// back on the board: the same bridge (same pegs, same gummy) wears the mark; taken off, only a faint dotted trace stays
+function memoRope(){const k=memo&&memo.brk;if(!k||state!='build')return null;return w.ropes.find(r=>{if(r.theirs||r.type!=k.type)return false;const a=pegAt(r.nodes[0]),b=pegAt(r.nodes[r.nodes.length-1]);return a==k.a&&b==k.b||a==k.b&&b==k.a})||null}
+function memoAt(r){const k=memo.brk,n=r.nodes,f=(pegAt(n[0])==k.a?k.f:1-k.f)*(n.length-1),p=offPeg(n,f,25),a=n[0],b=n[n.length-1];return Math.abs(p.x)<2000&&Math.abs(p.y)<2000?p:{x:(a.x+b.x)/2,y:(a.y+b.y)/2}}
+function memoGlow(rp,N){if(!memo||!memo.brk||tapRope&&tapRope.r===rp||memoRope()!==rp)return;cx.save();cx.lineCap='round';cx.lineJoin='round';cx.globalAlpha=RM?.9:.75+.25*Math.sin(time*4);cx.strokeStyle='#fff';cx.lineWidth=rp.th+12;tubePath(N,0);cx.stroke();cx.strokeStyle='#ff2d4f';cx.lineWidth=rp.th+4;tubePath(N,0);cx.stroke();cx.restore()}
+function drawMemoBrk(){const k=memo.brk,r=memoRope();cx.save();
+ if(!r){if(!w.ropes.some(q=>{const a=pegAt(q.nodes[0]),b=pegAt(q.nodes[q.nodes.length-1]);return a==k.a&&b==k.b||a==k.b&&b==k.a})){const a=peg(k.a),b=peg(k.b);cx.globalAlpha=.5;cx.strokeStyle='#fff';cx.lineWidth=3;cx.lineCap='round';cx.setLineDash([1,9]);cx.beginPath();cx.moveTo(a.x,a.y);cx.lineTo(b.x,b.y);cx.stroke()}cx.restore();return}
+ const p=memoAt(r);brkMark(p.x,p.y,1);
+ // the words go where they cover no peg, spike, candy, button or Gumin; the place is kept while it stays about as good
+ const t='前回ここで切れた';cx.font='800 12px "M PLUS Rounded 1c",sans-serif';const hw=cx.measureText(t).width/2+3,ob=S.pegs.map(q=>[q[0],q[1],20]).concat((w.spikes||[]).map(q=>[q.x,q.y,q.r+6]),(w.candies||[]).map(q=>[q.x,q.y,17]),chars(w).map(q=>[q.x,q.y,q.R+8]),w.ropes.filter(q=>!q.theirs).map(q=>[...cutAt(q),13]),(S.jelly||[]).map(j=>[j[0],j[1]-18,30]));
+ const score=([dx,dy])=>{const x=Math.max(hw+4,Math.min(W-hw-4,p.x+dx)),y=p.y+dy;let s=Math.hypot(x-p.x,dy)*.25;for(const [a,b,R] of ob)s+=Math.max(0,R-Math.hypot(Math.max(0,Math.abs(a-x)-hw),Math.max(0,Math.abs(b-y)-7)))*4;for(const q of w.ropes)for(const n of q.nodes)if(Math.abs(n.x-x)<hw&&Math.abs(n.y-y)<14)s+=1.5;return s};
+ let best=memo.lab&&score(memo.lab)-12;if(!memo.lab)best=1e9;for(const dy of [-28,30,-44,46,-62,64])for(const dx of [0,-40,40,-75,75]){const s=score([dx,dy]);if(s<best){best=s;memo.lab=[dx,dy]}}
+ const x=Math.max(hw+4,Math.min(W-hw-4,p.x+memo.lab[0])),y=p.y+memo.lab[1]+4;cx.textAlign='center';cx.lineJoin='round';cx.lineWidth=4;cx.strokeStyle='#fff';cx.strokeText(t,x,y);cx.fillStyle='#d9203f';cx.fillText(t,x,y);cx.restore()}
 // ---- game feel: hit-stop, camera, squash, footsteps, peg wobble, little particles ----
 let hitstop=0,lookAt=null,flashRope=null;const pegT={},pegA={};
 function pegHit(i,a=1){pegT[i]=time;pegA[i]=a}

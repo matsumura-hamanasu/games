@@ -94,6 +94,13 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stro
 .act .ask small{display:block;font-size:.7rem;opacity:.8;font-weight:700}
 .act.ask{box-shadow:0 5px 0 #f0c9d8,0 0 0 4px var(--acc)}
 .act.ask .ask{opacity:1;scale:1}
+.act .why{position:absolute;top:-13px;left:50%;translate:-50% 0;height:21px;border-radius:11px;padding:0 10px;background:var(--ink);color:#fff;font-size:.72rem;line-height:21px;white-space:nowrap;opacity:0;scale:.85;transition:opacity .2s var(--ease),scale .25s var(--ease);pointer-events:none}
+.act.dead{box-shadow:0 5px 0 #f0c9d8,0 0 0 3px var(--acc)}
+.act.dead .why{opacity:1;scale:1}
+.act.dead.nudge .i{animation:nudge .7s var(--ease) 2}
+@keyframes nudge{35%{transform:translateX(-5px)}70%{transform:translateX(1px)}}
+.left{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0 6px}
+.left .cchip{background:var(--surf2);color:var(--ink)}
 .act .bd{position:absolute;top:-6px;right:-4px;min-width:22px;height:22px;border-radius:11px;background:var(--acc);color:#fff;font-size:.72rem;display:grid;place-items:center;padding:0 5px}
 #hand{position:fixed;left:0;top:0;width:60px;height:60px;pointer-events:none;z-index:10;display:none;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}
 /* シート */
@@ -125,7 +132,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stro
 .stat small{display:block;font-size:.72rem;color:var(--sub);font-weight:700}
 .stat b{font-size:1.4rem}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:13}
-@media(prefers-reduced-motion:reduce){.logo h1 span,.node.cur{animation:none}}
+@media(prefers-reduced-motion:reduce){.logo h1 span,.node.cur,.act.dead.nudge .i{animation:none}}
 </style>
 </head>
 <body>
@@ -147,7 +154,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stro
     <div class="goal glass" style="flex:1;margin:0"><div class="lv"><span id="wName">はじめて</span><b class="num" id="lvName">1-1</b></div><div class="cols" id="cols"></div><div class="moves num" id="moves"><small>のこり</small><b id="mvN">5</b></div></div></div>
   <div id="stage"><canvas id="cv"></canvas><div id="toast"></div></div>
   <div class="acts">
-    <button class="act" data-a="undo" id="bUndo"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg>もどす</button>
+    <button class="act" data-a="undo" id="bUndo"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg>もどす<span class="why" id="undoWhy" role="status"></span></button>
     <button class="act" data-a="hint" id="bHint"><svg class="i" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0012 3z"/></svg>ヒント<span class="bd num" id="hintN">3</span><span class="ask" aria-hidden="true">もういちど おすと ヒント<small>★は 2つまでに なるよ</small></span></button>
     <button class="act" data-a="retry"><svg class="i" viewBox="0 0 24 24"><path d="M20 12a8 8 0 11-2.3-5.7"/><path d="M20 4v5h-5"/></svg>やりなおし</button>
   </div>
@@ -281,7 +288,9 @@ const SFX={
  // あな: 0秒=ふちにはまる「ぽ」 → .09秒=底について ふたになる「どすっ」＋落ちついた C-G
  plug(){AU.tone(392,{d:.08,v:.12});AU.tone(261.63,{at:.09,d:.26,v:.34,to:65.41,sl:.12});AU.noise({at:.09,d:.09,f:320,v:.2,ft:'lowpass'});AU.tone(523.25,{at:.16,d:.22,v:.09,type:'triangle'});AU.tone(783.99,{at:.16,d:.22,v:.06,type:'triangle'})},
  rewind(k,n){AU.tone(420+260*k/n,{d:.08,v:.09,to:520+300*k/n,type:'triangle'});if(k===n)AU.tone(PENTA[4],{d:.2,v:.1,at:.03,type:'triangle'})},
- undo(){AU.tone(700,{d:.09,v:.1,to:420,type:'triangle'})}};
+ undo(){AU.tone(700,{d:.09,v:.1,to:420,type:'triangle'})},
+ // 手づまりの知らせ: くっつく音と同じ音階で 2つ下がる、小さい音
+ stuck(){AU.tone(PENTA[2]*.5,{d:.16,v:.07,type:'triangle'});AU.tone(PENTA[0]*.5,{at:.13,d:.24,v:.07,type:'triangle'})}};
 // BGM: ゆったりしたC調ペンタトニック。効果音と同じ音階なので重なっても濁らない
 const bgm={on:false,step:0,next:0,start(){if(this.on)return;this.on=true;this.next=AU.c.currentTime+.1;this.t0=this.next;setInterval(()=>this.tick(),90)},
  tick(){const c=AU.c;if(!c)return;AU.b.gain.setTargetAtTime(SV.bgm&&SV.snd&&!document.hidden?.55:0,c.currentTime,.3);const spb=60/96/2;
@@ -660,7 +669,7 @@ function fixHud(){const e=$('cols');if(!G.n0||!e.offsetParent)return false;const
 function hud(init){const left=Math.max(0,lim()-G.used),m=$('moves');$('mvN').textContent=left;m.classList.toggle('low',left<=2);if(!init){m.classList.remove('tick');void m.offsetWidth;m.classList.add('tick')}
  const n=colCount();$('cols').innerHTML=chips(n,init?null:hud.prev||{});
  hud.prev=n;$('cols').querySelectorAll('canvas').forEach(cv=>miniGum(cv,cv.parentNode.dataset.c));
- $('bUndo').disabled=!GB.hist.length;$('hintN').textContent=G.hint;$('bHint').disabled=G.hint<=0}
+ $('bUndo').disabled=!GB.hist.length;$('hintN').textContent=G.hint;$('bHint').disabled=G.hint<=0;stuck()}
 function miniGum(cv,c){const x=cv.getContext('2d'),C=COL[c];x.clearRect(0,0,52,52);x.fillStyle=C.d;x.beginPath();x.roundRect?x.roundRect(5,6,42,42,14):x.rect(5,6,42,42);x.fill();
  const g=x.createLinearGradient(0,4,0,46);g.addColorStop(0,C.l);g.addColorStop(.4,C.c);g.addColorStop(1,C.d);x.fillStyle=g;x.beginPath();x.roundRect?x.roundRect(7,6,38,38,12):x.rect(7,6,38,38);x.fill();
  x.fillStyle='#3b0d22';x.beginPath();x.ellipse(19,24,3,4,0,0,7);x.ellipse(33,24,3,4,0,0,7);x.fill();x.fillStyle='rgba(255,255,255,.6)';x.beginPath();x.ellipse(17,13,6,3,-.5,0,7);x.fill()}
@@ -680,7 +689,7 @@ const FIT={w:undefined,q:null,no:0,good:0,bad:1e9,lim:0,g:null,ans:null,wait:[],
  // 手をうった時: 新しい形はまだ分からない
  moved(){const u=GB.hist.length;if(this.g===G){this.good=Math.min(this.good,u-1);if(this.bad>=u)this.bad=1e9;this.ans=null}this.pump()},
  take(q,r){const u=this.sync();if(q.g!==G||q.lim!==this.lim||q.i>u||q.s!==this.at(q.i).join(''))return;
-  if(r){this.good=Math.max(this.good,q.i);if(q.i===u)this.ans={s:q.s,n:r.n,d:r.d}}else this.bad=Math.min(this.bad,q.i)},
+  if(r){this.good=Math.max(this.good,q.i);if(q.i===u)this.ans={s:q.s,n:r.n,d:r.d}}else this.bad=Math.min(this.bad,q.i);stuck()},
  // つぎに調べる形: 分かっていない所の一番あと（のこり手数が少ないほど早くすむ）
  next(){const u=this.sync(),hi=Math.min(this.bad,u+1);if(this.good+1<hi)return hi-1;if(this.good===u&&this.wait.some(w=>w.path)&&!(this.ans&&this.ans.s===this.at(u).join('')))return u;return-1},
  pump(){for(;;){const i=this.next();if(i<0){const w=this.wait;this.wait=[];w.forEach(o=>o.f());return}
@@ -690,6 +699,17 @@ const FIT={w:undefined,q:null,no:0,good:0,bad:1e9,lim:0,g:null,ans:null,wait:[],
  // 何手もどすと 残り手数で解けるか（0=今のまま解ける）。分かったら f()
  ask(path,f){this.sync();this.wait.push({path,f});this.pump()},
  back(){return this.sync()-this.good},known(){return this.next()<0}};
+// ---------- 手づまりの知らせ ----------
+// 残り手数では もう解けないと 計算で言い切れた時だけ（FIT.bad）、「もどす」のふちと小さい札で知らせる。どこへ動かすか・何手もどすかは言わない。
+// 自分で気づく間をとる: 手づまりになった手の 次の手が落ちついてから。手を止めて考えこんだ時は 10秒で。あと1手なら すぐ紙が出るので言わない。
+// 一度出たら、解ける形にもどるまで出したまま（1手もどしただけで消えると「もう だいじょうぶ」と読めてしまう）。音と動きは 1つの面で1回だけ。
+let stuckT=null,stuckAt=null;
+function stuck(late){const b=$('bUndo'),u=FIT.sync(),dead=!G.over&&!GB.rw&&FIT.bad<=u,on=b.classList.contains('dead');
+ let show=dead&&on;if(dead&&!on&&!GB.anim)show=late===true||(FIT.bad<u&&lim()-u>=2);
+ if(!dead||show||GB.anim){clearTimeout(stuckT);stuckAt=null}
+ else if(stuckAt!==GB.cur){clearTimeout(stuckT);const c=stuckAt=GB.cur;stuckT=setTimeout(()=>{if(stuckAt!==c)return;stuckAt=null;if(scr==='game'&&GB.cur===c&&!GB.anim&&!$('scrim').classList.contains('on'))stuck(true)},10000)}
+ if(show===on)return;b.classList.toggle('dead',show);b.classList.remove('nudge');$('undoWhy').textContent=show?'手づまり':'';
+ if(show&&!G.told){G.told=true;b.classList.add('nudge');SFX.stuck();vib(8)}}
 GB.o.onRewind=k=>{if(k)$('mvN').textContent=Math.max(0,lim()-G.used-k);else hud()};
 GB.o.canMove=()=>!G.over&&G.used<lim();
 GB.o.onStart=()=>{G.used++;hideHand();hintAsk(false);hud();FIT.moved()};
@@ -778,9 +798,10 @@ function win(){const g=G,st=starsFor();SFX.win();vib([20,40,30]);confetti();
 // 手数ぎれ: 「もどす」は まだ解ける最後の形まで1回で。何手かを紙に書く（1手だけなら いつもの形）。「＋2手」は あと2手以内でとける時だけ
 const UNDO='<svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg>';
 function lose(){const g=G,more=!G.extra&&!!fit(GB.T,GB.W,GB.H,GB.cur.g,2);SFX.lose();vib(40);for(const id in GB.vis)GB.vis[id].no=1.2;
- openSheet(`<div class="ribbon">手数ぎれ</div><h2>おしい！</h2><p>のこり ${groupsLeft(GB.cur.g,GB.W,GB.H)} かたまり。<br><span id="loseTx">さいたんは ${G.L.opt}手だよ。</span></p>
+ openSheet(`<div class="ribbon">手数ぎれ</div><h2>おしい！</h2><p>まだ くっついて いない グミ</p><div class="left">${chips(Object.fromEntries(Object.entries(colCount()).filter(e=>e[1]>1)))}</div><p><span id="loseTx">さいたんは ${G.L.opt}手だよ。</span></p>
   <div class="row"><button class="sq" data-a="undoLose" id="bBack" aria-label="もどす">${UNDO}</button><button class="btn" data-a="retry" data-nomodal>もういちど</button></div>
   ${more?'<div class="row"><button class="btn2" data-a="more">＋2手で つづける（★1になるよ）</button></div>':''}`);
+ $('sheet').querySelectorAll('.cchip canvas').forEach(cv=>miniGum(cv,cv.parentNode.dataset.c));
  FIT.ask(false,()=>{const b=$('bBack');if(G!==g||!b)return;const n=FIT.back();b.setAttribute('aria-label',n+'手 もどす');$('loseTx').textContent=n<g.used?`${n}手 もどすと まだ とけるよ。`:'はじめから ちがう じゅんばんで やってみよう。';if(n<2)return;
   b.innerHTML=`${UNDO}<span class="num">${n}手 もどす</span>`;b.style.cssText='width:auto;padding:0 18px 0 14px;display:flex;align-items:center;gap:6px;font-weight:800;white-space:nowrap'})}
 function undoLose(){const g=G;if(!g.over||g.backing)return;g.backing=true;FIT.ask(false,()=>{g.backing=false;if(G!==g||!g.over||!$('bBack'))return;const n=Math.max(1,FIT.back());closeSheet(true);g.over=false;g.backT=performance.now()+450;// 紙のボタンの2度押しが 下の「もどす」に落ちないように

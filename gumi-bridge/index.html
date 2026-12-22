@@ -273,6 +273,11 @@ const CH={M:5,R:14,spd:75};
 // plan() decides per run: the puzzle answer is still judged by the original rules (the run without smooth),
 // and smooth is only used when it ends the same way, so every checked stage keeps its one answer.
 const SM={amax:90,grip:2,brake:1.1,react:1.1,step:12,slip:0.7};
+// seam walk (w.smooth==2): the same smooth run, but it does not snag on seams (rope end against a peg or block, the wedge between
+// two crossing ropes) and is not thrown back by a rope it lands on. coy: seconds it keeps pushing after contact flickers.
+// push: extra grip while it hardly moves. up/ud: climbs no faster than `up`, the rest of the bounce is damped by `ud`. back: damping of backward slides
+const SEAM={2:{coy:.1,push:1,up:80,ud:15,back:25}};
+const RUNS=[2,1];// tried in this order; the first run that ends like the original rules is the one shown
 function thick(type,L){return Math.max(4,Math.min(17,({hard:16,set:14}[type]||13)*Math.sqrt(80/Math.max(L,20))))}
 function mkRope(a,b,type){
   const t=TYPES[type],L=Math.hypot(b.x-a.x,b.y-a.y),n=Math.max(6,Math.round(L/12));
@@ -290,7 +295,7 @@ function chars(w){return w.chars||[w.ch]}
 function step(w){
  for(const r of w.ropes){if(!w.go)continue;let rate=r.type=='melt'?(w.heat||1):0;const hz=inHeat(r,w);if(hz>0)rate+=(r.type=='hard'?0.25:1.6)*Math.min(1,hz*3);
   if(rate>0){r.mt+=DT*rate;const f=Math.max(0,1-r.mt/TYPES.melt.meltT);r.melt=1-f;r.k=r.k0*(0.2+0.8*f);r.c=r.c0*Math.sqrt(0.2+0.8*f);r.brk=TYPES[r.type].brk*(0.45+0.55*f);r.th=r.th0*(0.55+0.45*f)}}
- const CS=chars(w),sm=!!w.smooth;
+ const CS=chars(w),sm=!!w.smooth,sw=SEAM[w.smooth]||null;
  for(let s=0;s<SUB;s++){
   for(const c of CS){c.fx=0;c.fy=c.M*G;c.gr=null}
   for(const r of w.ropes)for(const n of r.nodes){n.fx=0;n.fy=r.m*G}
@@ -310,9 +315,12 @@ function step(w){
   if(w.live&&w.spikes)for(const q of w.spikes)if(Math.hypot(c.x-q.x,c.y-q.y)<c.R+q.r-2){c.dead=1;w.onPop&&w.onPop(c)}
   if(sm){c.steep=0;if(c.gr&&w.go&&!c.home){let FM=1.1;if(c.gr.r){const ns=c.gr.r.nodes,a=ns[0],b=ns[ns.length-1],L=a.x<=b.x?[a,b]:[b,a];c.slope=Math.atan2(L[0].y-L[1].y,L[1].x-L[0].x)*57.2958;FM=SM.grip;
       if(c.slope>SM.amax||(w.noGrip&&w.noGrip.includes(w.ropes.indexOf(c.gr.r)))){c.steep=1;c.slipT=(c.slipT||0)+h;c.steepR=c.gr.r;c.gr=null}}else{c.slope=0;if(c.gr.step>0&&c.gr.step<SM.step)FM=SM.grip}
+     if(sw){c.tn=c.gr?[-c.gr.ny,c.gr.nx,0]:null;c.as=Math.max(0,Math.min(1,(c.as||0)+(c.vx*c.vx+c.vy*c.vy<900||c.vx<8?h:-h)*4));if(FM>1.5)FM+=sw.push*c.as;
+      if(c.gr&&c.gr.r){if(c.vy<-sw.up)c.fy-=(c.vy+sw.up)*c.M*sw.ud;if(c.vx<0)c.fx-=c.vx*c.M*sw.back}}
      if(c.gr){const tx=-c.gr.ny,ty=c.gr.nx;const vt=c.vx*tx+c.vy*ty;let F=c.M*30*(CH.spd-vt);F=Math.max(-c.M*G*SM.brake,Math.min(c.M*G*FM,F));c.fx+=F*tx;c.fy+=F*ty;
       const Fr=Math.max(-c.M*G*SM.react,Math.min(c.M*G*SM.react,F));if(c.gr.A){c.gr.A.fx-=Fr*tx*(1-c.gr.t);c.gr.A.fy-=Fr*ty*(1-c.gr.t);c.gr.B.fx-=Fr*tx*c.gr.t;c.gr.B.fy-=Fr*ty*c.gr.t}}}
     else if(c.gr){c.fx-=c.vx*c.M*8}
+    else if(sw&&w.go&&!c.home&&c.tn&&(c.tn[2]+=h)<sw.coy){const F=Math.max(0,Math.min(c.M*G*SM.grip,c.M*30*(CH.spd-c.vx*c.tn[0]-c.vy*c.tn[1])));c.fx+=F*c.tn[0];c.fy+=F*c.tn[1]}
     if(w.go&&(c.mx==null||c.x>c.mx+6)){c.mx=c.x;c.slipT=0}}
   else{
   if(c.gr&&w.go&&!c.home){const tx=-c.gr.ny,ty=c.gr.nx;const vt=c.vx*tx+c.vy*ty;let F=c.M*30*(CH.spd-vt);const Fm=c.M*G*1.1;F=Math.max(-Fm,Math.min(Fm,F));c.fx+=F*tx;c.fy+=F*ty;
@@ -329,6 +337,11 @@ function mkWorld(S,ropes){const pg=i=>({x:S.pegs[i][0],y:S.pegs[i][1]}),b0=S.blo
  const chs=[{x:x0,y:b0.y-CH.R,vx:0,vy:0,M:CH.M,R:CH.R,rot:0,sq:0}];if(S.heavy)chs.push({x:x0-Math.min(24,x0-2),y:b0.y-20,vx:0,vy:0,M:8,R:19,rot:0,sq:0,big:1});
  const w={ropes:ropes.map(([a,b,t])=>mkRope(pg(a),pg(b),t)),blocks:S.blocks.map(b=>({x:b.x,y:b.y,w:b.w,h:640})),ch:chs[0],chars:chs,go:false,live:false,heat:S.heat||1,spikes:S.spikes||null,heatZ:S.heatZ||null,candies:(S.candies||[]).map(([x,y])=>({x,y,got:0}))};
  const lb=S.blocks[S.blocks.length-1];w.goal=lb.x+Math.min(40,lb.w-8);if(S.heavy){w.goal=lb.x+Math.min(30,lb.w-24)}return w}
+// one bridge, one result: the run always starts from this world. Same ropes => same order, same direction, same settling time,
+// whatever order they were hung in, from whichever peg, and however much they were swinging at GO. It is exactly the start the
+// solver (solve8.js run()) used when it certified "one answer" for each stage.
+function canonRopes(S,ropes){return ropes.map(([a,b,t])=>{const l=Math.min(a,b),m=Math.max(a,b);return S.pegs[l][0]<=S.pegs[m][0]?[l,m,t]:[m,l,t]}).sort((p,q)=>Math.min(p[0],p[1])-Math.min(q[0],q[1])||Math.max(p[0],p[1])-Math.max(q[0],q[1])||(p[2]<q[2]?-1:p[2]>q[2]?1:0))}
+function canonWorld(S,ropes){const w=mkWorld(S,canonRopes(S,ropes));for(let i=0;i<30;i++)step(w);return w}
 function outcome(w){const CS=chars(w);if(CS.some(c=>c.dead||c.y>595||c.slipT>SM.slip))return -1;for(const c of CS)if(c.x>w.goal)c.home=1;if(CS.every(c=>c.home)&&w.candies.every(k=>k.got))return 1;return 0}
 function budgetOk(S,ropes){if(!S.budget)return true;const used={};for(const [a,b,t] of ropes){used[t]=(used[t]||0)+Math.hypot(S.pegs[a][0]-S.pegs[b][0],S.pegs[a][1]-S.pegs[b][1])}for(const t in used)if(used[t]>(S.budget[t]||0)+0.5)return false;return true}
 // ---- logic gimmicks (static rules, shared by the game and the solver) ----
@@ -354,7 +367,7 @@ function simulate(w0,smooth,noGrip){const w=cloneW(w0);w.smooth=smooth;w.noGrip=
    return {res:'stuck',ng}}}
  return {res:'stuck',ng:[]}}
 function plan(w){w.smooth=false;w.noGrip=null;const o=simulate(w,false);let ng=null;if(o.res=='stuck'){if(!o.ng.length)return o;ng=o.ng}
- const s=simulate(w,true,ng);if((s.res=='win')==(o.res=='win')){w.smooth=true;w.noGrip=ng}return {res:o.res,smooth:w.smooth,ng}}
+ for(const lv of RUNS){const s=simulate(w,lv,ng);if((s.res=='win')==(o.res=='win')){w.smooth=lv;w.noGrip=ng;break}}return {res:o.res,smooth:w.smooth,ng}}
 </script>
 <script>
 {
@@ -373,6 +386,11 @@ const CH={M:5,R:14,spd:75};
 // plan() decides per run: the puzzle answer is still judged by the original rules (the run without smooth),
 // and smooth is only used when it ends the same way, so every checked stage keeps its one answer.
 const SM={amax:90,grip:2,brake:1.1,react:1.1,step:12,slip:0.7};
+// seam walk (w.smooth==2): the same smooth run, but it does not snag on seams (rope end against a peg or block, the wedge between
+// two crossing ropes) and is not thrown back by a rope it lands on. coy: seconds it keeps pushing after contact flickers.
+// push: extra grip while it hardly moves. up/ud: climbs no faster than `up`, the rest of the bounce is damped by `ud`. back: damping of backward slides
+const SEAM={2:{coy:.1,push:1,up:80,ud:15,back:25}};
+const RUNS=[2,1];// tried in this order; the first run that ends like the original rules is the one shown
 function thick(type,L){return Math.max(4,Math.min(17,({hard:16,set:14}[type]||13)*Math.sqrt(80/Math.max(L,20))))}
 function mkRope(a,b,type){
   const t=TYPES[type],L=Math.hypot(b.x-a.x,b.y-a.y),n=Math.max(6,Math.round(L/12));
@@ -390,7 +408,7 @@ function chars(w){return w.chars||[w.ch]}
 function step(w){
  for(const r of w.ropes){if(!w.go)continue;let rate=r.type=='melt'?(w.heat||1):0;const hz=inHeat(r,w);if(hz>0)rate+=(r.type=='hard'?0.25:1.6)*Math.min(1,hz*3);
   if(rate>0){r.mt+=DT*rate;const f=Math.max(0,1-r.mt/TYPES.melt.meltT);r.melt=1-f;r.k=r.k0*(0.2+0.8*f);r.c=r.c0*Math.sqrt(0.2+0.8*f);r.brk=TYPES[r.type].brk*(0.45+0.55*f);r.th=r.th0*(0.55+0.45*f)}}
- const CS=chars(w),sm=!!w.smooth;
+ const CS=chars(w),sm=!!w.smooth,sw=SEAM[w.smooth]||null;
  for(let s=0;s<SUB;s++){
   for(const c of CS){c.fx=0;c.fy=c.M*G;c.gr=null}
   for(const r of w.ropes)for(const n of r.nodes){n.fx=0;n.fy=r.m*G}
@@ -410,9 +428,12 @@ function step(w){
   if(w.live&&w.spikes)for(const q of w.spikes)if(Math.hypot(c.x-q.x,c.y-q.y)<c.R+q.r-2){c.dead=1;w.onPop&&w.onPop(c)}
   if(sm){c.steep=0;if(c.gr&&w.go&&!c.home){let FM=1.1;if(c.gr.r){const ns=c.gr.r.nodes,a=ns[0],b=ns[ns.length-1],L=a.x<=b.x?[a,b]:[b,a];c.slope=Math.atan2(L[0].y-L[1].y,L[1].x-L[0].x)*57.2958;FM=SM.grip;
       if(c.slope>SM.amax||(w.noGrip&&w.noGrip.includes(w.ropes.indexOf(c.gr.r)))){c.steep=1;c.slipT=(c.slipT||0)+h;c.steepR=c.gr.r;c.gr=null}}else{c.slope=0;if(c.gr.step>0&&c.gr.step<SM.step)FM=SM.grip}
+     if(sw){c.tn=c.gr?[-c.gr.ny,c.gr.nx,0]:null;c.as=Math.max(0,Math.min(1,(c.as||0)+(c.vx*c.vx+c.vy*c.vy<900||c.vx<8?h:-h)*4));if(FM>1.5)FM+=sw.push*c.as;
+      if(c.gr&&c.gr.r){if(c.vy<-sw.up)c.fy-=(c.vy+sw.up)*c.M*sw.ud;if(c.vx<0)c.fx-=c.vx*c.M*sw.back}}
      if(c.gr){const tx=-c.gr.ny,ty=c.gr.nx;const vt=c.vx*tx+c.vy*ty;let F=c.M*30*(CH.spd-vt);F=Math.max(-c.M*G*SM.brake,Math.min(c.M*G*FM,F));c.fx+=F*tx;c.fy+=F*ty;
       const Fr=Math.max(-c.M*G*SM.react,Math.min(c.M*G*SM.react,F));if(c.gr.A){c.gr.A.fx-=Fr*tx*(1-c.gr.t);c.gr.A.fy-=Fr*ty*(1-c.gr.t);c.gr.B.fx-=Fr*tx*c.gr.t;c.gr.B.fy-=Fr*ty*c.gr.t}}}
     else if(c.gr){c.fx-=c.vx*c.M*8}
+    else if(sw&&w.go&&!c.home&&c.tn&&(c.tn[2]+=h)<sw.coy){const F=Math.max(0,Math.min(c.M*G*SM.grip,c.M*30*(CH.spd-c.vx*c.tn[0]-c.vy*c.tn[1])));c.fx+=F*c.tn[0];c.fy+=F*c.tn[1]}
     if(w.go&&(c.mx==null||c.x>c.mx+6)){c.mx=c.x;c.slipT=0}}
   else{
   if(c.gr&&w.go&&!c.home){const tx=-c.gr.ny,ty=c.gr.nx;const vt=c.vx*tx+c.vy*ty;let F=c.M*30*(CH.spd-vt);const Fm=c.M*G*1.1;F=Math.max(-Fm,Math.min(Fm,F));c.fx+=F*tx;c.fy+=F*ty;
@@ -429,6 +450,11 @@ function mkWorld(S,ropes){const pg=i=>({x:S.pegs[i][0],y:S.pegs[i][1]}),b0=S.blo
  const chs=[{x:x0,y:b0.y-CH.R,vx:0,vy:0,M:CH.M,R:CH.R,rot:0,sq:0}];if(S.heavy)chs.push({x:x0-Math.min(24,x0-2),y:b0.y-20,vx:0,vy:0,M:8,R:19,rot:0,sq:0,big:1});
  const w={ropes:ropes.map(([a,b,t])=>mkRope(pg(a),pg(b),t)),blocks:S.blocks.map(b=>({x:b.x,y:b.y,w:b.w,h:640})),ch:chs[0],chars:chs,go:false,live:false,heat:S.heat||1,spikes:S.spikes||null,heatZ:S.heatZ||null,candies:(S.candies||[]).map(([x,y])=>({x,y,got:0}))};
  const lb=S.blocks[S.blocks.length-1];w.goal=lb.x+Math.min(40,lb.w-8);if(S.heavy){w.goal=lb.x+Math.min(30,lb.w-24)}return w}
+// one bridge, one result: the run always starts from this world. Same ropes => same order, same direction, same settling time,
+// whatever order they were hung in, from whichever peg, and however much they were swinging at GO. It is exactly the start the
+// solver (solve8.js run()) used when it certified "one answer" for each stage.
+function canonRopes(S,ropes){return ropes.map(([a,b,t])=>{const l=Math.min(a,b),m=Math.max(a,b);return S.pegs[l][0]<=S.pegs[m][0]?[l,m,t]:[m,l,t]}).sort((p,q)=>Math.min(p[0],p[1])-Math.min(q[0],q[1])||Math.max(p[0],p[1])-Math.max(q[0],q[1])||(p[2]<q[2]?-1:p[2]>q[2]?1:0))}
+function canonWorld(S,ropes){const w=mkWorld(S,canonRopes(S,ropes));for(let i=0;i<30;i++)step(w);return w}
 function outcome(w){const CS=chars(w);if(CS.some(c=>c.dead||c.y>595||c.slipT>SM.slip))return -1;for(const c of CS)if(c.x>w.goal)c.home=1;if(CS.every(c=>c.home)&&w.candies.every(k=>k.got))return 1;return 0}
 function budgetOk(S,ropes){if(!S.budget)return true;const used={};for(const [a,b,t] of ropes){used[t]=(used[t]||0)+Math.hypot(S.pegs[a][0]-S.pegs[b][0],S.pegs[a][1]-S.pegs[b][1])}for(const t in used)if(used[t]>(S.budget[t]||0)+0.5)return false;return true}
 // ---- logic gimmicks (static rules, shared by the game and the solver) ----
@@ -454,7 +480,7 @@ function simulate(w0,smooth,noGrip){const w=cloneW(w0);w.smooth=smooth;w.noGrip=
    return {res:'stuck',ng}}}
  return {res:'stuck',ng:[]}}
 function plan(w){w.smooth=false;w.noGrip=null;const o=simulate(w,false);let ng=null;if(o.res=='stuck'){if(!o.ng.length)return o;ng=o.ng}
- const s=simulate(w,true,ng);if((s.res=='win')==(o.res=='win')){w.smooth=true;w.noGrip=ng}return {res:o.res,smooth:w.smooth,ng}}
+ for(const lv of RUNS){const s=simulate(w,lv,ng);if((s.res=='win')==(o.res=='win')){w.smooth=lv;w.noGrip=ng;break}}return {res:o.res,smooth:w.smooth,ng}}
 const STAGES=[{"t":"はじめての橋","hint":"くぎから、となりのくぎまで指でグミをのばしてね。できたらGO！","blocks":[{"x":0,"y":400,"w":130},{"x":270,"y":400,"w":130}],"pegs":[[130,400],[270,400]],"float":[],"stock":{"soft":1},"par":1,"sol":[[0,1,"soft"]]},
 {"t":"のばしすぎ注意","hint":"のばすほどグミは細く弱くなるよ。遠すぎる橋はグミンの重さでちぎれちゃう。","blocks":[{"x":0,"y":400,"w":80},{"x":320,"y":400,"w":80}],"pegs":[[80,400],[320,400],[200,420]],"float":[2],"stock":{"soft":2},"par":2,"sol":[[0,2,"soft"],[2,1,"soft"]]},
 {"t":"かためグミ","hint":"黄色いかためグミは丈夫だけど、あまりのびない。","blocks":[{"x":0,"y":400,"w":110},{"x":290,"y":400,"w":110}],"pegs":[[110,400],[290,400],[200,445]],"float":[2],"stock":{"hard":2},"par":2,"sol":[[0,2,"hard"],[2,1,"hard"]]},
@@ -727,13 +753,13 @@ function goalHtml(){const t=(mode=='stage'||mode=='daily')?tryRec():{f:0,h:0};
  return ropeGoal()?[`<em>${S.par}本</em>・1回で★3`,`<em>${S.par}本1回</em>★3`]:['<em>1回で</em>わたれば★3','<em>1回で</em>★3']}
 function startStage(i,keep){mode='stage';cur=i;begin(STAGES[i],keep)}
 function startDaily(keep){mode='daily';if(!keep)dailyOpen=Date.now();begin(getDaily(),keep)}
-function begin(stg,keep){resShown=0;flashRope=null;planWait=0;planId++;physWorker();memo=keep&&stg===S?failMem:null;failMem=null;runPath=[];lastBrk=null;if(stg!==S)fails=0;S=stg;state='build';tFail=0;tutT=0;ghost=null;closeOv();
+function begin(stg,keep){resShown=0;flashRope=null;planWait=0;planReset(stg);physWorker();tapRope=null;memo=keep&&stg===S?failMem:null;failMem=null;runPath=[];lastBrk=null;if(stg!==S)fails=0;S=stg;state='build';tFail=0;tutT=0;ghost=null;closeOv();
  if(!keep)placed=[];stock={...(S.myStock||S.stock||S.budget)};for(const p of placed)stock[p.type]-=cost(p);
  w=mkWorld(S,[]);w.blocks.forEach(b=>b.h=H);w.won=false;w.onBreak=onBreak;w.onPop=onPopC;w.onCandy=onCandy;w.onHop=c=>{c.sq=-.7;c.air=0;sfx.hop();pop(c.x,c.y-22,'ぴょん','#fff');dust(c.x,c.y+c.R,6)};failWhy='';
  for(const p of placed)w.ropes.push(mkRope(peg(p.a),peg(p.b),p.type));
  if(!sel||!(sel in stock)||!hasStock(sel))sel=Object.keys(stock).find(hasStock)||Object.keys(stock)[0];
  parts=[];pops=[];retract=null;enterPlay();fit();ui();
- if(!keep){if(S.nw&&!(best.seen||{})[S.nw])showIntro(S.nw);else toast(S.hint)}}
+ if(!keep){if(S.nw&&!(best.seen||{})[S.nw])showIntro(S.nw);else toast(S.hint)}else if(placed.length)tapTip()}
 function showIntro(t){const rib=document.querySelector('#intro .ribbon');if(GIM[t]){const g=GIM[t];rib.textContent='新しいしかけ';$('iSw').className='sw gim';$('iSw').style.background='';$('iSw').innerHTML=g.ic;$('iT').textContent=g.name;$('iP').textContent=g.d;$('iB').innerHTML='';openOv('intro');sfx.place();return}
  rib.textContent='新しいグミ';$('iSw').className='sw';$('iSw').innerHTML='';const f=INFO[t];$('iSw').style.background=TYPES[t].col;$('iT').textContent=TYPES[t].name;$('iP').textContent=f.d;
  $('iB').innerHTML=`のび<div class="bar"><b style="width:${f.n*20}%"></b></div>つよさ<div class="bar"><b style="width:${f.s*20}%"></b></div>`;openOv('intro');sfx.place()}
@@ -747,13 +773,13 @@ function peg(i){return {x:S.pegs[i][0],y:S.pegs[i][1]}}
 function burst(x,y,c,n=14,sp=260){for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-.5)*sp,vy:-Math.random()*sp*.85,l:1,c,r:2+Math.random()*3.5})}
 function onBreak(r,x,y){if(state=='run'){hitstop=.09;if(!lastBrk)lastBrk=[x,y]}sfx.snap();vib([30,30,40]);shake=RM?0:10;pop(x,y,'ぷちっ！',TYPES[r.type].col);burst(x,y,TYPES[r.type].col)}
 function pop(x,y,t,c){pops.push({x,y,t,c,l:1})}
-function ui(){const many=Object.keys(S.myStock||S.stock||S.budget).length>2;if($('bot').classList.contains('many')!=many){$('bot').classList.toggle('many',many);fit()}$('lv').textContent=mode=='daily'?'デイリー':mode=='vs'?'対戦':mode=='coop'?'協力':'ステージ '+(cur+1);mpPublish();const b=state=='build';
+function ui(){const many=Object.keys(S.myStock||S.stock||S.budget).length>2;if($('bot').classList.contains('many')!=many){$('bot').classList.toggle('many',many);fit()}$('lv').textContent=mode=='daily'?'デイリー':mode=='vs'?'対戦':mode=='coop'?'協力':'ステージ '+(cur+1);mpPublish();const b=state=='build';if(b)planSoon();
  {const e=$('gl'),hs=goalHtml();if(e.dataset.h!=hs[0]||e.dataset.w!=innerWidth){e.dataset.h=hs[0];e.dataset.w=innerWidth;for(const h of hs){e.innerHTML=h;e.style.fontSize='';let f=parseFloat(getComputedStyle(e).fontSize);while(e.scrollWidth>e.clientWidth+1&&f>11){f-=1;e.style.fontSize=f+'px'}if(e.scrollWidth<=e.clientWidth+1)break}}}
  $('tray').innerHTML=Object.keys(S.myStock||S.stock||S.budget).map(k=>`<button class="gum glass ${k==sel?'sel':''}${S.budget?' len':''}" data-k="${k}" ${!hasStock(k)||!b?'disabled':''} aria-label="${TYPES[k].name} 残り${stock[k]}"><i style="background:${TYPES[k].col}"></i><em>${stock[k]}${S.budget?'<u>cm</u>':''}</em><small>${{soft:'やわらか',hard:'かため',set:'かたまる',melt:'とける'}[k]}</small></button>`).join('');
  $('go').disabled=!b;$('go').classList.toggle('ready',b&&placed.length>0&&!RM);$('undo').disabled=!b||!placed.length;$('undo').style.opacity=!b||!placed.length?.45:1;
  $('hn').textContent=best.h;$('hint').style.opacity=b?1:.45}
 $('tray').onclick=e=>{const b=e.target.closest('.gum');if(b&&!b.disabled){sel=b.dataset.k;sfx.tap(['soft','hard','set','melt'].indexOf(sel));vib(6);ui()}};
-$('undo').onclick=()=>{if(state!='build'||!placed.length)return;const p=placed.pop();pegHit(p.b,.8);stock[p.type]+=cost(p);const mine=w.ropes.filter(r=>!r.theirs);w.ropes.splice(w.ropes.indexOf(mine[mine.length-1]),1);sfx.boing();vib(8);ui()};
+$('undo').onclick=()=>{if(state!='build'||!placed.length)return;offStale();const p=placed.pop();pegHit(p.b,.8);stock[p.type]+=cost(p);const mine=w.ropes.filter(r=>!r.theirs);w.ropes.splice(w.ropes.indexOf(mine[mine.length-1]),1);sfx.boing();vib(8);ui()};
 $('reset').onclick=()=>{if(state!='build'||!placed.length)return;const keep=placed.slice();begin(S);toast('橋をぜんぶ外しました',5000,()=>{placed=keep;begin(S,true)})};
 $('go').onclick=()=>{au();if(state!='build'||lockT)return;{const nb=numBad(S,placed.concat(mode=='coop'&&mp?others().flatMap(o=>(o.presence.ropes||[]).map(r=>({a:r[0],b:r[1]}))):[]));if(nb!=null){const d=degOf(placed)[nb]||0,need=S.num[nb];pop(S.pegs[nb][0],S.pegs[nb][1]-30,d<need?'あと'+(need-d)+'本！':(d-need)+'本おおい！','#fff');pegHit(nb,1.4);sfx.deny();vib([30,40,30]);toast('数字くぎには、ちょうどその本数をつなごう',2600);return}const lb=linkBad(S,placed.concat(mode=='coop'&&mp?others().flatMap(o=>(o.presence.ropes||[]).map(r=>({a:r[0],b:r[1]}))):[]));if(lb){const A=S.pegs[lb[0]],B=S.pegs[lb[1]];pop((A[0]+B[0])/2,(A[1]+B[1])/2-24,'つないでね！','#fff');pegHit(lb[0],1.4);pegHit(lb[1],1.4);linkFlash=1;sfx.deny();vib([30,40,30]);toast('ハートのくぎどうしは、1本の橋で 直接つなごう',2600);return}}if(mode=='coop'&&mp){mp.r.presence({goAt:Date.now()+900});toast('GO！みんなの橋でスタート',1500);return}state='run';w.go=true;w.live=true;startRun();ghost=null;sfx.go();vib(15);w.px=null;w.pt=0;for(const c of chars(w)){c.sq=-.6;c.jv=-300;c.dist=0;c.air=0}pop(w.ch.x,w.ch.y-34,'いくよ！','#fff');hideToast();ui()};
 // hint: shows the next rope of a known answer as a dashed outline
@@ -766,24 +792,42 @@ $('hint').onclick=()=>useHint();
 // ---- input ----
 function toW(e){const r=cv.getBoundingClientRect(),bx=((e.clientX-r.left)-ox)/sc,by=((e.clientY-r.top)-oy)/sc;if(Math.abs(cam.z-1)<.001)return {x:bx,y:by};const F=camF();return {x:F.x+(bx-CAMC.x)/cam.z,y:F.y+(by-CAMC.y)/cam.z}}
 function nearPeg(p,ex){let bi=-1,bd=40;S.pegs.forEach((q,i)=>{if(i===ex)return;const d=Math.hypot(q[0]-p.x,q[1]-p.y);if(d<bd){bd=d;bi=i}});return bi}
-let tapRope=null;
-cv.addEventListener('pointerdown',e=>{au();if(state!='build'||view!='play'||over||lockT)return;const p=toW(e);const pi=nearPeg(p);
- if(pi>=0){if(!hasStock(sel)){pop(p.x,p.y-24,'グミがないよ','#fff');return}retract=null;drag={a:pi,rx:p.x,ry:p.y,x:p.x,y:p.y,id:e.pointerId,snapP:-1,t0:performance.now(),hist:[[p.x,p.y,performance.now()]]};cv.setPointerCapture(e.pointerId);stretchOn();sfx.grab();vib(10);tutT=-1;pegHit(pi,1);lookAt=p;return}
- for(let k=w.ropes.length-1;k>=0;k--){const r=w.ropes[k];if(r.theirs)continue;for(const sp of r.springs){const A=r.nodes[sp.a],B=r.nodes[sp.b];if(segCol(p.x,p.y,A.x,A.y,B.x,B.y).d<r.th/2+14){tapRope={r,x:p.x,y:p.y,sx:e.clientX,sy:e.clientY,id:e.pointerId};return}}}
+// taking one bridge off: tap it (or the x on it). Pegs own a drag, bridges own a tap: the finger decides by moving or not,
+// so a bridge can be tapped off right up to its pegs and a new bridge can still be pulled out from there.
+let tapRope=null;const TAP=12;// px the finger may wander and still be a tap
+function ropeD(r,p){let d=1e9;for(const sp of r.springs){const A=r.nodes[sp.a],B=r.nodes[sp.b],q=segCol(p.x,p.y,A.x,A.y,B.x,B.y).d;if(q<d)d=q}return d}
+// where the x sits: the point nearest the middle of the bridge that is clear of pegs, other bridges and their x
+function cutAt(r){if(r.cut==null||r.cutN!=w.ropes.length){const mine=w.ropes.filter(q=>!q.theirs),used=[];for(const q of mine){q.cutN=w.ropes.length;const n=q.nodes,L=n.length-1;let best=L>>1,bs=-1e9;
+   for(let i=1;i<L;i++){const p=n[i];let s=-Math.abs(i/L-.5)*50;for(const g of S.pegs)s-=Math.max(0,34-Math.hypot(g[0]-p.x,g[1]-p.y))*2;for(const o of w.ropes)if(o!==q)s-=Math.max(0,24-ropeD(o,p))*2;for(const u of used)s-=Math.max(0,36-Math.hypot(u.x-p.x,u.y-p.y))*3;if(s>bs){bs=s;best=i}}
+   q.cut=best;used.push(n[best])}}
+ const p=r.nodes[Math.min(r.cut,r.nodes.length-1)];return [p.x,p.y]}
+// the bridge meant by a tap at p: its x first, then the closest bridge; on a peg itself, none
+function ropeAt(p){let b=null,bd=24;for(const r of w.ropes){if(r.theirs)continue;const c=cutAt(r),d=Math.hypot(c[0]-p.x,c[1]-p.y);if(d<13&&d<bd){bd=d;b=r}}if(b)return b;bd=24;
+ if(S.pegs.some(q=>Math.hypot(q[0]-p.x,q[1]-p.y)<15))return null;for(const r of w.ropes){if(r.theirs)continue;const c=cutAt(r),d=Math.min(ropeD(r,p),Math.hypot(c[0]-p.x,c[1]-p.y)-4);if(d<r.th/2+18&&d<bd){bd=d;b=r}}return b}
+function tapTip(){if(!best.tr)toast('外したい橋だけ、×か橋をタップで外せるよ',4200)}
+function takeOff(t){const r=t.r,k=w.ropes.indexOf(r),i=w.ropes.filter(q=>!q.theirs).indexOf(r);if(k<0||i<0||state!='build')return;
+ const pl=placed[i],stg=S;stock[r.type]+=cost(pl);w.ropes.splice(k,1);placed.splice(i,1);if(!hasStock(sel))sel=r.type;
+ burst(t.x,t.y,TYPES[r.type].col,8,160);sfx.boing();vib(10);pop(t.x,t.y-12,'ぷるん','#fff');pegHit(pl.a,.5);pegHit(pl.b,.5);if(!best.tr){best.tr=1;save()}ui();
+ const at=placed.length;toast('橋を1本 外したよ',3200,()=>{if(S!==stg||state!='build'||placed.length!=at||w.ropes.includes(r)||stock[r.type]<cost(pl))return;w.ropes.splice(k,0,r);placed.splice(i,0,pl);stock[r.type]-=cost(pl);sfx.place(i);pegHit(pl.a,.6);pegHit(pl.b,1);ui()});offT=1}
+let offT=0;// the 元に戻す toast above is up; any other change of the bridges makes it stale
+function offStale(){if(offT){offT=0;if(toastUndo){toastUndo=null;hideToast()}}}
+cv.addEventListener('pointerdown',e=>{au();if(state!='build'||view!='play'||over||lockT)return;const p=toW(e);const pi=nearPeg(p),r=ropeAt(p);
+ if(r&&!drag){tapRope={r,x:p.x,y:p.y,sx:e.clientX,sy:e.clientY,id:e.pointerId,dry:pi>=0&&!hasStock(sel)};cv.setPointerCapture(e.pointerId)}
+ if(pi>=0){if(!hasStock(sel)){if(!r)pop(p.x,p.y-24,'グミがないよ','#fff');return}retract=null;drag={a:pi,rx:p.x,ry:p.y,x:p.x,y:p.y,id:e.pointerId,snapP:-1,t0:performance.now(),hist:[[p.x,p.y,performance.now()]]};cv.setPointerCapture(e.pointerId);stretchOn();sfx.grab();vib(10);tutT=-1;pegHit(pi,1);lookAt=p}
 });
 // gummy resists like rubber past 85% of its reach, tears when pulled through
 function reach(raw,lmax){const soft=lmax*.85;if(raw<=soft)return raw;return soft+rb(raw-soft,lmax*.35)}
-cv.addEventListener('pointermove',e=>{if(tapRope&&e.pointerId==tapRope.id&&Math.hypot(e.clientX-tapRope.sx,e.clientY-tapRope.sy)>10)tapRope=null;
+cv.addEventListener('pointermove',e=>{if(tapRope&&e.pointerId==tapRope.id&&Math.hypot(e.clientX-tapRope.sx,e.clientY-tapRope.sy)>TAP){if(tapRope.dry)pop(tapRope.x,tapRope.y-24,'グミがないよ','#fff');tapRope=null}
  if(!drag||e.pointerId!==drag.id)return;const p=toW(e),a=peg(drag.a),t=TYPES[sel];drag.rx=p.x;drag.ry=p.y;
  const raw=Math.hypot(p.x-a.x,p.y-a.y),L=reach(raw,lmaxOf(sel)),k=raw?L/raw:1;drag.x=a.x+(p.x-a.x)*k;drag.y=a.y+(p.y-a.y)*k;drag.L=L;
  const now=performance.now();drag.hist.push([drag.x,drag.y,now]);while(drag.hist.length>2&&now-drag.hist[0][2]>90)drag.hist.shift();
  stretchSet(L,L/lmaxOf(sel));lookAt={x:drag.x,y:drag.y};
  const sp=nearPeg(drag,drag.a);if(sp!=drag.snapP){drag.snapP=sp;if(sp>=0){vib(6);pegHit(sp,.5);if(ac)mallet(chordTone(1,79),.07,.08)}}
  if(L>lmaxOf(sel)*.995){const lm=lmaxOf(sel),ang=Math.atan2(p.y-a.y,p.x-a.x);onBreak({type:sel},a.x+Math.cos(ang)*lm*.6,a.y+Math.sin(ang)*lm*.6);pop(a.x,a.y-34,S.budget&&lm<t.lmax?'長さがたりない！':'のばしすぎ！','#fff');stretchOff();drag=null}});
-function setCheck(){if(!drag||sel!='set')return;if((performance.now()-drag.t0)/1000>TYPES.set.setT){const a=peg(drag.a);pop(drag.x,drag.y-26,'固まった！','#fff');sfx.snap();vib(20);
+function setCheck(){if(!drag||tapRope||sel!='set')return;if((performance.now()-drag.t0)/1000>TYPES.set.setT){const a=peg(drag.a);pop(drag.x,drag.y-26,'固まった！','#fff');sfx.snap();vib(20);
  retract={a:drag.a,type:sel,x:Spring(drag.x,()=>{}),y:Spring(drag.y,()=>{})};go(retract.x,a.x,.8,.3);go(retract.y,a.y,.8,.3,0,()=>{retract=null});stretchOff();drag=null}}
 function up(e){setCheck();
- if(tapRope&&e.pointerId==tapRope.id){const k=w.ropes.indexOf(tapRope.r),pk=w.ropes.filter(r=>!r.theirs).indexOf(tapRope.r);if(k>=0&&pk>=0&&state=='build'){const r=tapRope.r;stock[r.type]+=cost(placed[pk]);burst(tapRope.x,tapRope.y,TYPES[r.type].col,8,160);w.ropes.splice(k,1);placed.splice(pk,1);sfx.boing();vib(10);pop(tapRope.x,tapRope.y-12,'ぷるん','#fff');ui()}tapRope=null}
+ if(tapRope&&e.pointerId==tapRope.id){const t=tapRope;tapRope=null;if(e.type=='pointerup'){if(drag&&e.pointerId===drag.id){stretchOff();drag=null}takeOff(t);return}}
  if(!drag||e.pointerId!==drag.id)return;stretchOff();const p={x:drag.x,y:drag.y},b=nearPeg(p,drag.a);
  const taken=placed.concat(mode=='coop'&&mp?others().flatMap(o=>(o.presence.ropes||[]).map(r=>({a:r[0],b:r[1]}))):[]);
  if(b>=0&&!taken.some(q=>(q.a==drag.a&&q.b==b)||(q.a==b&&q.b==drag.a))){const L=Math.hypot(S.pegs[b][0]-S.pegs[drag.a][0],S.pegs[b][1]-S.pegs[drag.a][1]);
@@ -791,8 +835,8 @@ function up(e){setCheck();
   if(lineBlocked(peg(drag.a),peg(b),w)){pop(S.pegs[b][0],S.pegs[b][1]-26,'トゲにふれる！','#fff');sfx.deny();vib(20);pegHit(b,1)}
   else if(jb){pop((jb[0]+jb[2])/2,Math.min(jb[1],jb[3])-14,TYPES[jb[4]].name.replace('グミ','')+'しか通さない','#fff');jb.fl=1;sfx.deny();vib([20,30,20])}
   else if(cb){pop(S.pegs[b][0],S.pegs[b][1]-26,'からまっちゃう！','#fff');flashRope=[cb[0],cb[1],1];sfx.deny();vib([20,30,20])}
-  else if(L<=lmaxOf(sel)){placed.push({a:drag.a,b,type:sel});const r=mkRope(peg(drag.a),peg(b),sel);r.nodes.forEach((n,i)=>{if(!n.pin)n.vy=120*Math.sin(Math.PI*i/(r.nodes.length-1))});w.ropes.splice(w.ropes.filter(q=>!q.theirs).length,0,r);{const q=placed[placed.length-1];q.c=Math.min(cost(q),stock[sel]);stock[sel]-=q.c}sfx.place(placed.length-1);vib(14);pegHit(b,1);pegHit(drag.a,.6);ring(S.pegs[b][0],S.pegs[b][1],TYPES[sel].hi);cheer();
-   burst(S.pegs[b][0],S.pegs[b][1],TYPES[sel].hi,6,120);if(!hasStock(sel)){const o=Object.keys(stock).find(hasStock);if(o)sel=o}ui();drag=null;return}}
+  else if(L<=lmaxOf(sel)){offStale();placed.push({a:drag.a,b,type:sel});const r=mkRope(peg(drag.a),peg(b),sel);r.nodes.forEach((n,i)=>{if(!n.pin)n.vy=120*Math.sin(Math.PI*i/(r.nodes.length-1))});w.ropes.splice(w.ropes.filter(q=>!q.theirs).length,0,r);{const q=placed[placed.length-1];q.c=Math.min(cost(q),stock[sel]);stock[sel]-=q.c}sfx.place(placed.length-1);vib(14);pegHit(b,1);pegHit(drag.a,.6);ring(S.pegs[b][0],S.pegs[b][1],TYPES[sel].hi);cheer();
+   burst(S.pegs[b][0],S.pegs[b][1],TYPES[sel].hi,6,120);if(!hasStock(sel)){const o=Object.keys(stock).find(hasStock);if(o)sel=o}ui();drag=null;if(placed.length==2)tapTip();return}}
  // snap back to the peg, carrying the finger's release velocity
  const h=drag.hist,h0=h[0],h1=h[h.length-1],dt=Math.max(.016,(h1[2]-h0[2])/1000),a=peg(drag.a);
  retract={a:drag.a,type:sel,x:Spring(drag.x,()=>{}),y:Spring(drag.y,()=>{})};go(retract.x,a.x,.8,.3,(h1[0]-h0[0])/dt);go(retract.y,a.y,.8,.3,(h1[1]-h0[1])/dt,()=>{retract=null});sfx.boing();drag=null}
@@ -891,7 +935,7 @@ function draw(){if(!VW||view=='daily'||view=='dex'||view=='opt')return;
  if(flashRope&&S.pegs[flashRope[0]]&&S.pegs[flashRope[1]]){const a=S.pegs[flashRope[0]],b=S.pegs[flashRope[1]];cx.save();cx.globalAlpha=Math.min(1,flashRope[2])*(.5+.5*Math.sin(time*30));cx.strokeStyle='#ff2d4f';cx.lineWidth=14;cx.lineCap='round';cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);cx.stroke();cx.restore()}
  drawJelly();drawMemo();
  if(ghost&&state=='build'){const a=peg(ghost.a),b=peg(ghost.b),t=TYPES[ghost.type];cx.save();cx.globalAlpha=.55+.3*Math.sin(time*5);cx.setLineDash([10,10]);cx.lineDashOffset=-time*30;cx.strokeStyle=t.col;cx.lineCap='round';cx.lineWidth=7;cx.beginPath();cx.moveTo(a.x,a.y);cx.quadraticCurveTo((a.x+b.x)/2,(a.y+b.y)/2+14,b.x,b.y);cx.stroke();cx.restore()}
- if(drag)drawDrag();
+ if(drag&&!tapRope)drawDrag();
  if(retract){const a=peg(retract.a),x=retract.x.v,y=retract.y.v,L=Math.hypot(x-a.x,y-a.y),t=TYPES[retract.type];if(L>2){gummy([a,{x,y}],t.col,t.hi,thick(retract.type,Math.max(L,40)));cx.fillStyle=t.col;cx.beginPath();cx.arc(x,y,thick(retract.type,Math.max(L,40))*.7,0,7);cx.fill()}}
  drawSpikes();drawCandies();drawLinks();
  // pegs
@@ -900,10 +944,15 @@ function draw(){if(!VW||view=='daily'||view=='dex'||view=='opt')return;
   cx.fillStyle='rgba(43,23,16,.25)';cx.beginPath();cx.ellipse(x,y+8,9,3,0,0,7);cx.fill();
   cx.fillStyle='#ff4f6d';cx.beginPath();cx.arc(x,y,10,0,7);cx.fill();cx.fillStyle='#d22a4b';cx.beginPath();cx.arc(x,y,10,.2,Math.PI-.2);cx.fill();cx.fillStyle='#ff4f6d';cx.beginPath();cx.arc(x,y-1.5,8.5,0,7);cx.fill();cx.fillStyle='#fff';cx.beginPath();cx.arc(x-3,y-4,2.8,0,7);cx.fill();cx.restore();if(S.num&&S.num[i]!=null)drawNum(i,x,y);if(S.link)drawHeartBadge(i,x,y)});
  for(const c of chars(w).slice().reverse())drawChar(c);
+ drawCuts();
  if(state=='build'&&!placed.length&&S===STAGES[0]&&tutT>=0&&!drag&&!over)drawTut();
  for(const p of parts){cx.globalAlpha=Math.max(0,Math.min(1,p.l*1.5));cx.fillStyle=p.c;if(p.ring){cx.globalAlpha=Math.max(0,p.l);cx.strokeStyle=p.c;cx.lineWidth=4*p.l+1;cx.beginPath();cx.arc(p.x,p.y,p.rr,0,7);cx.stroke()}else if(p.sp){cx.save();cx.translate(p.x,p.y);cx.rotate(p.a);const r=p.r*Math.min(1,p.l*1.4);cx.beginPath();for(let k=0;k<8;k++){const rr2=k%2?r*.35:r;cx.lineTo(Math.cos(k*Math.PI/4)*rr2,Math.sin(k*Math.PI/4)*rr2)}cx.closePath();cx.fill();cx.restore()}else if(p.cf){cx.save();cx.translate(p.x,p.y);cx.rotate(p.a);rr(-5,-2.5,10,5,2);cx.fill();cx.restore()}else{cx.beginPath();cx.arc(p.x,p.y,p.r,0,7);cx.fill()}}cx.globalAlpha=1;
  for(const p of pops){const a=Math.max(0,Math.min(1,p.l*2)),s=1+Math.max(0,(p.l-.8))*2;cx.globalAlpha=a;cx.save();cx.translate(p.x,p.y);cx.scale(s,s);cx.font='19px "Mochiy Pop One"';cx.textAlign='center';cx.lineJoin='round';cx.lineWidth=6;cx.strokeStyle='#2b1710';cx.strokeText(p.t,0,0);cx.fillStyle=p.c;cx.fillText(p.t,0,0);cx.restore()}cx.globalAlpha=1;
  cx.restore()}
+// the little x on each of your bridges: this one can be taken off by itself
+function drawCuts(){if(state!='build'||view!='play'||(drag&&!tapRope)||over)return;for(const r of w.ropes){if(r.theirs)continue;const [x,y]=cutAt(r),on=tapRope&&tapRope.r===r&&!tapRope.off,R=on?13:9.5;
+ cx.fillStyle='rgba(43,23,16,.28)';cx.beginPath();cx.arc(x,y+1.5,R+1,0,7);cx.fill();cx.fillStyle=on?'#ff2d4f':'#fff6e6';cx.beginPath();cx.arc(x,y,R,0,7);cx.fill();cx.strokeStyle=on?'#fff':'#2b1710';cx.lineWidth=2;cx.stroke();
+ const k=on?4.6:3.4;cx.lineWidth=2.4;cx.lineCap='round';cx.beginPath();cx.moveTo(x-k,y-k);cx.lineTo(x+k,y+k);cx.moveTo(x+k,y-k);cx.lineTo(x-k,y+k);cx.stroke()}}
 function tubePath(pts,off){cx.beginPath();cx.moveTo(pts[0].x,pts[0].y+off);for(let i=1;i<pts.length-1;i++){const m={x:(pts[i].x+pts[i+1].x)/2,y:(pts[i].y+pts[i+1].y)/2};cx.quadraticCurveTo(pts[i].x,pts[i].y+off,m.x,m.y+off)}const e=pts[pts.length-1];cx.lineTo(e.x,e.y+off)}
 function gummy(pts,col,hi,th){cx.lineCap='round';cx.lineJoin='round';const ba=cx.globalAlpha;
  cx.strokeStyle='rgba(43,23,16,.18)';cx.lineWidth=th;tubePath(pts,th*.45);cx.stroke();
@@ -915,8 +964,9 @@ function drawMemo(){if(!memo||state!='build')return;cx.save();
  const p=.5+.5*Math.sin(time*5),x=memo.x,y=memo.y;cx.globalAlpha=.85;cx.strokeStyle='#ff2d4f';cx.lineWidth=3;cx.beginPath();cx.arc(x,y,13+p*5,0,7);cx.stroke();
  cx.lineWidth=4;cx.lineCap='round';cx.beginPath();cx.moveTo(x-6,y-6);cx.lineTo(x+6,y+6);cx.moveTo(x+6,y-6);cx.lineTo(x-6,y+6);cx.stroke();
  cx.globalAlpha=1;cx.font='800 12px "M PLUS Rounded 1c",sans-serif';cx.textAlign='center';cx.lineJoin='round';cx.lineWidth=4;cx.strokeStyle='#fff';cx.strokeText('前回ここで',x,y-24);cx.fillStyle='#ff2d4f';cx.fillText('前回ここで',x,y-24);cx.restore()}
-function drawRope(rp){const t=TYPES[rp.type],runs=[];let run=[rp.nodes[0]];
- rp.springs.forEach(sp=>{if(sp.ok)run.push(rp.nodes[sp.b]);else{runs.push(run);run=[rp.nodes[sp.b]]}});runs.push(run);
+function drawRope(rp){const t=TYPES[rp.type],runs=[],k=glide(rp),N=k>0?rp.nodes.map((n,i)=>({x:n.x+rp.from[i][0]*k,y:n.y+rp.from[i][1]*k})):rp.nodes;let run=[N[0]];
+ rp.springs.forEach(sp=>{if(sp.ok)run.push(N[sp.b]);else{runs.push(run);run=[N[sp.b]]}});runs.push(run);
+ if(tapRope&&tapRope.r===rp&&!tapRope.off){cx.lineCap='round';cx.lineJoin='round';cx.strokeStyle='#fff';cx.lineWidth=rp.th+9;tubePath(N,0);cx.stroke();cx.strokeStyle='#ff2d4f';cx.lineWidth=rp.th+4;tubePath(N,0);cx.stroke()}
  const danger=state=='run'?Math.min(1,Math.max(0,(curStrain(rp)-.22)/.1)):0;
  if(rp.melt)cx.globalAlpha=1-rp.melt*.35;for(const pts of runs)if(pts.length>1)gummy(pts,danger>.5&&Math.sin(time*30)>0?'#ff8a9e':t.col,t.hi,rp.th*(1-danger*.25));cx.globalAlpha=1}
 function drawDrag(){const a=peg(drag.a),L=Math.hypot(drag.x-a.x,drag.y-a.y),t=TYPES[sel],th=thick(sel,L);
@@ -938,7 +988,7 @@ function curStrain(rp){let m=0;for(const sp of rp.springs){if(!sp.ok)continue;co
 function drawChar(c){if(c.dead&&state!='build')return;const pal=c.big?['#e8782a','#ff9a3c','#f2872f','#c9601c']:['#5fcf3a','#86e05c','#6fd246','#3f9e26'];
  // shadow shrinks as Gumin rises
  const gy=c.gr?c.y+c.R+2:null;if(gy){cx.fillStyle='rgba(43,23,16,.2)';cx.beginPath();cx.ellipse(c.x,gy,c.R*.9,3,0,0,7);cx.fill()}
- cx.save();cx.translate(c.x,c.y+2+(c.jy||0));if(c.big){cx.translate(0,-2);cx.scale(c.R/14,c.R/14)}
+ const gk=glide(c);cx.save();cx.translate(c.x+(gk&&c.from[0]*gk),c.y+2+(c.jy||0)+(gk&&c.from[1]*gk));if(c.big){cx.translate(0,-2);cx.scale(c.R/14,c.R/14)}
  // squash on impact, stretch with vertical speed in the air, a little lean into the walk
  const air=c.gr?0:Math.max(-.35,Math.min(.35,Math.abs(c.vy)/900)),s=c.sq-air,st=state=='run'?Math.sin(time*16)*.04:Math.sin(time*3)*.03;
  if(state=='run'&&c.gr&&!c.home)cx.rotate(Math.max(-.15,Math.min(.15,c.vx/900)));
@@ -1032,17 +1082,35 @@ function camStep(dt){let tz=1,tx=CAMC.x,ty=CAMC.y;if(!RM&&view=='play'&&w&&S){co
  const k=Math.min(1,dt*(state=='win'?5:2.6));cam.z+=(tz-cam.z)*k;cam.fx+=(tx-cam.fx)*k;cam.fy+=(ty-cam.fy)*k}
 function camF(){const k=Math.max(0,Math.min(1,(cam.z-1)/.08));return {x:CAMC.x+(cam.fx-CAMC.x)*k,y:CAMC.y+(cam.fy-CAMC.y)*k}}
 function camApply(){if(Math.abs(cam.z-1)<.001)return;const F=camF();cx.translate(CAMC.x,CAMC.y);cx.scale(cam.z,cam.z);cx.translate(-F.x,-F.y)}
-// GO: the run is planned (original rules vs smooth run, see plan() in the physics) in a worker so the screen never freezes;
-// the world holds still for that moment while Gumin does its little 'いくよ！' hop, then starts with the decided mode
-let planWait=0,planWk=null,planId=0;
+// GO: the run always starts from canonWorld() (same bridge = same result) and is planned there (original rules vs smooth run,
+// see plan() in the physics) in a worker so the screen never freezes. The plan is asked for while building, so GO rarely waits.
+let planWait=0,planWk=null,planId=0,planGen=0,planT=0;const planMem=new Map();let planJobs={};
+function pegAt(n){return S.pegs.findIndex(p=>Math.abs(p[0]-n.x)<.5&&Math.abs(p[1]-n.y)<.5)}
+function ropeIds(){return w.ropes.map(r=>[pegAt(r.nodes[0]),pegAt(r.nodes[r.nodes.length-1]),r.type])}
 function physWorker(){if(planWk!==null)return planWk;try{const src=document.getElementById('physSrc').textContent;
- planWk=new Worker(URL.createObjectURL(new Blob([src+"\nonmessage=e=>{const w=e.data.w;w.ch=w.chars[0];const r=plan(w);postMessage({id:e.data.id,r:{smooth:w.smooth,noGrip:w.noGrip,res:r.res}})}"],{type:'text/javascript'})));planWk.onerror=()=>{planWk=false;if(planWait){planWait=0;planId++;window.__plan=plan(w)}}}catch(e){planWk=false}return planWk}
-function startRun(){const wk=physWorker();if(!wk){window.__plan=plan(w);return}
- planWait=1;const id=++planId,t0=performance.now();
- const done=r=>{if(id!=planId||!planWait)return;planWait=0;w.smooth=r.smooth;w.noGrip=r.noGrip;window.__plan={...r,ms:Math.round(performance.now()-t0)}};
- wk.onmessage=e=>{if(e.data.id==id)done(e.data.r)};
- try{wk.postMessage({id,w:JSON.parse(JSON.stringify(w,(k,v)=>k=='gr'||k=='steepR'?undefined:v))})}catch(e){planWait=0;window.__plan=plan(w);return}
- setTimeout(()=>done({smooth:false,noGrip:null,res:'timeout'}),3000)}
+ planWk=new Worker(URL.createObjectURL(new Blob([src+"\nonmessage=e=>{const w=canonWorld(e.data.S,e.data.ropes),r=plan(w);postMessage({id:e.data.id,r:{smooth:w.smooth,noGrip:w.noGrip,res:r.res}})}"],{type:'text/javascript'})));
+ planWk.onmessage=e=>{const j=planJobs[e.data.id];delete planJobs[e.data.id];if(j)planDone(j,e.data.r)};
+ planWk.onerror=()=>{planWk=false;const js=Object.values(planJobs);planJobs={};if(planWait)for(const j of js)planHere(j)}}catch(e){planWk=false}return planWk}
+function planDone(j,r){if(j.gen!=planGen)return;planMem.set(j.key,r);if(j.cb)j.cb(r)}
+function planHere(j){if(j.gen!=planGen)return;const cw=canonWorld(S,j.ropes),r=plan(cw);planDone(j,{smooth:cw.smooth,noGrip:cw.noGrip,res:r.res})}
+function planAsk(ropes,cb){const c=canonRopes(S,ropes),key=JSON.stringify(c),m=planMem.get(key);if(m){cb&&cb(m);return}
+ const same=Object.values(planJobs).find(j=>j.key==key&&j.gen==planGen);if(same){if(cb)same.cb=cb;return same}
+ const j={key,ropes:c,gen:planGen,cb},wk=physWorker();if(!wk){if(cb)planHere(j);return}
+ const id=++planId;planJobs[id]=j;try{wk.postMessage({id,S:JSON.parse(JSON.stringify(S)),ropes:c})}catch(e){delete planJobs[id];if(cb)planHere(j)}}
+let planS=null;function planReset(stg){planGen++;planJobs={};if(stg!==planS){planS=stg;planMem.clear()}}
+// ask early: a moment after the last change, once the static rules allow GO
+function planSoon(){clearTimeout(planT);if(!placed.length)return;planT=setTimeout(()=>{if(state!='build'||view!='play'||drag)return;const l=ropeIds();if(numBad(S,l)!=null||linkBad(S,l))return;planAsk(l)},180)}
+function startRun(){clearTimeout(planT);const l=ropeIds(),cw=canonWorld(S,l),old=w.ropes,oc=chars(w),g0=performance.now();
+ // swap in the settled world; the picture glides there from where the ropes were swinging (from/k: drawing only)
+ cw.ropes.forEach((r,i)=>{const n=r.nodes,o=old.find(q=>{const a=q.nodes[0],b=q.nodes[q.nodes.length-1],h=n[0],t=n[n.length-1];return q.type==r.type&&((a.x==h.x&&a.y==h.y&&b.x==t.x&&b.y==t.y)||(b.x==h.x&&b.y==h.y&&a.x==t.x&&a.y==t.y))});
+  if(!o)return;if(o.theirs)r.theirs=1;const f=o.nodes[0].x==n[0].x&&o.nodes[0].y==n[0].y,L=n.length-1;r.from=n.map((p,k)=>{const q=o.nodes[f?k:L-k];return [q.x-p.x,q.y-p.y]});r.fromT=time});
+ cw.chars.forEach((c,i)=>{const o=oc[i];if(o){c.sq=o.sq;c.rot=o.rot;c.jv=o.jv;c.jy=o.jy;c.from=[o.x-c.x,o.y-c.y];c.fromT=time}});
+ w.ropes=cw.ropes;w.chars=cw.chars;w.ch=cw.ch;w.candies=cw.candies;planWait=1;const gen=planGen;let ended=0;
+ const done=r=>{if(ended||gen!=planGen||!planWait)return;ended=1;planWait=0;w.smooth=r.smooth;w.noGrip=r.noGrip;window.__plan={...r,ms:Math.round(performance.now()-g0)}};
+ planAsk(l,done);
+ // a worker that never answers: work the same plan out here, so the result is still the same one
+ if(planWait)setTimeout(()=>{if(!ended&&gen==planGen&&planWait)planHere({key:JSON.stringify(canonRopes(S,l)),ropes:canonRopes(S,l),gen,cb:done})},9000)}
+const glide=q=>q.from?Math.max(0,1-(time-q.fromT)/.16)**2:0;
 // ---- together: rooms (vs / co-op) and the daily ranking ----
 let roomApi=null,userApi=null,dbApi=null,myId=null,mp=null,profs={};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

@@ -158,6 +158,14 @@ svg{display:block}
 #oneFx{position:fixed;inset:0;z-index:40;pointer-events:none}
 #resP{font:700 14px/1.5 var(--body);color:var(--mute);margin:0 0 18px}
 #resBox .btn.pri{width:100%}
+/* 手がかり：文節（.ph）の途中では改行しない */
+.ph{display:inline-block}
+#clue{display:none;align-items:center;gap:10px;margin:-6px 0 18px;padding:10px 12px;border-radius:16px;background:var(--surf2);text-align:left;font:800 14px/1.5 var(--body);color:var(--ink)}
+#clue.on{display:flex}#clue canvas{width:44px;height:44px;flex:none}#clue p{margin:0;min-width:0}#clue p,#resP{text-wrap:balance}
+/* ★3をのがした時・負けた時は「もう一回」を大きく、色のふちで目立たせる（続けるボタンの形と場所は同じ） */
+.row.again{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)}
+.row.again #resB{min-height:54px;font-size:18px;color:light-dark(#d42455,#ff8aa8);box-shadow:inset 0 0 0 3px var(--acc),0 5px 0 var(--lip)}
+.row.again #resC{min-height:54px}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .row.one{grid-template-columns:1fr}
 
@@ -234,7 +242,7 @@ svg{display:block}
 </div>
 
 <div id="vsWait"><div id="vsWaitT">あいてを待っています<small></small></div></div>
-<div id="res"><div id="resBox"><div class="ribbon" id="resR"></div><div id="resStars"></div><div id="resT"></div><p id="resP"></p><div id="resNew"><canvas width="112" height="112"></canvas><div><small>新しいグミをゲット！</small><b></b><p></p></div></div><button class="btn pri p" id="resA"></button><div class="row" id="resRow"><button class="btn sec sm p" id="resB">やり直し</button><button class="btn sec sm p" id="resC">マップ</button></div></div></div>
+<div id="res"><div id="resBox"><div class="ribbon" id="resR"></div><div id="resStars"></div><div id="resT"></div><p id="resP"></p><div id="clue"><canvas width="88" height="88"></canvas><p></p></div><div id="resNew"><canvas width="112" height="112"></canvas><div><small>新しいグミをゲット！</small><b></b><p></p></div></div><button class="btn pri p" id="resA"></button><div class="row" id="resRow"><button class="btn sec sm p" id="resB">やり直し</button><button class="btn sec sm p" id="resC">マップ</button></div></div></div>
 
 <div id="scrim"></div>
 <div id="sheet" role="dialog" aria-modal="true" aria-label="グミの能力"><div id="grab"><i></i></div><div id="sheetBody"></div></div>
@@ -792,12 +800,91 @@ function load(i){
  (s.mv||[]).forEach(([bi,dx,dy,per,ph=0,md=''])=>{const b=B[bi];if(b){const m=b.mv={x0:b.x,y0:b.y,dx,dy:-dy,per,ph,c:md==='c'};b.fix=true;const a=ph*Math.PI*2;b.x=m.x0+Math.sin(a)*dx;b.y=m.y0+(m.c?Math.cos(a):Math.sin(a))*m.dy}});
  E=s.e.map(([x,y,k='n',dx=0],i)=>{const d=EK[k];return{x,y:G-y-d.r,r:d.r,hp:d.hp,max:d.hp,k,vy:0,hit:0,sour:0,ph:Math.random()*6,bl:Math.random()*200,bal:k==='f'?1:0,bx:x,by:G-y-d.r,dx,dir:-1,hop:(i*37)%90,sq:0}});
  B0=B.length+OFF.length;P=[];FX=[];TX=[];trail=[];lastTrail=[];bag=s.free?owned():s.bag.slice();used=bag.map(()=>0);cur=0;shots=0;state='aim';still=0;
- $('stTag').textContent=s.free?s.n:`ステージ ${i+1}　${s.n}　★3はグミ${parOf(i)}個`;if(VS)vsTag();$('bRe').classList.toggle('hidden',!!VS);
+ clueNew();$('stTag').textContent=s.free?s.n:`ステージ ${i+1}　${s.n}　★3はグミ${parOf(i)}個`;if(VS)vsTag();$('bRe').classList.toggle('hidden',!!VS);
  showHome(false);$('res').classList.remove('on');
  renderTray();updHud();combo=0;hs=0;slow=0;zp=0;zhold=0;cont=0;won=wonS=0;fxEnd();hpMark=hpSum();
  const nw=Object.keys(firstOf).filter(k=>firstOf[k]===i&&!s.free);
  rbTag();hint(s.hint);if(nw.length){const me=i;setTimeout(()=>{if(st===me&&state==='aim')hint('新しい敵！ '+EN[nw[0]],4500)},3300)}
 }
+// ---------- 手がかり：その回に実際に起きたことだけを記録し、結果画面に1つ出す。物理には触らない（読むだけ） ----------
+// CL.sh = 1発ごと {k グミ, used 能力を使った, tr 弾道, n0/n1 前後の敵の数, hp 前の体力, near 敵ごとの一番近い距離}。CL.g = この回でさわったしかけ
+let CL=null,ghost=null,ghostNx=null,clueLast='';
+function clueNew(){CL={sh:[],g:{},seen:new WeakSet(),cur:null,gate:'',lite:'',r0:null};ghost=ghostNx=null}
+const clueN=()=>E.filter(e=>!e.dead).length;
+function clueIn(){if(VS||state!=='fly'||ST[st].free||!CL)return;
+ if(!CL.r0)CL.r0=B.filter(b=>b.t==='r').map(b=>[b,b.x]);
+ const p=P.find(p=>p.main&&!CL.seen.has(p));if(!p)return;CL.seen.add(p);
+ CL.sh.push(CL.cur={p,k:p.k,used:0,tr:trail,n0:clueN(),n1:clueN(),hp:new Map(E.map(e=>[e,e.dead?0:e.hp])),near:new Map(),hurt:new Set(),x:p.x,y:p.y})}
+function clueOut(PP){const s=CL&&CL.cur;if(!s||VS||state!=='fly'||ST[st].free)return;const g=CL.g;s.n1=clueN();s.tr=trail;for(const [e,h] of s.hp)if(e.dead||e.hp<h-.001)s.hurt.add(e);
+ for(const p of PP){if(p.gum||p.gmU)g.gm=1;if(p.shr)g.sh=1;if(p.mgT>0)g.mg=1;if(p.bub)g.bb=1;if(p.fire>0)g.fi=1;if(p.cnCd>0)g.cn=1;if(p.tp>0)g.wp=1;
+  if(WD.some(w=>w.fy<0&&p.x>w.x&&p.x<w.x+w.w&&p.y>w.y&&p.y<w.y+w.h))g.wd=1}
+ if(BB.some(b=>b.on))g.bb=1;if(DF.some(d=>d.hit>0))g.df=1;if(CN.some(c=>c.fire>0||c.in>0))g.cn=1;if(PEN.some(q=>q.hit>0||Math.abs(q.w)>.002))g.pd=1;if(DOPEN)g.d=1;
+ for(const b of B){if(b.t==='q'&&(b.cd>0||b.kick))g.q=1;if(b.t==='j'&&b.hit>0)g.j=1}
+ if(CL.r0.some(([b,x])=>Math.abs(b.x-x)>4))g.r=1;
+ const p=s.p;if(p.used)s.used=1;if(p.wet&&p.m<1.3)CL.lite=p.k;
+ if(p.gn&&!s.gn){s.gn=1;const o=B.filter(b=>b.t==='t'&&!b.dead&&circBox(p,b,p.r+24));/* どのゲートか 1つに決まる時だけ */if(o.length&&o.every(b=>b.key===o[0].key))CL.gate=o[0].key}
+ if(!p.gum&&!p.bub&&PP.includes(p)){const dx=p.x-s.x,dy=p.y-s.y,L=dx*dx+dy*dy;if(L<2500)for(const e of E){if(e.dead||e.bal)continue;/* 1コマの動きの中で一番近い点 */
+  const u=L?Math.max(0,Math.min(1,((e.x-s.x)*dx+(e.y-s.y)*dy)/L)):1,qx=s.x+dx*u,qy=s.y+dy*u,d=Math.hypot(qx-e.x,qy-e.y)-p.r-e.r,o=s.near.get(e);if(!o||d<o.d)s.near.set(e,{d,x:qx-e.x,y:qy-e.y,ok:d<60&&dx>0/* はね返って もどる途中は 言わない */&&!guardOf(e)&&clueSee(qx,qy,e.x,e.y)})}}
+ s.x=p.x;s.y=p.y}
+// あいだに かべが ないか（かべごしの「おしい」は言わない）
+function clueSee(x1,y1,x2,y2){for(let i=0;i<=8;i++){const x=x1+(x2-x1)*i/8,y=y1+(y2-y1)*i/8;for(const b of B)if(!b.dead&&x>b.x&&x<b.x+b.w&&y>b.y&&y<b.y+b.h)return 0}return 1}
+const TAPW={pure:'パウダーを まく',kororo:'はじけて 爆発',poi:'3つに 分かれる',tsubu:'12粒に 分かれる',ninja:'まっすぐ ダッシュ',bear:'大きく 重くなる',fettu:'長い ムチになる',marosh:'真下へ 急降下',ramune:'一気に 加速',planet:'敵を 引きよせる',shige:'爆発する'};
+const ENM={n:'虫歯菌',h:'ヘルメット菌',b:'ボス',k:'ボス',f:'ふうせん菌',w:'てくてく菌',p:'ぴょんぴょん菌',d:'たて菌',z:'ばくだん菌',c:'ナース菌'};
+// たしかな順に候補をならべ、同じ面で続けて同じ文にならないように1つえらぶ
+function clueOf(win){
+ const s=ST[st],c=[],g=CL.g,sh=CL.sh,al=E.filter(e=>!e.dead),has=t=>s.b.filter(b=>b[4]===t).length,now=t=>B.filter(b=>b.t===t&&!b.dead).length,add=(t,ic,i)=>c.push({t,ic,i}),nm=i=>`${i+1}発目の ${GU[sh[i].k].n}`;
+ // 一番近かった1発（その1発では その敵に 1も ダメージが ない時だけ）
+ let nr=null;sh.forEach((q,i)=>q.near.forEach((o,e)=>{if((win||!e.dead)&&o.ok&&o.d>1&&o.d<30&&q.hp.get(e)>0&&(!nr||o.d<nr.d)&&!q.hurt.has(e))nr={d:o.d,x:o.x,y:o.y,i}}));
+ const near=()=>{const w=Math.abs(nr.y)>Math.abs(nr.x)?(nr.y<0?'すぐ上を 通った':'すぐ下を 通った'):nr.x<0?'すぐ手前まで 来ていた':'すぐ奥を 通った';add(`おしい！ ${nm(nr.i)}は 敵の ${w}`,sh[nr.i].k,nr.i)};
+ const gd=al.find(guardOf);if(gd)add(`水色の石が のこっている。${now('y')>1?'ぜんぶ こわすと':'こわすと'} 敵の バリアが 消える`);
+ if(CL.gate&&s.bag.includes(CL.gate))add(`当たった ゲートは ${GU[CL.gate].n}なら 通れるよ`,CL.gate);
+ if(nr&&nr.d<12)near();
+ const G1=[
+  [GM.length&&!g.gm,'ガムの輪を まだ 使っていないよ。入ると くっつく'],
+  [SH.length&&!g.sh,'ふしぎな輪を まだ くぐっていないよ。グミの 大きさが 変わる'],
+  [MG.length&&!g.mg,'じしゃくの 近くを まだ 通っていないよ。グミを 引きよせる'],
+  [has('p')&&has('d')&&!g.d,`とびらは まだ 開いていないよ。黄色い スイッチ${has('p')>1?'ぜんぶ':''}に 何か のせよう`],
+  [BB.length&&!g.bb,'シャボン玉に まだ 入っていないよ。点線の先へ 運んでくれる'],
+  [DF.length&&!g.df,'ななめの板に まだ 当てていないよ。グミの 向きが 変わる'],
+  [FI.length&&!g.fi,'ろうそくの炎を まだ くぐっていないよ。'+(has('k')?'あつあつなら 板チョコが とける':'')],
+  [CN.length&&!g.cn,'緑の じょうごに まだ 入っていないよ。大砲から 飛び出す'],
+  [PEN.length&&!g.pd,'ふりこの玉を まだ ゆらしていないよ。横から 当てよう'],
+  [has('r')&&!g.r,'大玉を まだ ころがしていないよ。横から 当てよう'],
+  [has('q')&&!g.q,'シーソーを まだ 使っていないよ。はしを 強く たたこう'],
+  [B.some(b=>b.rope)&&B.filter(b=>b.rope).length===s.b.filter(b=>typeof b[6]==='number').length,'つるした ひもを まだ 切っていないよ。切ると 荷物が 落ちる'],
+  [WP.length&&!g.wp,'ワープの輪に まだ 入っていないよ。もう片方の 輪から 出てくる'],
+  [has('b')&&has('g')&&now('b')===has('b'),'赤い スイッチを まだ 押していないよ。押すと しましまが 消える'],
+  [has('x')&&now('x')===has('x'),'ボムを まだ 使っていないよ。当てると 爆発'],
+  [WD.some(w=>w.fy<0)&&!g.wd,'のぼり風に まだ 乗せていないよ。グミを 押し上げてくれる'],
+  [has('j')&&!g.j,'ゼリー台に まだ 当てていないよ。いきおいよく はね返る']];
+ for(const [ok,t] of G1)if(ok)add(t);
+ const hv=['tough','planet'].find(k=>s.bag.includes(k)),wetE=al.some(e=>WT.some(w=>e.x>w.x&&e.x<w.x+w.w&&e.y>w.y&&e.y<w.y+w.h));
+ if(CL.lite&&wetE&&hv&&!SH.length)add(`${GU[CL.lite].n}は 軽くて 水に うく。重い ${GU[hv].n}なら しずむよ`,hv);
+ const tapc=()=>{const i=sh.findIndex(q=>TAPW[q.k]&&!sh.some(o=>o.k===q.k&&o.used));if(i>=0)add(`${GU[sh[i].k].n}は 飛んでいる時に タップ。${TAPW[sh[i].k]}`,sh[i].k)};
+ if(nr&&nr.d>=12)near();
+ // しかけを使えた回は、能力の話より 面のヒントを先に
+ if(Object.keys(g).length)add(s.hint);
+ if(!win){
+  const e=['d','c','h','z','f'].map(k=>al.find(e=>e.k===k&&(k!=='f'||e.bal)&&(k!=='z'&&k!=='c'||al.length>1))).find(Boolean),hk=['shige','tough','bear'].find(k=>s.bag.includes(k));
+  if(e)add({d:'たて菌は 左からの 攻撃を ふせぐ。上や 後ろ、爆発で ねらおう',c:'ナース菌は 仲間を 回復する。先に たおそう',h:'ヘルメット菌は かたい。'+(hk?{shige:'シゲキックスの 爆発が 効く',tough:'タフグミの 重い一撃が 効く',bear:'大きくなった ゴールドベアが 効く'}[hk]:'重い一撃や 爆発で'),z:'ばくだん菌は たおすと 爆発して まわりを まきこむよ',f:'ふうせん菌は 風船を 割ると 落ちる'}[e.k],'@'+e.k);
+  if(al.length===1&&al[0].hp<=al[0].max*.4)add(`のこった ${ENM[al[0].k]}の 体力は あと ${Math.max(1,Math.ceil(al[0].hp/al[0].max*10))}割だった`,'@'+al[0].k);}
+ // 一番たおした1発
+ let b=0;sh.forEach((q,i)=>{if(q.n0-q.n1>sh[b].n0-sh[b].n1)b=i});const bk=sh.length?sh[b].n0-sh[b].n1:0;
+ if(sh.length>1&&bk>1)add(`${nm(b)}は 1発で ${bk}匹 たおせたよ`,sh[b].k,b);
+ tapc();add(s.hint);
+ const r=c.find(o=>o.t!==clueLast)||c[0];clueLast=r.t;
+ // もう一回の時に見せる「前回の弾道」：手がかりの1発、なければ一番たおした1発、それもなければ一番近かった1発
+ if(r.i==null){r.i=b;if(!bk){let m=1e9;sh.forEach((q,i)=>q.near.forEach((o,e)=>{if(!e.dead&&o.d<m){m=o.d;r.i=i}}))}}
+ const q=sh[r.i];ghostNx=q&&q.tr.length>5?{tr:q.tr.slice(),k:q.k,n:r.i+1}:null;return r}
+// 文節ごとに inline-block で包む：空白・句読点のあと・助詞のあとの漢字/カタカナの前だけで折り返す
+function phr(el,t){el.textContent='';t.replace(/([。、！？…])(?=[^ 。、！？…）])/g,'$1\u0001').replace(/([はがをにでともへのや])(?=[一-龠ァ-ヶ「（])/g,'$1\u0001').replace(/ /g,' \u0001').split('\u0001').forEach(w=>{if(!w)return;const p=document.createElement('span');p.className='ph';p.textContent=w.trimEnd();el.append(p);if(/ $/.test(w))el.append(' ')})}
+function clueShow(r){$('clue').classList.toggle('on',!!r);if(!r)return;phr($('clue').querySelector('p'),r.t);
+ const c=$('clue').querySelector('canvas'),x=c.getContext('2d'),k=r.ic||'';if(GU[k]){icon(c,k,88);return}
+ x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,88,88);x.save();x.scale(2,2);
+ if(k[0]==='@')drawEnemy({x:22,y:24,r:15,hp:5,max:5,ph:0,hit:0,bl:50,k:k[1]},x);
+ else{/* 電球 */x.fillStyle='#ffc23d';x.beginPath();x.arc(22,18,12,0,7);x.fill();x.fillRect(16,26,12,6);x.fillStyle='rgba(255,255,255,.7)';x.beginPath();x.ellipse(17.5,13.5,3,4.5,.6,0,7);x.fill();x.fillStyle='#8b7280';x.beginPath();x.roundRect(16,32,12,3,1.5);x.roundRect(18,36.5,8,3,1.5);x.fill()}x.restore()}
+function retry(){const g=ghostNx;load(st);if(!g)return;ghost=g;hint(`点線は 前回の ${g.n}発目（${GU[g.k].n}）`,2600);setTimeout(()=>{if(ghost===g&&state==='aim')hint(ST[st].hint)},2700)}
+function drawGhost(){const t=ghost.tr,al=drag?.6:.9;ctx.save();ctx.lineCap=ctx.lineJoin='round';ctx.setLineDash([1,11]);let pen=0;ctx.beginPath();for(const [x,y] of t){if(!(x===x)){pen=0;continue}pen?ctx.lineTo(x,y):ctx.moveTo(x,y);pen=1}ctx.globalAlpha=al;ctx.strokeStyle='#fff';ctx.lineWidth=9;ctx.stroke();ctx.strokeStyle=GU[ghost.k].c;ctx.lineWidth=5;ctx.stroke();ctx.restore()}
 let ht;function hint(m,ms=3000){const h=$('hint');h.textContent=m;h.classList.add('on');clearTimeout(ht);ht=setTimeout(()=>h.classList.remove('on'),ms)}
 function updHud(){if(VS)vsLive();const n=E.filter(e=>!e.dead).length;$('foeN').textContent=n;$('gFoe').classList.toggle('done',!n);$('gumN').textContent=ST[st].free?'∞':used.filter(u=>!u).length}
 
@@ -1282,7 +1369,9 @@ function penStep(){let m=0;for(const q of PEN){if(q.hit>0)q.hit--;q.w+=-(GR/q.L)
   const o=penB(q),sp=Math.abs(q.w)*q.L;
   for(const b of B){if(b.dead||b.t==='t')continue;const cx=Math.max(b.x,Math.min(o.x,b.x+b.w)),cy=Math.max(b.y,Math.min(o.y,b.y+b.h));if(Math.hypot(o.x-cx,o.y-cy)<q.r){if(sp>1.2){hurtBlock(b,sp*1.3);sfx('thud');burst(cx,cy,BT[b.t].c,8,3);if(!RM)shake=Math.max(shake,Math.min(8,sp))}if(b.t==='r')rollPush(b,Math.sign(q.w*Math.cos(q.a))*sp*.9);if(!b.dead){q.a=a0;q.w=-q.w*.35}break}}
   for(const e of E){if(e.dead||(e.rc||0)>frame)continue;if(Math.hypot(o.x-e.x,o.y-e.y)<q.r+e.r){e.rc=frame+20;if(sp>.8){hurtEnemy(e,sp*2.4+1.5);if(!e.dead&&onIce(e))slideE(e,Math.sign(q.w*Math.cos(q.a))*sp*.9)}if(!e.dead){q.a=a0;q.w=-q.w*.4}}}
-  if(Math.abs(q.w)>.002||Math.abs(q.a)>.03)m=1;else{q.w=0}}
+  /* 物に よりかかって ほぼ止まった玉は「動いている」に数えない（番が終わらなくなるため） */
+  if(!(Math.abs(q.a-q.ar)<=.015)){q.ar=q.a;q.lo=0}else q.lo++;
+  if(Math.abs(q.w)>.002||Math.abs(q.a)>.03){if(q.lo<40)m=1}else{q.w=0}}
  return m}
 // 氷 'i'：のっている敵は、当てると つるーっとすべる（はしから落ちると落下ダメージ。ほかの敵にぶつかると押し出す）
 function onIce(e){if(e.bal||e.vy!==0)return false;for(const b of B)if(!b.dead&&b.t==='i'&&e.x>b.x-2&&e.x<b.x+b.w+2&&Math.abs(e.y+e.r-b.y)<2)return true;return false}
@@ -1361,8 +1450,8 @@ function step(){
  if(hs>0){hs--;if(shake>0)shake--;return}
  const q0=won&&state==='result',k0=shake;hush=q0;/* 結果のうしろで動き続ける物は、音とゆれを出さない */
  if(wonS){slow=wonS;wonS=0}
- coopStep();P.forEach(stepP);P=P.filter(p=>p.alive);
- const mv=physWorld();hush=false;if(q0)shake=Math.min(shake,k0);if(won)cueOff();B=B.filter(b=>!b.dead);E.forEach(eyeStep);
+ coopStep();clueIn();P.forEach(stepP);const PP=P;P=P.filter(p=>p.alive);
+ const mv=physWorld();clueOut(PP);hush=false;if(q0)shake=Math.min(shake,k0);if(won)cueOff();B=B.filter(b=>!b.dead);E.forEach(eyeStep);
  if(zhold>0){zhold--;zp+=(zt-zp)*.12}
  FX.forEach(f=>{f.l--;if(f.heal){f.y-=.8}else if(!f.ring&&!f.die){if(f.puff){f.vx*=.88;f.vy*=.88;f.s*=1.04}else if(!f.ng)f.vy+=.22;f.x+=f.vx;f.y+=f.vy;f.rot+=.2}});FX=FX.filter(f=>f.l>0);
  TX.forEach(t=>{t.l--;const a=-300*(t.s-1)-20*t.v;t.v+=a/60;t.s+=t.v/60;t.y-=.4});TX=TX.filter(t=>t.l>0);
@@ -1389,7 +1478,7 @@ function settle(){
 }
 const starSvg=on=>`<svg viewBox="0 0 24 24"><use href="#s${on?1:0}"/></svg>`;
 function result(win){
- state='result';cueOff();$('dock').classList.add('off');
+ state='result';cueOff();$('dock').classList.add('off');$('clue').classList.remove('on');$('resRow').classList.remove('again');
  if(VS){if(VS.mode==='coop')coopFinish(win);else vsFinish(win);return}
  const s=ST[st],rest=used.filter(u=>!u).length;
  const nUsed=bag.length-rest,par=s.free?0:parOf(st);
@@ -1403,10 +1492,11 @@ function result(win){
  const left=E.filter(e=>!e.dead).length,canCont=!win&&!s.free&&!cont;
  $('resT').textContent=win?(one?'ワングミ！':n===3?'パーフェクト！':'クリア！'):left===1?'おしい！ あと1匹':'グミ切れ…';$('resT').classList.toggle('one',one);$('resT').style.transform='';
  $('resStars').innerHTML=[0,1,2].map(i=>starSvg(i<n)).join('');
- $('resP').textContent=win?(s.free?`${shots}発でクリア`:one?'グミ1個で ぜんぶ やっつけた！':`グミ ${nUsed}個で クリア`+(n<3&&!cont?`。${par}個で クリアすると 星3つ`:'')):(canCont?`虫歯菌があと${left}匹。グミを1つ足してつづけられます（星は1つまで）`:`虫歯菌があと${left}匹。${s.hint}`)+(win&&cont?'。グミを足さずにクリアすると星が増えます':'');
+ phr($('resP'),win?(s.free?`${shots}発でクリア`:one?'グミ1個で ぜんぶ やっつけた！':`グミ ${nUsed}個で クリア`+(n<3&&!cont?`。${par}個で クリアすると 星3つ`:'')):(canCont?`虫歯菌があと${left}匹。グミを1つ足して つづけられます （星は1つまで）`:`虫歯菌があと${left}匹`)+(win&&cont?'。グミを足さずに クリアすると 星が増えます':''));
+ const miss=!s.free&&n<3;$('resB').textContent=miss?'もう一回':'やり直し';$('resRow').classList.toggle('again',miss&&(win||canCont));let cl=null;try{cl=miss?clueOf(win):null}catch(e){}/* 手がかりで つまずいても 結果は必ず出す */clueShow(cl);
  const nx=win&&st<NSTG;
- $('resA').textContent=nx?'つぎへ':win?'マップ':canCont?'グミ+1で つづける':'やり直し';
- $('resA').onclick=()=>{sfx('tap');if(nx)load(st+1);else if(win)openHome('vMap');else if(canCont)contStage();else load(st)};
+ $('resA').textContent=nx?'つぎへ':win?'マップ':canCont?'グミ+1で つづける':'もう一回';
+ $('resA').onclick=()=>{sfx('tap');if(nx)load(st+1);else if(win)openHome('vMap');else if(canCont)contStage();else retry()};
  $('resB').classList.toggle('hidden',!win&&!canCont);$('resRow').classList.toggle('one',!win&&!canCont);
  later(()=>{
   resShow();if(one)oneGumi();else win?sfx('win'):sfx('lose');
@@ -1468,6 +1558,7 @@ function draw(){
  E.forEach(e=>{if(e.dead)return;const gd=guardOf(e);if(!gd)return;if(e.bcd>0)e.bcd--;const h=e.bhit>0?e.bhit--/12:0,R=e.r+9+h*5;ctx.save();ctx.globalAlpha=.85;ctx.strokeStyle=h?'#fff':'#3cc4ee';ctx.lineWidth=3.5;ctx.fillStyle='rgba(150,235,255,'+(.3+h*.3)+')';ctx.beginPath();ctx.arc(e.x,e.y,R,0,7);ctx.fill();ctx.stroke();ctx.globalAlpha=.6;ctx.strokeStyle='#5fd0f0';ctx.setLineDash([3,7]);ctx.lineDashOffset=-frame*.6;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(gd.x+gd.w/2,gd.y+gd.h/2);ctx.lineTo(e.x,e.y);ctx.stroke();ctx.restore()});
  ctx.fillStyle='rgba(255,255,255,.55)';lastTrail.forEach(([x,y],i)=>{if(i%2===0){ctx.beginPath();ctx.arc(x,y,2.5,0,7);ctx.fill()}});
  ctx.fillStyle='rgba(255,255,255,.85)';trail.forEach(([x,y],i)=>{if(i%2===0){ctx.beginPath();ctx.arc(x,y,3,0,7);ctx.fill()}});
+ if(ghost&&state==='aim')drawGhost();
  sling();
  BB.forEach(drawBBPath);
  P.forEach(p=>{shadow(p.x,p.y,p.r);drawG(ctx,p)});
@@ -1515,7 +1606,7 @@ window.__api={
  load(i){load(i)},
  pull:()=>DRG,tapNow:()=>flyTap(),
  bb:()=>({B:BB.map(b=>({x:b.x,y:b.y,cd:b.cd,on:!!b.on,u:b.u})),P:P.map(p=>({x:p.x,y:p.y,vx:p.vx,vy:p.vy,bub:!!p.bub,gum:!!p.gum,k:p.k,st:p.stuck,cd:p.cnCd}))}),
- nst:()=>NSTG,
+ nst:()=>NSTG,clue:()=>({sh:CL.sh.map(q=>({k:q.k,used:q.used,n0:q.n0,n1:q.n1,near:[...q.near].map(([e,o])=>[e.k,Math.round(o.d),Math.round(o.x),Math.round(o.y),o.ok,e.dead?1:0,q.hurt.has(e)?1:0]),tr:q.tr.length})),g:CL.g,gate:CL.gate,lite:CL.lite,ghost:!!ghost,nx:!!ghostNx,al:E.filter(e=>!e.dead).map(e=>[e.k,e.hp,e.max])}),
  shoot(ci,dx,dy,tap){cur=ci;const k=bag[ci],L0=launchOf(k,dx,dy);combo=0;P.push(mk(k,L0.x,L0.y,L0.vx,L0.vy,{main:1,slot:ci}));shots++;if(!ST[st].free)used[ci]=1;state='fly';still=0;
   let f=0;while(state==='fly'&&f<2400){step();f++;if(tap&&f===tap)flyTap()}return f},
  fire(ci,dx,dy){cur=ci;const k=bag[ci],L0=launchOf(k,dx,dy);combo=0;P.push(mk(k,L0.x,L0.y,L0.vx,L0.vy,{main:1,slot:ci}));shots++;if(!ST[st].free)used[ci]=1;state='fly';still=0},
@@ -1550,7 +1641,7 @@ cv.addEventListener('pointerup',()=>{
  for(let i=0;i<10;i++){const a=Math.atan2(-dy,-dx)+Math.PI+(Math.random()-.5)*1.4,s2=1+Math.random()*4;FX.push({x:L0.x,y:L0.y,vx:Math.cos(a)*s2,vy:Math.sin(a)*s2,l:22,c:'rgba(255,255,255,.9)',s:8+Math.random()*6,rot:0,puff:1})}
  sfx('woosh',pp);if(pp>.9&&!RM)shake=4;
  bandDir={x:dx/l,y:dy/l};band=Math.hypot(SX-L0.x,SY-L0.y);bandAnim=spring({from:l,to:0,v:-1800,response:.25,damping:.35,on:v=>band=v});
- shots++;if(!ST[st].free)used[cur]=1;state='fly';still=0;lastTrail=[];trail=[];sfx('launch');
+ shots++;if(!ST[st].free)used[cur]=1;state='fly';still=0;lastTrail=[];trail=[];ghost=null;sfx('launch');
  if(VS&&VS.mode==='coop'){VS.f0=frame;VS.R.presence({shot:{n:VS.n,seq:VS.seq+1,ci:cur,dx:Math.round(dx*100)/100,dy:Math.round(dy*100)/100,tap:-1}}).catch(()=>{})}
  $('dock').classList.add('off');updHud();
  if(GU[k].tap){$('tapcue').textContent=`タップで${GU[k].sk}！`;$('tapcue').classList.add('on')}
@@ -1563,7 +1654,7 @@ $('tray').addEventListener('click',ev=>{const b=ev.target.closest('.card');if(!b
 $('sel').addEventListener('click',ev=>{if(ev.target.closest('#selInfo')){sfx('tap');openSheet(bag[cur])}});
 $('bRe').onclick=()=>{if(won)return;/* 決着から結果が出るまで：勝ちを消さない */sfx('tap');load(st)};
 $('bBack').onclick=()=>{if(won)return;sfx('tap');if(VS){vsQuit();openHome('vHome')}else openHome('vMap')};
-$('resB').onclick=()=>{sfx('tap');load(st)};$('resC').onclick=()=>{sfx('tap');if(VS){vsQuit();openHome('vHome')}else openHome('vMap')};
+$('resB').onclick=()=>{sfx('tap');retry()};$('resC').onclick=()=>{sfx('tap');if(VS){vsQuit();openHome('vHome')}else openHome('vMap')};
 
 // ---------- ホーム：3つのタブは対等。切り替えは滑らせない ----------
 let view='vHome';

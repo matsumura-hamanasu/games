@@ -170,6 +170,18 @@ svg{display:block}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .row.one{grid-template-columns:1fr}
 
+/* 横向き・低い画面：結果を左（星とことば）と右（手がかりとボタン）の2列にする。低くて入らない時だけ箱の中を動かせる */
+@media (orientation:landscape) and (max-height:560px){
+#res{padding:max(32px,calc(8px + var(--sa-t))) 16px max(12px,var(--sa-b))}
+#resBox{max-width:640px;padding:34px 18px 18px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);column-gap:20px;align-items:center}
+#resBox>*{grid-column:2}
+#resBox>.ribbon{grid-column:1/-1;height:42px;font-size:19px}
+#resStars,#resT,#resP{grid-column:1!important}
+#resStars{grid-row:1;align-self:end}#resT{grid-row:2;justify-self:center}#resP{grid-row:3;align-self:start;margin:0}
+#clue{grid-row:1/span 3;margin:0 0 10px}#resBox>#resNew{grid-column:1;grid-row:4/span 2;margin:10px 0 0}
+#resBox>#resA{grid-row:4}#resRow{grid-row:5}
+}
+
 /* ---------- グミの説明シート ---------- */
 #scrim{position:fixed;inset:0;background:rgba(40,12,30,.45);z-index:8;opacity:0;pointer-events:none}
 #scrim.on{pointer-events:auto}
@@ -308,8 +320,8 @@ const ST=[
   b:[...tw(360,4,'s',34,50),...tw(510,5,'s',34,48)],e:[[377,200],[527,240],[440,0,'w']]},
  {n:'つぶつぶの雨',hint:'低い所の敵が多い時は、つぶグミの散弾',bag:['tsubu','poi','shige'],
   b:[[280,0,50,26,'s'],[350,0,50,40,'s'],[420,0,50,26,'s'],[490,0,50,40,'s']],e:[[305,26],[375,40],[445,26],[515,40],[565,0,'p'],[330,0]]},
- {n:'長いテーブル',hint:'横に並んだ敵は、フィットチーネのムチでなぎ払う',bag:['fettu','tsubu','tough'],
-  b:[...tb(300,270,90,'s','c')],e:[[330,108],[390,108],[450,108],[510,108],[420,0,'w']]},
+ {n:'長いテーブル',hint:'ムチは、タップするとひらく。上と下に、いっぺんにとどかせよう',bag:['fettu','tsubu','tough'],
+  b:[...tw(290,2,'c',34,220),...tw(486,2,'c',34,220),[284,440,242,18,'c']],e:[[310,458],[500,458],[395,0]]},
  {n:'丘の大将',hint:'ボス！ 何度も当てて体力を削ろう',bag:['fettu','shige','tough','kaju'],boss:1,
   b:[...tb(380,170,60,'c','c'),[300,0,40,50,'s']],e:[[465,78,'b'],[320,50],[560,0,'c']]},
  // ---- エリア2 チョコの谷 ----
@@ -1653,13 +1665,22 @@ function cueOff(){$('tapcue').classList.remove('on')}
 $('tray').addEventListener('click',ev=>{const b=ev.target.closest('.card');if(!b||state!=='aim')return;const i=+b.dataset.i;if(used[i])return;
  if(i===cur)return;/* もう一度さわっても説明シートは出さない（ⓘボタンで見る） */cur=i;sfx('tap');renderTray()});
 $('sel').addEventListener('click',ev=>{if(ev.target.closest('#selInfo')){sfx('tap');openSheet(bag[cur])}});
+// なぞって離したすぐ後のタップは、ブラウザが click を出さないことがある。指がボタンの上で上がって60ミリ秒たっても来なければ、代わりに押す
+(ids=>{let p=null,due=0,done=-1e9;const btn=e=>{const b=e.target.closest&&e.target.closest('button');return b&&ids.includes(b.id)&&!b.disabled?b:null};
+addEventListener('pointerdown',e=>{done=-1e9;const b=btn(e);p=b&&!e.button?{id:e.pointerId,b}:p},true);
+addEventListener('pointercancel',e=>{if(p&&p.id===e.pointerId)p=null},true);
+addEventListener('pointerup',e=>{if(!p||p.id!==e.pointerId)return;const b=p.b,r=b.getBoundingClientRect();p=null;
+ if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return;
+ clearTimeout(due);due=setTimeout(()=>{due=0;if(!b.offsetParent)return;b.click();done=performance.now()},60)},true);
+// 本物が来たら代わりは出さない。代わりを出した後におくれて来た本物は捨てる（2回押しにしない）
+addEventListener('click',e=>{if(!e.isTrusted||!e.detail)return;if(performance.now()-done<400){done=-1e9;e.stopImmediatePropagation();e.preventDefault();return}if(due&&btn(e)){clearTimeout(due);due=0}},true)})(['bRe','bBack']);
 $('bRe').onclick=()=>{if(won)return;/* 決着から結果が出るまで：勝ちを消さない */sfx('tap');load(st)};
 $('bBack').onclick=()=>{if(won)return;sfx('tap');if(VS){vsQuit();openHome('vHome')}else openHome('vMap')};
 $('resB').onclick=()=>{sfx('tap');retry()};$('resC').onclick=()=>{sfx('tap');if(VS){vsQuit();openHome('vHome')}else openHome('vMap')};
 
 // ---------- ホーム：3つのタブは対等。切り替えは滑らせない ----------
 let view='vHome';
-function showHome(on){
+function showHome(on){drag=null;/* 引っぱったまま別の指で画面を変えた時、残った指で撃たない */
  if(on){fxEnd();won=wonS=0;state='home';demo=[];cueOff();$('res').classList.remove('on')}
  $('home').classList.toggle('off',!on);$('hud').classList.toggle('off',on);$('stTag').style.opacity=on?0:1;
  $('dock').classList.toggle('off',on);if(on)$('hint').classList.remove('on');

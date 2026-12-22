@@ -5,7 +5,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="app-icon/icon-180.png"><link rel="icon" type="image/png" sizes="32x32" href="app-icon/favicon-32.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="グミゲーム">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>グミゲーム</title>
-<meta name="description" content="スマホで指1本で遊べる、グミのゲーム集。登録なし・無料。友だちとのオンライン対戦やランキングも。">
+<meta name="description" content="スマホで遊べる、グミのゲーム集。登録なし・無料。友だちとのオンライン対戦やランキングも。">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
 <style>
@@ -30,7 +30,9 @@ main{background:#fff4f8;border-radius:28px 28px 0 0;margin-top:-28px;position:re
 .g .pic{position:relative;aspect-ratio:8/3;background:#ffe6ef;overflow:hidden}
 .g .pic img{display:block;width:100%;height:100%;object-fit:cover}
 .g .mark{position:absolute;left:10px;top:10px;height:26px;display:inline-flex;align-items:center;gap:4px;padding:0 10px;border-radius:99px;font-size:13px;font-weight:800;line-height:1;box-shadow:0 2px 0 rgba(42,22,48,.18)}
-.g .mark.new{background:var(--ac);color:#fff}
+.g .mark.rec{background:var(--ac-d);color:#fff}
+.g.rec{box-shadow:0 0 0 3px var(--ac),0 6px 0 var(--ac-d)}
+.g.rec:active,.g.rec.down{box-shadow:0 0 0 3px var(--ac),0 3px 0 var(--ac-d)}
 .g .mark.cont{background:#fff;color:var(--ac-d)}
 .g .mark svg{width:12px;height:12px}
 .g .tx{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 14px 14px}
@@ -41,6 +43,8 @@ main{background:#fff4f8;border-radius:28px 28px 0 0;margin-top:-28px;position:re
 .g .tags span.pr{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
 .g .go{display:inline-flex;align-items:center;gap:6px;height:44px;margin-top:4px;padding:0 16px 0 12px;border-radius:99px;background:var(--ac);color:#fff;font-size:15px;font-weight:800;white-space:nowrap;box-shadow:0 3px 0 var(--ac-d)}
 .g .go svg{width:18px;height:18px}
+/* 濃いピンクのボタンは「おすすめ」と「つづき」だけ。ほかは白にして行き先を目立たせる */
+.g .go.q{background:#fff;color:var(--ac-d);box-shadow:inset 0 0 0 2px var(--line),0 3px 0 var(--line)}
 a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #3d7bff;outline-offset:2px}
 .box{margin-top:16px;background:#fff;border-radius:22px;box-shadow:0 2px 0 var(--line)}
 .box>summary{display:flex;align-items:center;gap:10px;min-height:56px;padding:6px 16px;cursor:pointer;list-style:none;font-weight:800}
@@ -70,7 +74,7 @@ footer{color:var(--sub);font-size:13px;text-align:center;margin-top:20px}
 <body>
 <header>
   <h1>グミゲーム</h1>
-  <p class="lead jp">スマホで指1本で遊べる、<wbr>グミのゲーム集<small class="jp">登録なし・無料。<wbr>すぐ遊べます。</small></p>
+  <p class="lead jp">スマホで遊べる、<wbr>グミのゲーム集<small class="jp">登録なし・無料。<wbr>すぐ遊べます。</small></p>
   <div class="bears" aria-hidden="true" id="bears"></div>
 </header>
 <main><div class="wrap">
@@ -101,39 +105,50 @@ footer{color:var(--sub);font-size:13px;text-align:center;margin-top:20px}
 </div></main>
 <script>
 {
-/* 並びと色は net/more-games.js と同じ。d の | は改行してよい区切り */
+/* 並びと色は net/more-games.js と同じ。d の | は改行してよい区切り。
+   ステージ数(t と all)は各ゲームの定義の数: ショット=ST(練習場 free を除く) / ファイト=CHS / 橋=STAGES / くっつき=DATA.levels / 脱出=LEVELS。ゲーム側でふやしたらここも直す */
 const G=[
- {p:'gummy-game',n:'グミ・ショット',d:'実在グミの能力で|飛ばして、|ブロックと|おじゃまグミを|くずす。',t:['112ステージ','部屋で同時対戦'],c:'#ff5f6d',all:112,alt:'紫のグミをパチンコで飛ばす画面'},
+ {p:'gummy-game',n:'グミ・ショット',d:'実在グミの能力で|飛ばして、|ブロックと|おじゃまグミを|くずす。',t:['192ステージ','部屋で同時対戦'],c:'#ff5f6d',all:192,alt:'紫のグミをパチンコで飛ばす画面'},
  {p:'gummy-fps',n:'グミファイト サバイバル',d:'グミ島に降りて|武器をひろい、|最後の1体まで|生きのこる|FPS。',t:['サバイバル','チャレンジ32'],c:'#3d7bff',all:0,alt:'3Dのグミ島とタイトル'},
  {p:'gumi-bridge',n:'グミのびーる橋',d:'グミを伸ばして|橋をかけ、|グミンを|ゴールへ。',t:['168ステージ','早解き対戦','デイリーランキング'],c:'#ffb81c',all:168,alt:'がけの間にグミの橋をかけた画面'},
  {p:'gummy-stick',n:'くっつきグミ',d:'スワイプで|全部のグミが|すべる。|同じ色を|くっつけて|ひとかたまりに。',t:['200ステージ','まいにち'],c:'#8a5cff',all:200,alt:'盤面のグミとチョコ'},
  {p:'gummy-escape',n:'ぷるぷる脱出',d:'グミになって|つぶれて|伸びて、|お菓子工場から脱出。',t:['88ステージ','ランキング','ゴースト'],c:'#1fb3c9',all:88,alt:'工場の床ではねる赤いグミ'}];
+/* どのゲームも記録がない人にだけ出すおすすめ。1回押すだけで始まり、指1本で引っぱって離すだけ、縦持ちのまま遊べる */
+const FIRST='gummy-game';
 /* 進み具合（各ゲームの保存データから読むだけ。書きかえない） */
 const J=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
-const cnt=o=>o&&typeof o==='object'?Object.keys(o).filter(k=>/^\d+$/.test(k)&&o[k]).length:0;
+/* all 以上の番号（練習場や古い記録）は数えない。クリア数が全体をこえないようにする */
+const cnt=(o,all=1/0)=>o&&typeof o==='object'?Object.keys(o).filter(k=>/^\d+$/.test(k)&&+k<all&&o[k]).length:0;
+const any=o=>!!o&&typeof o==='object'&&Object.keys(o).length>0;
 const PROG={
- 'gummy-game':()=>cnt(J('gs3')),
+ 'gummy-game':a=>cnt(J('gs3'),a),
  'gummy-fps':()=>{const s=J('gummybr-stats');return s&&s.g?s.g|0:(J('gummybr-best')?1:0)},
- 'gumi-bridge':()=>cnt(J('gumi-bridge')),
- 'gummy-stick':()=>cnt((J('kuttsuki-gummy-v1')||{}).stars),
- 'gummy-escape':()=>cnt((J('purupuru-escape')||{}).cleared)};
+ 'gumi-bridge':a=>cnt(J('gumi-bridge'),a),
+ 'gummy-stick':a=>cnt((J('kuttsuki-gummy-v1')||{}).stars,a),
+ 'gummy-escape':a=>cnt((J('purupuru-escape')||{}).cleared,a)};
+/* ステージのクリアはまだでも、デイリーや協力だけ遊んだ人も「遊んだ人」にする */
+const SIDE={
+ 'gumi-bridge':()=>any((J('gumi-bridge')||{}).dd),
+ 'gummy-stick':()=>any((J('kuttsuki-gummy-v1')||{}).daily),
+ 'gummy-escape':()=>any((J('purupuru-escape')||{}).coop)};
 const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const wb=s=>s.split('|').map(esc).join('<wbr>');
 const PLAY='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>';
 const bear=c=>`<svg viewBox="0 0 64 74"><g fill="${c}"><circle cx="16" cy="14" r="9"/><circle cx="48" cy="14" r="9"/><ellipse cx="32" cy="28" rx="20" ry="18"/><ellipse cx="32" cy="54" rx="22" ry="20"/><circle cx="10" cy="46" r="7"/><circle cx="54" cy="46" r="7"/></g><circle cx="25" cy="26" r="2.6" fill="#2a1630"/><circle cx="39" cy="26" r="2.6" fill="#2a1630"/><ellipse cx="32" cy="34" rx="5" ry="3.5" fill="#2a1630" opacity=".7"/><ellipse cx="22" cy="44" rx="6" ry="9" fill="#fff" opacity=".35"/></svg>`;
 document.getElementById('bears').innerHTML=G.map(g=>bear(g.c)).join('');
 function render(){
+ const S=G.map(g=>{let n=0,side=false;try{n=PROG[g.p](g.all);side=!!(SIDE[g.p]&&SIDE[g.p]())}catch(e){}return{n,played:n>0||side}});
+ const first=!S.some(s=>s.played);
  document.getElementById('list').innerHTML=G.map((g,i)=>{
-  let n=0;try{n=PROG[g.p]()}catch(e){}
-  const played=n>0;
+  const {n,played}=S[i],rec=first&&g.p===FIRST;
   const tags=g.t.slice();
-  if(played)tags[0]=g.all?`${n}/${g.all} クリア`:`${n}回プレイ`;
-  return `<a class="g" href="./${g.p}/" data-game="${g.p}" data-state="${played?'cont':'new'}">`+
+  if(n>0)tags[0]=g.all?`${n}/${g.all} クリア`:`${n}回プレイ`;
+  return `<a class="g${rec?' rec':''}" href="./${g.p}/" data-game="${g.p}" data-state="${played?'cont':'new'}">`+
    `<div class="pic"><img src="./${g.p}/thumb.webp" alt="${esc(g.alt)}" width="640" height="240" ${i>1?'loading="lazy" ':''}decoding="async">`+
-   `<span class="mark ${played?'cont':'new'}">${played?PLAY+'つづきから':'NEW'}</span></div>`+
+   (played?`<span class="mark cont">${PLAY}つづきから</span>`:rec?'<span class="mark rec">まずはこれ</span>':'')+`</div>`+
    `<div class="tx"><h2 class="jp">${wb(g.n)}</h2><p class="jp">${wb(g.d)}</p>`+
-   `<div class="tags">${tags.map((x,j)=>`<span${played&&j===0?' class="pr"':''}>${esc(x)}</span>`).join('')}</div>`+
-   `<span class="go" aria-hidden="true">${PLAY}${played?'つづき':'あそぶ'}</span></div></a>`}).join('');
+   `<div class="tags">${tags.map((x,j)=>`<span${n>0&&j===0?' class="pr"':''}>${esc(x)}</span>`).join('')}</div>`+
+   `<span class="go${played||rec?'':' q'}" aria-hidden="true">${PLAY}${played?'つづき':'あそぶ'}</span></div></a>`}).join('');
  /* 絵が読めない時はゲームの色とクマに戻す */
  document.querySelectorAll('#list .pic img').forEach((im,i)=>im.addEventListener('error',()=>{const pic=im.parentNode;pic.style.background=G[i].c+'22';pic.style.display='grid';pic.style.placeItems='center';im.remove();pic.insertAdjacentHTML('afterbegin',bear(G[i].c).replace('<svg ','<svg style="width:72px;height:84px" '))},{once:true}));
 }

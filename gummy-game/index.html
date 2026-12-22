@@ -67,6 +67,7 @@ svg{display:block}
 #mapWrap{position:relative;margin:0 auto;width:min(100%,420px);flex:none}
 #mapWrap svg.path{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .node{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:4px;width:110px}
+.node.dn{transform:translate(-50%,-50%) scale(.97)}/* .p.dn だけだと、押した時に丸が右下へずれて click が外れる */
 .node .ball{width:66px;height:66px;border-radius:999px;display:grid;place-items:center;font:26px/1 var(--disp);color:#fff;background:var(--c);box-shadow:inset 0 -6px 0 rgba(0,0,0,.18),0 5px 0 rgba(60,20,40,.25);position:relative}
 .node .ball::after{content:"";position:absolute;left:16px;top:10px;width:16px;height:9px;border-radius:999px;background:rgba(255,255,255,.55);transform:rotate(-25deg)}
 .node.cur .ball{width:82px;height:82px;font-size:32px;box-shadow:inset 0 -6px 0 rgba(0,0,0,.18),0 0 0 5px #fff,0 0 0 9px var(--acc),0 8px 18px rgba(255,61,110,.4)}
@@ -1389,8 +1390,9 @@ function penStep(){let m=0;for(const q of PEN){if(q.hit>0)q.hit--;q.w+=-(GR/q.L)
 // 氷 'i'：のっている敵は、当てると つるーっとすべる（はしから落ちると落下ダメージ。ほかの敵にぶつかると押し出す）
 function onIce(e){if(e.bal||e.vy!==0)return false;for(const b of B)if(!b.dead&&b.t==='i'&&e.x>b.x-2&&e.x<b.x+b.w+2&&Math.abs(e.y+e.r-b.y)<2)return true;return false}
 function slideE(e,v){if(Math.abs(v)<.8||window.__iOff)return;e.vx=Math.max(-10,Math.min(10,(e.vx||0)+v));if(Math.abs(v)>2.5){callout(e.x,e.y-e.r-18,'ツルーッ','#2f9fe0');sfx('tap')}}
-function slideStep(){let m=0;for(const e of E){if(e.dead||e.bal||!e.vx)continue;m=1;const nx=e.x+e.vx,bot=e.y+e.r;let blk=nx<SX+140||nx>W-e.r;
-  if(!blk)for(const b of B){if(b.dead||b.t==='t')continue;if(b.y<bot-2&&b.y+b.h>e.y-e.r&&nx+e.r*.8>b.x&&nx-e.r*.8<b.x+b.w){blk=1;break}}
+function slideStep(){let m=0;for(const e of E){if(e.dead||e.bal||!e.vx)continue;m=1;const nx=e.x+e.vx,bot=e.y+e.r;
+  if(nx<SX+140||nx>W-e.r){e.vx=0;continue}/* 場所のはしに着いたら止める（速さが残ると、氷のかどでは番が終わらない） */
+  let blk=0;for(const b of B){if(b.dead||b.t==='t')continue;if(b.y<bot-2&&b.y+b.h>e.y-e.r&&nx+e.r*.8>b.x&&nx-e.r*.8<b.x+b.w){blk=1;break}}
   if(!blk)for(const o of E){if(o===e||o.dead||o.bal)continue;if(Math.abs(o.x-nx)<e.r+o.r-2&&Math.abs(o.y-e.y)<Math.max(e.r,o.r)){const v=e.vx;o.vx=(o.vx||0)+v*.95;e.vx=v*.05;hurtEnemy(o,Math.abs(v)*.6,1);burst((e.x+o.x)/2,e.y,'#bfeaff',6,3);sfx('thud');blk=2;break}}
   if(blk===1){if(Math.abs(e.vx)>2){sfx('thud');burst(e.x+Math.sign(e.vx)*e.r,e.y,'#bfeaff',6,3)}e.vx=-e.vx*.3}else if(!blk){e.x=nx;e.bx=nx}
   if(e.vy===0&&supported(e,e.x-e.r*.5,e.x+e.r*.5,e.y+e.r)!==null){e.vx*=onIce(e)?.992:.75;if(frame%3===0&&onIce(e)&&Math.abs(e.vx)>1.5)FX.push({x:e.x-Math.sign(e.vx)*e.r*.6,y:e.y+e.r-2,vx:-e.vx*.1,vy:-.3,l:16,c:'#e6f8ff',s:4,rot:0,ng:1})}
@@ -1403,7 +1405,7 @@ function roll(){let m=0;
   for(const o of B){if(o.dead||o===b||o.t==='t'||o.t==='v')continue;if(o.y<b.y+b.h-3&&o.y+o.h>b.y+3&&nx+b.w>o.x&&nx<o.x+o.w){hit=o;break}}
   if(!hit&&(nx<SX+60||nx+b.w>W+30))hit={wall:1};
   if(hit){const sp=Math.abs(b.vx);if(!hit.wall){hurtBlock(hit,sp*1.4);if(sp>2){burst(b.vx>0?b.x+b.w:b.x,b.y+b.h/2,BT[hit.t]?BT[hit.t].c:'#fff',8,3);if(!RM)shake=Math.max(shake,Math.min(8,sp))}}
-   if(sp>1.5)sfx('thud');if(hit.t==='r'){hit.vx=b.vx*.9;hit.hit=4;b.vx*=.08;callout(hit.x+hit.w/2,hit.y-24,'カチーン！','#e0245a');sfx('tap')}else if(!hit.wall&&hit.dead){b.x=nx;b.vx*=.75}else{b.vx=-b.vx*.3}}
+   if(sp>1.5)sfx('thud');if(hit.t==='r'){hit.vx=sp<.18?0:b.vx*.9;/* ごく小さい速さを大玉どうしで わたし合うと、番が終わらない */hit.hit=4;b.vx*=.08;callout(hit.x+hit.w/2,hit.y-24,'カチーン！','#e0245a');sfx('tap')}else if(!hit.wall&&hit.dead){b.x=nx;b.vx*=.75}else{b.vx=-b.vx*.3}}
   else b.x=nx;
   b.rot=(b.rot||0)+b.vx/(b.w/2);
   for(const e of E){if(e.dead||e.bal||(e.rc||0)>frame)continue;if(Math.abs(e.x-(b.x+b.w/2))<b.w/2+e.r*.75&&e.y+e.r>b.y+4&&e.y-e.r<b.y+b.h-4){const sp=Math.abs(b.vx);e.rc=frame+20;hurtEnemy(e,sp*2.3+1.5);if(!e.dead){b.vx=-b.vx*.3}else b.vx*=.85}}

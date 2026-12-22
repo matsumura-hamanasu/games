@@ -69,7 +69,7 @@ svg{display:block}
 .sq{width:48px;height:48px;flex:none;border-radius:16px;display:grid;place-items:center;box-shadow:inset 0 -4px 0 rgba(0,0,0,.15),inset 0 2px 0 rgba(255,255,255,.4),0 4px 10px rgba(120,20,60,.25)}
 .sq svg{width:28px;height:28px;fill:#fff}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;border-bottom:1px solid #fde1eb;font-size:16px;font-weight:800}
-.row[hidden]{display:none}#mapsw{display:flex;gap:0;margin:6px 0 2px;padding:4px;border-radius:999px;background:rgba(255,255,255,.55);box-shadow:inset 0 2px 0 rgba(74,15,42,.08)}#mapsw button{min-height:44px;padding:4px 16px;border-radius:999px;font-weight:800;font-size:15px;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;transition:background .2s,color .2s,transform .1s}#mapsw button small{font-size:10px;font-weight:700;opacity:.8}#mapsw button[aria-pressed=true]{background:var(--pink);color:#fff;box-shadow:0 3px 0 var(--dd)}#mapsw button.ld{transform:scale(.94)}#mapnote{margin:0;font-size:12px;font-weight:800;color:#fff;text-shadow:0 1px 2px rgba(74,15,42,.6)}#mapnote[hidden]{display:none}#drive{pointer-events:auto;position:absolute;left:50%;bottom:calc(var(--sb) + 214px);translate:-50% 0;min-height:54px;font-size:17px;padding:0 22px 0 14px;display:flex;align-items:center;gap:8px;white-space:nowrap}#drive[hidden]{display:none}#drive .dic{width:34px;height:26px;fill:#fff}#drive.out{bottom:calc(var(--sb) + 28px)}@media (max-height:430px){#drive{bottom:calc(var(--sb) + 170px)}#drive.out{bottom:calc(var(--sb) + 18px)}}#fstip{position:fixed;left:50%;top:calc(var(--st) + 14px);transform:translateX(-50%);z-index:15;display:flex;align-items:center;gap:8px;max-width:min(46vw,360px);padding:4px 4px 4px 12px;cursor:pointer;border-radius:18px;color:#fff;font-size:13px;font-weight:700;line-height:1.45}#fstip[hidden]{display:none}#fstip b{display:block;font-size:14px;color:var(--lemon);white-space:nowrap}#fstip .more{display:none}#fstip.open .more{display:block;padding:2px 0 6px}#fstip.open{align-items:flex-start;padding-top:8px}#fstip .fsi{flex:none;width:24px;height:24px;fill:#fff}#fstip button{flex:none;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.22);color:#fff;font-size:22px;line-height:1}#fstip.in{animation:fsin .4s var(--ease)}@keyframes fsin{from{transform:translate(-50%,-16px);opacity:0}}.gnote{margin:6px 0 0;font-size:13px;font-weight:700;color:#b0436d;line-height:1.4}.gnote[hidden]{display:none}
+.row[hidden]{display:none}#mapsw{display:flex;gap:0;margin:6px 0 2px;padding:4px;border-radius:999px;background:rgba(255,255,255,.55);box-shadow:inset 0 2px 0 rgba(74,15,42,.08)}#mapsw button{min-height:44px;padding:4px 16px;border-radius:999px;font-weight:800;font-size:15px;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;transition:background .2s,color .2s,transform .1s}#mapsw button small{font-size:10px;font-weight:700;opacity:.8}#mapsw button[aria-pressed=true]{background:var(--pink);color:#fff;box-shadow:0 3px 0 var(--dd)}#mapsw button.ld{transform:scale(.94)}#mapnote{margin:0;font-size:12px;font-weight:800;color:#fff;text-shadow:0 1px 2px rgba(74,15,42,.6)}#mapnote[hidden]{display:none}#drive{pointer-events:auto;position:absolute;right:calc(var(--sr) + 208px);bottom:var(--pkb);min-height:52px;font-size:15px;padding:0 12px 0 10px;display:flex;align-items:center;gap:8px;white-space:nowrap}#drive[hidden]{display:none}#drive .dic{width:34px;height:26px;fill:#fff}#drive.out{right:calc(var(--sr) + 22px);bottom:calc(var(--sb) + 28px);min-height:64px;font-size:17px;padding:0 22px 0 14px}#fstip{position:fixed;left:50%;top:calc(var(--st) + 14px);transform:translateX(-50%);z-index:15;display:flex;align-items:center;gap:8px;max-width:min(46vw,360px);padding:4px 4px 4px 12px;cursor:pointer;border-radius:18px;color:#fff;font-size:13px;font-weight:700;line-height:1.45}#fstip[hidden]{display:none}#fstip b{display:block;font-size:14px;color:var(--lemon);white-space:nowrap}#fstip .more{display:none}#fstip.open .more{display:block;padding:2px 0 6px}#fstip.open{align-items:flex-start;padding-top:8px}#fstip .fsi{flex:none;width:24px;height:24px;fill:#fff}#fstip button{flex:none;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.22);color:#fff;font-size:22px;line-height:1}#fstip.in{animation:fsin .4s var(--ease)}@keyframes fsin{from{transform:translate(-50%,-16px);opacity:0}}.gnote{margin:6px 0 0;font-size:13px;font-weight:700;color:#b0436d;line-height:1.4}.gnote[hidden]{display:none}
 @media (max-height:430px) and (min-width:600px){#set .sheet,#pz .sheet{display:grid;grid-template-columns:1fr 1fr;column-gap:24px;align-content:start;width:min(96%,760px);max-width:760px;max-height:calc(100% - 8px);overflow:auto}#set .sheet>.handle,#set .sheet>.btns,#pz .sheet>h2,#pz .sheet>.btns,#set .gnote,#pz .gnote{grid-column:1/-1}#set .row,#pz .row{min-height:42px;font-size:15px}#pz .sheet{padding:12px 18px 14px}#pz .sheet h2{margin:0 0 2px}#pz .btns{margin-top:8px}#pz .candy{min-height:44px}#set .gnote,#pz .gnote{margin:4px 0 0}}
 input[type=range]{width:55%;accent-color:var(--pink);height:32px}
 .tg{width:52px;height:32px;border-radius:999px;background:#f3c2d4;position:relative;transition:background .2s var(--ease);flex:none}
@@ -178,8 +178,14 @@ input[type=range]{width:55%;accent-color:var(--pink);height:32px}
 .sl.pop{animation:slp .4s var(--ease)}
 @keyframes slp{30%{transform:scale(1.18)}60%{transform:scale(.95)}}
 .sl .rl{position:absolute;left:6px;right:6px;bottom:4px;height:3px;border-radius:2px;background:var(--lemon);transform-origin:left;transform:scaleX(0)}
-#pick{pointer-events:auto;position:absolute;left:50%;bottom:calc(var(--sb) + 150px);translate:-50% 0;min-height:52px;font-size:16px;padding:0 20px 0 10px;white-space:nowrap}
-#pick .ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center}
+/* 「ひろう」「のる」: 武器の枠のすぐ上に横にならべる。ボタン・スティック・手・照準のどれとも重ならない高さ（周011） */
+#pick,#drive{--pkb:calc(var(--sb) + max(256px,32.5vh))}
+#pick{pointer-events:auto;position:absolute;right:calc(var(--sr) + 16px);bottom:var(--pkb);width:184px;min-height:52px;font-size:14px;padding:0 8px 0 10px;gap:8px;display:flex;align-items:center;justify-content:flex-start;white-space:nowrap}#pick[hidden]{display:none}#pick::after,#drive:not(.out)::after{content:none}
+/* 低い縦画面: 上の高さだと照準にかかるので、武器の枠の左・スティックの上へ（周011） */
+@media (orientation:portrait) and (max-height:680px){#pick,#drive:not(.out){left:calc(var(--sl) + 12px);right:auto;width:136px;min-height:48px;translate:none}#pick{bottom:calc(var(--sb) + 208px)}#drive:not(.out){bottom:calc(var(--sb) + 264px)}#pick #pkic{display:none}}
+@media (orientation:portrait) and (max-height:680px) and (max-width:340px){#pick,#drive:not(.out){left:calc(var(--sl) + 6px);width:106px;font-size:12px;padding:0 5px}#pkt small,#drvt small{font-size:11px}}
+#pkt,#drvt{display:block;text-align:left;line-height:1.25}#pkt small,#drvt small{display:block;font-size:12px;line-height:1.2}#pkt small i{font-size:0}
+#pick .ic{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center}
 #pick .ic svg{width:30px;height:24px;fill:#fff}
 #jo{pointer-events:auto;position:absolute;left:50%;bottom:calc(var(--sb) + 28px);transform:translateX(-50%);min-width:min(70vw,280px)}
 #sbase{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid rgba(255,255,255,.75);background:rgba(255,255,255,.22);left:calc(var(--sl) + 96px);top:calc(100% - var(--sb) - 96px);opacity:.8;transition:opacity .15s;box-shadow:0 0 0 2px rgba(74,15,42,.25)}
@@ -193,7 +199,7 @@ input[type=range]{width:55%;accent-color:var(--pink);height:32px}
 #cmv{left:calc(var(--sl) + 96px);bottom:calc(var(--sb) + 166px);transform:translateX(-50%)}
 #clk{left:56%;top:33%;flex-direction:row}@media (max-width:520px){#clk{left:auto;right:calc(var(--sr) + 24px);top:26%}#cmv{left:calc(var(--sl) + 12px)!important;transform:none!important}}
 #cat{right:calc(var(--sr) + 200px);bottom:calc(var(--sb) + 160px)}
-@media (max-height:430px){#pick{bottom:calc(var(--sb) + 110px)}#feed{top:calc(var(--st) + 128px)}#mm.big{width:min(70vh,260px);height:min(70vh,260px);right:calc(50% - min(35vh,130px))}}
+@media (max-height:430px){#feed{top:calc(var(--st) + 128px)}#mm.big{width:min(70vh,260px);height:min(70vh,260px);right:calc(50% - min(35vh,130px))}}
 @media (max-width:520px){#hint{top:calc(var(--st) + 134px)}#kpop{top:42%}#sbase{left:calc(var(--sl) + 78px);top:calc(100% - var(--sb) - 92px)}#cmv{left:calc(var(--sl) + 78px)}#heal{right:calc(var(--sr) + 194px);bottom:calc(var(--sb) + 30px)}#rel{right:calc(var(--sr) + 196px);bottom:calc(var(--sb) + 98px)}#cat{right:calc(var(--sr) + 20px);bottom:calc(var(--sb) + 256px)}#top{top:calc(var(--st) + 56px);left:calc(var(--sl) + 12px);transform:none;align-items:flex-start}#tl{padding-right:10px}#hpw{width:min(30vw,150px)}}
 
 /* result */
@@ -318,7 +324,7 @@ body.playing #fsgo{top:max(var(--st),8px);right:calc(max(var(--sr),8px) + 200px)
 #chgoal{left:max(var(--sl),8px);top:calc(max(var(--st),8px) + 48px)}body:has(#chgoal:not([hidden])) #feed{left:calc(var(--el) + 210px)}
 #sbase{left:calc(var(--el) + 66px);top:calc(100% - var(--bb) - 66px)}
 #cmv{left:var(--el)!important;transform:none!important;bottom:calc(var(--bb) + 140px)}#cat{right:calc(var(--er) + 196px);bottom:calc(var(--bb) + 104px)}#clk{left:auto;right:calc(var(--er) + 200px);top:calc(var(--tt) + 104px)}
-#pick,#drive{left:auto;translate:none;right:calc(var(--er) + 194px);bottom:var(--bb);min-height:48px}
+#pick,#drive{right:calc(var(--er) + 194px);bottom:var(--bb);min-height:48px}
 #drive{bottom:calc(var(--bb) + 60px)}#drive.out{right:var(--er);bottom:var(--bb);min-height:64px}
 }
 @media (orientation:landscape) and (max-height:350px){#mm:not(.big){width:76px;height:76px;border-radius:16px}#slots{bottom:calc(var(--bb) + 176px)}.sl{height:36px}#pause{right:calc(var(--er) + 84px)}#vwb{right:calc(var(--er) + 134px)}body.playing #fsgo{right:calc(max(var(--sr),8px) + 184px)}#pingb{right:calc(var(--er) + 85px);width:40px;height:40px}}
@@ -1796,7 +1802,9 @@ S.add(balloon);balloon.visible=false;
 
 /* ================= flow ================= */
 const BOTS=[];for(let i=0;i<BOTN;i++)BOTS.push(mkBot(i));
+// 操作の説明: できた操作は gummybr-tutd に残し、次の試合や読み直しの後は、まだの操作だけ出す
 let selfTut=null;try{if(!localStorage.getItem('gummybr-tut'))selfTut={mv:0,lk:0,at:0};}catch(e){selfTut={mv:0,lk:0,at:0};}
+const TUTEL={mv:'cmv',lk:'clk',at:'cat'};try{const d=localStorage.getItem('gummybr-tutd')||'';if(selfTut)for(const k in TUTEL)if(d.includes(k))selfTut[k]=1;}catch(e){}
 function tutDone(k){if(!selfTut||selfTut[k]>=1)return;selfTut[k]+=.02;if(selfTut[k]<1)return;$({mv:'cmv',lk:'clk',at:'cat'}[k]).classList.add('done');
   if(selfTut.mv>=1&&selfTut.lk>=1&&selfTut.at>=1){selfTut=null;try{localStorage.setItem('gummybr-tut','1');}catch(e){}setTimeout(()=>$('coach').hidden=true,400);}}
 function resetActors(){
@@ -1839,7 +1847,7 @@ function botJump(b){
 function landP(){
   P.phase='ground';P.vy=0;setCtl(true);$('sbase').hidden=false;P.t0=gameT;
   K.land.kick(1.4);sfx('land',1,1.2);vib(30);shake=.12;
-  if(selfTut){$('coach').hidden=false;['cmv','clk','cat'].forEach(i=>$(i).classList.remove('done'));}
+  if(selfTut){$('coach').hidden=false;for(const k in TUTEL)$(TUTEL[k]).classList.toggle('done',selfTut[k]>=1);}
   requestAnimationFrame(()=>stickHome());slotsDirty=true;
   hint('武器をひろって、物陰をつかって戦おう',3200);
 }
@@ -2059,7 +2067,7 @@ function update(dt){
         if(GUNS.includes(it.k)&&d<1.4&&(!P.guns[0]||!P.guns[1])&&!P.guns.some(g=>g&&g.t==it.k)){takeItem(P,it);continue;}
         if(GUNS.includes(it.k)){nd=d;nearIt=it;}}}
       const pk=$('pick');
-      if(nearIt){if(pk.hidden||pk._it!==nearIt){pk._it=nearIt;pk.hidden=false;const w=WP[nearIt.k];$('pkt').textContent=(P.guns[0]&&P.guns[1]?'持ちかえ：':'ひろう：')+w.n;$('pkic').innerHTML=`<svg viewBox="0 0 32 24"><use href="${w.ic}"/></svg>`;$('pkic').style.background='#'+w.col.toString(16).padStart(6,'0');
+      if(nearIt){if(pk.hidden||pk._it!==nearIt){pk._it=nearIt;pk.hidden=false;const w=WP[nearIt.k];$('pkt').innerHTML=`<small>${P.guns[0]&&P.guns[1]?'持ちかえ':'ひろう'}<i>：</i></small>${w.n}`;$('pkic').innerHTML=`<svg viewBox="0 0 32 24"><use href="${w.ic}"/></svg>`;$('pkic').style.background='#'+w.col.toString(16).padStart(6,'0');
         pk.animate&&pk.animate([{transform:'scale(.9)',opacity:0},{transform:'scale(1)',opacity:1}],{duration:180,easing:'cubic-bezier(.23,1,.32,1)'});}}
       else pk.hidden=true;
       // zone damage
@@ -2480,7 +2488,7 @@ let nearK=null;
 const drv=$('drive');
 function drvUI(){if(!drv)return;const show=state=='play'&&P.alive&&P.phase=='ground'&&(P.car||nearK);
   if(!show){drv.hidden=true;return;}
-  const t=P.car?'おりる':'グミカートにのる';if(drv.hidden||drv._t!==t){drv._t=t;$('drvt').textContent=t;drv.hidden=false;drv.classList.toggle('out',!!P.car);
+  const t=P.car?'おりる':'グミカートにのる';if(drv.hidden||drv._t!==t){drv._t=t;$('drvt').innerHTML=P.car?t:'<small>グミカートに</small>のる';drv.hidden=false;drv.classList.toggle('out',!!P.car);
     drv.animate&&drv.animate([{transform:'scale(.9)',opacity:0},{transform:'scale(1)',opacity:1}],{duration:180,easing:'cubic-bezier(.23,1,.32,1)'});}}
 function enterCar(k){if(!k||P.car)return;P.car=k;k.v=0;if(P.crouch)setCrouch(false);setAds(false);firing=false;P.x=k.x;P.z=k.z;
   sfx('umb');vib(25);K.land.kick(1);hint('スティック上で走る・下でブレーキ・左右でハンドル',2800);setCtlCar(true);drvUI();}
@@ -3272,9 +3280,9 @@ function arrStep(){
   arrM.visible=true;arrM.position.set(best.x,best.y+2.3+Math.sin(T*5)*.18,best.z);const s=Math.max(1,bd/10);arrM.scale.set(1.5*s,1.875*s,1);
   const d=Math.round(bd);if(d!==arrM.userData.d){arrM.userData.d=d;drawArr(d);}
   if(T-arrHintT>30&&gameT-(P.t0||0)<3){arrHintT=T;hint('黄色い矢印の武器をひろおう',2600);}}
-// ③ 操作ヒント: すぐ消える（何回かさわれば OK、着地から9秒で全部消える）・「ひろう」と重ならない
+// ③ 操作ヒント: すぐ消える（何回かさわれば OK、着地から9秒で全部消える。消えただけの操作は「できた」に数えず、次の試合でまた出す）・「ひろう」と重ならない
 tutDone=function(k){if(!selfTut||selfTut[k]>=1)return;selfTut[k]+=k=='mv'?.06:.25;if(selfTut[k]<1)return;
-  const el=$({mv:'cmv',lk:'clk',at:'cat'}[k]);el&&el.classList.add('done');
+  $(TUTEL[k]).classList.add('done');try{localStorage.setItem('gummybr-tutd',Object.keys(TUTEL).filter(i=>selfTut[i]>=1).join());}catch(e){}
   if(selfTut.mv>=1&&selfTut.lk>=1&&selfTut.at>=1){selfTut=null;try{localStorage.setItem('gummybr-tut','1');}catch(e){}setTimeout(()=>$('coach').hidden=true,400);}};
 // ④ 素手パンチの手ごたえ: とどく範囲を少し広く、当たったら止まって揺れる・火花、とどかない時は「もっと近づいて」
 let reachT=-99;
@@ -3292,8 +3300,8 @@ playerFire=function(){
 const _up18=update;update=function(dt){_up18(dt);
   if(state=='title'){arrM.visible=false;return;}
   arrStep();
-  const co=$('coach');if(co&&!co.hidden){const pk=$('pick');co.classList.toggle('away',!!(pk&&!pk.hidden));
-    if(selfTut&&P.phase=='ground'&&gameT-(P.t0||0)>9){selfTut.mv=selfTut.lk=selfTut.at=.99;tutDone('mv');tutDone('lk');tutDone('at');}}};
+  const co=$('coach');if(co&&!co.hidden){co.classList.toggle('away',!$('pick').hidden||!$('drive').hidden);
+    if(selfTut&&P.phase=='ground'&&gameT-(P.t0||0)>9){co.hidden=true;}}};
 const _st18=start;start=function(...a){graceOn=false;arrM.visible=false;return _st18(...a);};
 window.__PT={grace:()=>graceNow(),arr:()=>({vis:arrM.visible,d:arrM.userData.d}),fire:()=>playerFire()};
 // ⑥ オフライン: 公開版では service worker でゲームと three.js をとっておく

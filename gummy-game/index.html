@@ -689,7 +689,7 @@ const ST=[
   cue:[['link',[[355,12],[388,75],[498,75],[548,186]]],['glow',240,10,46,46,23],['glow',420,174,46,46,23],['push',216,40],['push',396,204],['move','r',[[263,33],[355,33]]],['move','r',[[443,197],[556,197]]],['goal',355,33,29],['goal',556,197,29],['open',388,75],['open',498,75]],
   b:[[220,0,110,10,'m','f'],[240,10,46,46,'r'],[330,0,50,10,'p'],[380,0,16,150,'d'],[380,150,220,14,'m','f'],[380,164,130,10,'m','f'],[380,174,10,10,'m','f'],[420,174,46,46,'r'],[510,164,76,10,'p'],[586,164,14,70,'m','f'],[490,0,16,150,'d']],e:[[440,0,'n'],[540,0,'n'],[575,0,'h']]},
  {n:'おもりの 王さま',hint:'ボス！ にもつと 大玉で スイッチを 2つ おさえよう',bag:['poi','ninja','tough','gzl','tsubu'],boss:1,
-  b:[[220,0,60,10,'p'],[220,120,60,40,'c','',206],[250,206,85,14,'m','f'],[265,220,46,46,'r'],[335,206,60,14,'p'],[395,206,14,50,'m','f'],[400,0,16,170,'d'],[400,170,200,14,'m','f']],e:[[490,0,'b'],[560,0,'n']]},
+  b:[[220,0,60,10,'p'],[220,120,60,40,'c','',206],[250,206,85,14,'m','f'],[265,220,46,46,'r'],[335,206,60,14,'p'],[395,206,14,50,'m','f'],[400,0,16,170,'d'],[400,170,200,14,'m','f'],[282,0,14,56,'m','f']],e:[[490,0,'k'],[560,0,'n']]},
  // ---- エリア23 じしゃく工場：赤い じしゃくは 近くを通る グミを 引きよせる ----
  {n:'じしゃく',hint:'赤い じしゃくは 近くの グミを 引きよせる。下の すき間を とおして 上の へやへ',bag:['poi','gzl','ninja','poi'],mg:[[545,280,170]],
   cueK:1,cue:[['halo',545,280,30],['move','g',[[392,172],[450,178],[510,182],[544,196],[553,218],[552,242]]],['goal',475,252,42]],
@@ -865,6 +865,7 @@ function clueOf(win){
   [SH.length&&!g.sh,'ふしぎな輪を まだ くぐっていないよ。グミの 大きさが 変わる'],
   [MG.length&&!g.mg,'じしゃくの 近くを まだ 通っていないよ。グミを 引きよせる'],
   [has('p')&&has('d')&&!g.d,`とびらは まだ 開いていないよ。黄色い スイッチ${has('p')>1?'ぜんぶ':''}に 重いものを のせよう（グミは 軽すぎる）`],
+  [has('p')&&g.d&&!DOPEN&&has('c')&&now('c')<has('c'),'にもつが こわれて、とびらが しまったよ。にもつに 当てずに 奥を ねらおう'],
   [BB.length&&!g.bb,'シャボン玉に まだ 入っていないよ。点線の先へ 運んでくれる'],
   [DF.length&&!g.df,'ななめの板に まだ 当てていないよ。グミの 向きが 変わる'],
   [FI.length&&!g.fi,'ろうそくの炎を まだ くぐっていないよ。'+(has('k')?'あつあつなら 板チョコが とける':'')],
@@ -906,7 +907,7 @@ function clueShow(r){$('clue').classList.toggle('on',!!r);if(!r)return;phr($('cl
  else{/* 電球 */x.fillStyle='#ffc23d';x.beginPath();x.arc(22,18,12,0,7);x.fill();x.fillRect(16,26,12,6);x.fillStyle='rgba(255,255,255,.7)';x.beginPath();x.ellipse(17.5,13.5,3,4.5,.6,0,7);x.fill();x.fillStyle='#8b7280';x.beginPath();x.roundRect(16,32,12,3,1.5);x.roundRect(18,36.5,8,3,1.5);x.fill()}x.restore()}
 function retry(){const g=ghostNx;load(st);if(!g)return;ghost=g;hint(`点線は 前回の ${g.n}発目（${GU[g.k].n}）`,2600);setTimeout(()=>{if(ghost===g&&state==='aim')hint(ST[st].hint)},2700)}
 function drawGhost(){const t=ghost.tr,al=drag?.6:.9;ctx.save();ctx.lineCap=ctx.lineJoin='round';ctx.setLineDash([1,11]);let pen=0;ctx.beginPath();for(const [x,y] of t){if(!(x===x)){pen=0;continue}pen?ctx.lineTo(x,y):ctx.moveTo(x,y);pen=1}ctx.globalAlpha=al;ctx.strokeStyle='#fff';ctx.lineWidth=9;ctx.stroke();ctx.strokeStyle=GU[ghost.k].c;ctx.lineWidth=5;ctx.stroke();ctx.restore()}
-let ht;function hint(m,ms=3000){const h=$('hint');h.textContent=m;h.classList.add('on');clearTimeout(ht);ht=setTimeout(()=>h.classList.remove('on'),ms)}
+let ht;function hint(m,ms=3000){const h=$('hint');h.textContent=m;/* ことばを 空白で 区切った文は 空白だけで折る（「ス／イッチ」を ふせぐ） */h.style.wordBreak=/ /.test(m)&&m.split(' ').every(w=>w.length<15)?'keep-all':'';h.classList.add('on');clearTimeout(ht);ht=setTimeout(()=>h.classList.remove('on'),ms)}
 function updHud(){if(VS)vsLive();const n=E.filter(e=>!e.dead).length;$('foeN').textContent=n;$('gFoe').classList.toggle('done',!n);$('gumN').textContent=ST[st].free?'∞':used.filter(u=>!u).length}
 
 function renderTray(){

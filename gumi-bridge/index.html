@@ -852,6 +852,21 @@ function up(e){setCheck();
  const h=drag.hist,h0=h[0],h1=h[h.length-1],dt=Math.max(.016,(h1[2]-h0[2])/1000),a=peg(drag.a);
  retract={a:drag.a,type:sel,x:Spring(drag.x,()=>{}),y:Spring(drag.y,()=>{})};go(retract.x,a.x,.8,.3,(h1[0]-h0[0])/dt);go(retract.y,a.y,.8,.3,(h1[1]-h0[1])/dt,()=>{retract=null});sfx.boing();drag=null}
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+// a tap that comes right after a drag may get pointerdown and pointerup but no click from the browser (it takes it for a scroll stop).
+// So when no click has come 60 ms after the finger lifts on a play-screen button, press it here; a click that comes later is dropped.
+// A click that does come goes through untouched: on iPhone net/haptics.js needs it for the tick.
+// Mouse, keyboard and screen readers keep the plain click. While a bridge is being pulled the buttons stay out of it.
+{const tp=new Map(),wait=new Map(),drop=new Map();let last=-1e9;
+const press=(id,b)=>{wait.delete(id);if(!b.isConnected||b.disabled||!b.offsetParent)return;last=performance.now();drop.set(id,last);b.click()};
+addEventListener('pointerdown',e=>{last=-1e9;drop.delete(e.pointerId);for(const [id,w] of wait){clearTimeout(w.t);press(id,w.b)}
+ const b=e.target.closest&&e.target.closest('#hud button');if(b&&!b.disabled&&e.pointerType!='mouse')tp.set(e.pointerId,b);else tp.delete(e.pointerId)},true);
+addEventListener('pointercancel',e=>{tp.delete(e.pointerId)},true);
+addEventListener('pointerup',e=>{const id=e.pointerId,b=tp.get(id);tp.delete(id);if(!b||!b.isConnected||b.disabled||drag||tapRope)return;
+ const o=document.elementFromPoint(e.clientX,e.clientY);if(!o||!b.contains(o))return;
+ wait.set(id,{b,t:setTimeout(press,60,id,b)})},true);
+addEventListener('click',e=>{if(!e.isTrusted||!e.detail||e.pointerType=='mouse')return;
+ for(const [id,w] of wait)if(w.b.contains(e.target)){clearTimeout(w.t);wait.delete(id);return}
+ const n=performance.now();if(n-last<700||n-(drop.get(e.pointerId)??-1e9)<700){last=-1e9;drop.delete(e.pointerId);e.stopImmediatePropagation();if(!(e.target.closest&&e.target.closest('#hud button')))e.preventDefault()}},true)}
 // ---- layout ----
 let VW=0,VH=0,resShown=0,failWhy='',runPath=[],lastBrk=null,lastEnd=null,failMem=null,memo=null;
 function fit(){const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,3);VW=r.width;VH=r.height;cv.width=VW*d;cv.height=VH*d;cx.setTransform(d,0,0,d,0,0);
@@ -1182,7 +1197,10 @@ function losText(k){const who=k.many?'グミンたち':k.big?'大きなグミン
  if(k.why=='stuck')return [who+'が進めなくなった',(br||'足場')+'の上で、','止まった'];
  if(k.amb)return [who+'が落ちた','赤い丸の','ところから'];
  return [who+'が落ちた',br?br+(k.side?'の':'から'):k.rode?'足場から':'橋に乗る前に、',k.side>0?'右のはしをこえたあと':k.side<0?'左のはしをこえたあと':br||k.rode?'はなれたあと':'足場から']}
-function losSheet(k){$('res').classList.add('brk');const t=losText(k),tip=k.why=='steep'&&k.up?'坂をゆるくするか、たるまない橋にしよう':'';$('rp').innerHTML=`<b>${k.type?`<i style="background:${TYPES[k.type].col}"></i>`:''}${t[0]}</b><span>${t[1]}</span><span>${t[2]}</span>${tip?`<span class="tip">${tip}</span>`:''}`;$('brkC').setAttribute('aria-label',t.join(' '))}
+// one thing to try next, said only from what was recorded (where it touched, what is left), never which bridge to build
+function losTip(k){if(k.why=='steep')return k.up?'坂をゆるくするか、たるまない橋にしよう':'';if(k.why=='candy')return '残ったあめを通る道に、橋を変えてみよう';
+ if(k.why=='spike')return k.type&&!k.off?'この橋の高さか、かける場所を変えてみよう':'赤い丸を通らない道に、橋を変えてみよう';return ''}
+function losSheet(k){$('res').classList.add('brk');const t=losText(k),tip=losTip(k);$('rp').innerHTML=`<b>${k.type?`<i style="background:${TYPES[k.type].col}"></i>`:''}${t[0]}</b><span>${t[1]}</span><span>${t[2]}</span>${tip?`<span class="tip">${tip}</span>`:''}`;$('brkC').setAttribute('aria-label',t.join(' '))}
 function losDraw(k){const o=k.snap,me=o.ropes[o.me],near=q=>Math.hypot(q.x-k.x,q.y-k.y)<170,fell=k.why=='fall'||k.why=='heavy',tr=(k.tr||[]).filter(p=>k.why=='candy'?near({x:p[0],y:p[1]}):p[1]<Math.min(POOL+10,k.y+95));
  const pts=[{x:k.x-60,y:k.y-46},{x:k.x+60,y:k.y+46}].concat(me?me.nodes.filter(near):[],tr.map(p=>({x:p[0],y:p[1]})));
  try{picDraw(o,pts,i=>!!me&&[me.nodes[0],me.nodes[me.nodes.length-1]].some(n=>Math.hypot(n.x-S.pegs[i][0],n.y-S.pegs[i][1])<1),()=>{if(me)drawRope({...me,k0:0})},z=>{

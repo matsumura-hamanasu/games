@@ -304,6 +304,9 @@ if(TOUCH)document.body.classList.add('touch');
 
 let save={cleared:{},flavor:0,acc:'none',mute:false,vib:true,seen:{}};
 try{const s=JSON.parse(localStorage.getItem('purupuru-escape'));if(s)save=Object.assign(save,s)}catch(e){}
+/* 作り直した面（rv）の古いタイムとゴーストは道がちがうので消す。クリア・砂糖（星）は残す */
+function dropOldRecords(){save.rv=save.rv||{};let ch=0;LEVELS.forEach((l,i)=>{if(!l.rv||save.rv[i]===l.rv)return;save.rv[i]=l.rv;ch=1;const c=save.cleared[i];if(c)c.time=NO_T;if(save.gh)delete save.gh[i]});if(ch)persist()}
+const NO_T=1e9;
 const persist=()=>{try{localStorage.setItem('purupuru-escape',JSON.stringify(save))}catch(e){}};
 
 const FLAVORS=[
@@ -397,10 +400,10 @@ const LEVELS=[
 {"name":"リズムの塔","sub":"ぜんぶの拍で","ab":"jqs","gold":19,"silver":31,"cp":[[24,14],[44,3]],"signs":[[3,16.6,"最後は全部の仕掛けで\nリズムにのろう"]],"map":["......................................................................","......................................................................","........................................*.............................","......................................................................","...........................##########ZZZZZZ####.......................","..............................................#.......................",".........................*....................#.......................","........................ZZ....................#............*..........","..............................................#....................E..","..............................................#....*...#ZZZZZZZ#######","..........................#...................#........#.......#######","........................YY#...................#YYYYYYYY#.......#######","..........................#............................#.......#######",".........................*#............................#.......#######","..........................#............................#.......#######","....................*..####............................#.......#######",".......................####............................#.......#######","...........*..###ZZZZZZ####............................#.......#######","..@...........###......####............................#.......#######","########YYYYYY###^^^^^^####^^^^^^^^^^^^^^^^^^^^^^^^^^^^#^^^^^^^#######"]},
 /* 時計の工房エリア（41〜）：時計スイッチ T にさわると O のとびらが tm 拍だけ開く */
 {"name":"時計スイッチ","sub":"さわると とびらが開く","ab":"j","tm":6,"signs":[[3,7.6,"時計にさわると\nとびらが6拍だけ開く"],[23,5.6,"数字は のこりの拍"]],"map":["........................................","........................................","........................................","........................................","........................................","........................................","........................................","..............##########################","............*...O.................O.....","................O...*.......*.....O.*...","..@.....T.......O.....T...........O..E..","########################################"],"gold":10,"silver":17},
-{"name":"遠いとびら","sub":"上でおして、下へ走る","ab":"jq","tm":7,"signs":[[2,13.6,"上の時計をおしたら\nいそいで右下のとびらへ"]],"map":["....................#.........","....................#.........","....................#.........","....................#.........","....................#.........","....................#.........",".........*..........#.........","..........T.........#.........","........###.........#.........","....*...............#.........","....................#.........","...####.............#.........",".........*..........#.........","....................#.........","........###.........O.........","...............*....O...*.....","..@.................O......E..","##############################"],"gold":11,"silver":18},
+{"name":"頭でおす時計","sub":"ためて 大ジャンプ","ab":"jq","tm":10,"rv":1,"signs":[[4,12.6,"つぶれる を長押し。\nはなすと 大ジャンプ"],[10.5,8.2,"時計は 頭でも おせる"]],"map":["...................MMM.............","...................MMM.............","...................MMM.............","...................MMM.............","............MMMMMM.MMM.............","..............TT...MMM.............","...................MMM*......*.....","..............*....MMM..........E..","...................MMMMMOOOMMMMMMMM","...................MMM............M","..........*........MMM.*..........M","..................................M",".........MMMMMMMMMMMMMMMMMMMMMMMMMM",".........MMMMMMMMMMMMMMMMMMMMMMMMMM",".........MMMMMMMMMMMMMMMMMMMMMMMMMM",".........MMMMMMMMMMMMMMMMMMMMMMMMMM","..@......MMMMMMMMMMMMMMMMMMMMMMMMMM","#########MMMMMMMMMMMMMMMMMMMMMMMMMM"],"gold":10,"silver":17},
 {"name":"リズムと時計","sub":"拍をよんでから おす","ab":"j","tm":10,"signs":[[2,9.6,"おすタイミングで\n間に合うかが決まる"]],"map":["............................................","............................................","............................................","............................................","............................................","............................................","............................................","............................................","............................................","..............................##############","..................................O.........","............*......*.....*........O...*.....","..@...T...........................O......E..","#########YYYYYYYY####ZZZZZZZZ###############","#########^^^^^^^^####^^^^^^^^###############"],"gold":9,"silver":15},
 {"name":"時計とアリ","sub":"ふんで いそげ","ab":"j","tm":7,"signs":[[3,7.6,"アリは上からふめる"]],"map":["..........................................","..........................................","..........................................","..........................................","..........................................","..........................................","..........................................","............##############################","..................*......*....O...........","......*.......................O....*......","..@......T........a......A....O.......E...","##########################################"],"gold":9,"silver":15},
-{"name":"上へいそげ","sub":"天井のとびらへ","ab":"jq","tm":8,"signs":[[1,15.6,"天井のとびらが\n閉まる前に!"]],"map":["M..................M","M..................M","M.............*....M","M...............E..M","M#########OO#######M","M..................M","M..................M","M........###.......M","M.....*............M","M..................M","M....###...........M","M.........*........M","M..................M","M........###.......M","M.....*............M","M..................M","M....###...........M","M..................M","M@.T...............M","####################"],"gold":7,"silver":12},
+{"name":"床になる とびら","sub":"くっついて まつ","ab":"js","tm":8,"rv":1,"wp":[[20,16],[15,8]],"signs":[[4,12.6,"くっつくをONにして\nかべを のぼろう"],[17.6,13.4,"とびらは 閉まると\n床になる"]],"map":[".............MM.................",".............MM.................",".............MM.................",".............MM.................",".............MM.................",".............MM.................",".............MM.................",".............MMMMMMMMMMMMMMMMMMM",".............M#.................",".............M#*......*.........","........*....M#..............E..",".............M#OOOOOOOOOOMMMMMMM",".......###...M#..........MMMMMMM",".......###...M#..........MMMMMMM",".......###...MM........*.MMMMMMM",".......###...............MMMMMMM","..@....###...........T...MMMMMMM","################################"],"gold":15,"silver":25},
 {"name":"リズムの階段と時計","sub":"二つの拍","ab":"jq","tm":14,"signs":[[1,17.6,"ブロックと時計、\n二つの拍を数えよう"]],"map":["M......................M","M......................M","M..................*...M","M...................E..M","M##############OO######M","M...........*..........M","M......................M","M..........####........M","M......................M","M.*...YYY..............M","M......................M","M####..................M","M......................M","M.....ZZZ...*..........M","M......................M","M..........####........M","M......*...............M","M......................M","M.....YYY..............M","M......................M","M@.T...................M","########################"],"gold":11,"silver":18},
 {"name":"いってもどって","sub":"おしたら 引きかえせ","ab":"jq","tm":10,"wp":[[39,9]],"signs":[[18,6.6,"時計は右のはし。\nとびらは左！"]],"map":["..........................................","..........................................","..........................................","..........................................","..........................................","..........................................","..........................................","##########................................","........O......*............*.............",".....*..O...........................*.....","...E....O...........@.#................T..","##############^^###########^^#############"],"gold":15,"silver":25},
 {"name":"時計の工房","sub":"ぜんぶの拍で","ab":"jq","tm":12,"cp":[[33,14]],"signs":[[3,11.6,"最後の工房。\n時計とリズムを合わせよう"]],"map":["............................................................","............................................................","............................................................","............................................................","............................................................","............................................................","............................................................","............................................................","............................................................","............................................................","............................................................","..................................##########################",".....................*..................O.............O.....","..............*............*.........*..O.........*...O.....","..@.....T............a..................O.....T.......O..E..","###########YYYYYYY######ZZZZZZZ#############################","###########^^^^^^^######^^^^^^^#############################"],"gold":15,"silver":25},
@@ -456,7 +459,7 @@ const COOP=[
 {"name":"かたぐるま","sub":"頭にのって、スイッチを分担","ab":"j","coop":1,"gold":25,"silver":45,"W":44,"H":16,"start":[2,14],"exit":[42,14],"ops":[["#",0,15,44,1],["M",10,11,10,2],["D",10,13,1,2],["P",15,10,1,1],["^",25,14,12,1],["R",25,12,5,1],["M",30,12,2,1],["U",32,12,6,1],["S",18,12,1,1],["S",39,11,1,1],["M",43,0,1,15]],"sugar":[[15,8],[30,10],[41,9]],"signs":[[4,10,"相手の頭にのれる"],[26,8,"スイッチは2人で共有"],[18,16.3,"↑下からさわる"]]}
 ];
 
-LEVELS.forEach(parseMap);
+LEVELS.forEach(parseMap);dropOldRecords();
 const SOLID={'#':1,M:1,B:1,C:1,'<':1,'>':1,F:1,X:1,R:1,U:1,S:1,D:1,G:1,W:1,I:1,Y:1,Z:1,O:1,T:1,L:1};
 /* 音楽のテンポ。プレス・泡・大砲・動く足場はすべてこの拍に合わせて動く（音はめ） */
 const BEAT=.65,BAR=BEAT*4,STEP8=BEAT/2;
@@ -625,7 +628,7 @@ function step(dt){
  // つぶれる（ためると音階が上がる）
  if(In.sq&&!P.sq){if(P.stuck===1||P.stuck===-1)P.stuck=0;if(setSize(true)){SFX.squish();wob(-.6);if(P.onG)dust(P.x,P.y+P.h/2,3)}}
  else if(!In.sq&&P.sq){const c=P.ch;if(setSize(false)){wob(.5);if(c>.3&&P.onG){P.vy=-(15+12*c);P.onG=false;P.cut=false;P.mvOn=null;SFX.bigjump();jFlip();ring(P.x,P.y+P.h/2,'#ff8a3d');P.vhv+=8;shake(.15);buzz(18);dust(P.x,P.y+P.h/2,10);hitStop=.04}else SFX.unsquish()}}
- if(P.sq&&In.sq&&P.onG&&!ix){const k0=Math.floor(P.ch*5);P.ch=Math.min(1,P.ch+dt/.6);const k1=Math.floor(P.ch*5);if(k1>k0){SFX.charge(k1+1);if(k1===5){ring(P.x,P.y,'#ff8a3d');buzz(10)}}}else P.ch=Math.max(0,P.ch-dt*4);
+ if(P.sq&&In.sq&&P.onG&&(!ix||Math.abs(P.vx)<.3)){const k0=Math.floor(P.ch*5);P.ch=Math.min(1,P.ch+dt/.6);const k1=Math.floor(P.ch*5);if(k1>k0){SFX.charge(k1+1);if(k1===5){ring(P.x,P.y,'#ff8a3d');buzz(10)}}}else P.ch=Math.max(0,P.ch-dt*4);
 
  // 移動（地面は速く止まり、切り返しはさらに速い。氷はつるつる）
  if(!P.stuck){
@@ -882,7 +885,7 @@ function drawTiles(w,h){drawBase(w,h);
   const out=c<0||c>=L.W,ch=out?'O':r<0?('#M'.includes(grid[0][c])?grid[0][c]:'.'):grid[r][c]; // 面の上の端より上は、壁をそのまま伸ばす
   if(ch==='.'||ch==='E')continue;
   const x=Math.floor(sx(c)),y=Math.floor(sy(r)),s=Math.ceil(t)+1;
-  if(ch==='O'){if(r<0)continue;cx.fillStyle='#12040f';cx.fillRect(x,y,s,s);continue}
+  if(ch==='O'&&out){if(r<0)continue;cx.fillStyle='#12040f';cx.fillRect(x,y,s,s);continue}
   if('RUSPQDGWYZOTL'.includes(ch)&&drawPuzzleTile(ch,c,r,x,y,t,s))continue;
   if(ch==='#'){
    cx.fillStyle='#f0cfa0';cx.fillRect(x,y,s,s);
@@ -1288,14 +1291,16 @@ const project=(v,d=.998)=>v/1000*d/(1-d);
 /* ---------- 押しっぱなしの指が次の画面のボタンを押さないように ----------
  結果・一時停止・マップなどの画面が出たら guardArm()。その画面のボタン（click）は
  「出てから GUARD_MS 以降に新しく始まったタッチ」だけ通す。操作パッドとHUDは対象外（死亡→復活の速さは変えない） */
-const GUARD_MS=500,downAt={};let guardT=-1e9,guardTm=0,relDownT=-1e9;
-function guardArm(){guardT=performance.now();document.body.classList.add('gw');clearTimeout(guardTm);guardTm=setTimeout(()=>document.body.classList.remove('gw'),GUARD_MS)}
+const GUARD_MS=500,downAt={};let guardT=-1e9,guardMs=GUARD_MS,guardTm=0,relDownT=-1e9;
+// 一時停止は自分で開く画面なので待ちを短く（POP_MS）。開く前から置いていた指は今までどおり通さない
+const POP_MS=120;
+function guardArm(ms=GUARD_MS){guardT=performance.now();guardMs=ms;document.body.classList.add('gw');clearTimeout(guardTm);guardTm=setTimeout(()=>document.body.classList.remove('gw'),ms)}
 addEventListener('pointerdown',e=>{const t=performance.now();for(const k in downAt)if(t-downAt[k]>6e4)delete downAt[k];downAt[e.pointerId]=t},true);
 addEventListener('pointerup',e=>{relDownT=downAt[e.pointerId]??-1e9},true);
 addEventListener('click',e=>{if(!e.isTrusted||e.detail===0)return;// キーボード・プログラムからは通す
  if(e.target.closest&&e.target.closest('#pad,#hud'))return;
  const d=e.pointerId>0&&downAt[e.pointerId]!=null?downAt[e.pointerId]:relDownT;
- if(d<guardT+GUARD_MS){e.stopImmediatePropagation();e.preventDefault()}},true);
+ if(d<guardT+(e.target.id==='scrim'?GUARD_MS:guardMs)){e.stopImmediatePropagation();e.preventDefault()}},true);
 
 /* ---------- シート ---------- */
 const sheets={};
@@ -1319,7 +1324,7 @@ mkSheet('#sMap',true);mkSheet('#sFlavor',true);mkSheet("#sClear",false);mkSheet(
 
 /* 一時停止ポップ：押したボタンから広がり、同じ道で戻る */
 const popS=new Spring(0);let popOpen=false;
-function openPop(){if(!popOpen)guardArm();popOpen=true;popS.t=1;popS.cfg(1,.35);$('#pop').style.visibility='visible';if(RM.matches)popS.x=1}
+function openPop(){if(!popOpen)guardArm(POP_MS);popOpen=true;popS.t=1;popS.cfg(1,.35);$('#pop').style.visibility='visible';if(RM.matches)popS.x=1}
 function closePop(){popOpen=false;popS.t=0;popS.cfg(1,.22);if(RM.matches)popS.x=0}
 /* トースト */
 const toastS=new Spring(0);let toastT=0;
@@ -1422,18 +1427,18 @@ function renderMap(nx){
  let d=`M ${pts[0][0]} ${pts[0][1]}`;for(let i=1;i<n;i++){const a=pts[i-1],b=pts[i],my=(a[1]+b[1])/2;d+=` C ${a[0]} ${my} ${b[0]} ${my} ${b[0]} ${b[1]}`}
  $('#map').style.height=H+'px';
  $('#map').innerHTML=`<svg class="path" viewBox="0 0 100 ${H}" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="14" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="${d}" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="3" stroke-dasharray="2 12" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`+
- LEVELS.map((l,i)=>{const c=save.cleared[i],st=c?starsOf(i,c.sugar):0,[x,y]=pts[i],lk=!unlocked(i),m=c?medalOf(i,c.time):'';
-  return `<button class="node tap ${c?'done':''} ${i===nx&&!c?'next':''} ${lk?'locked':''}" data-i="${i}" style="left:${x}%;top:${y}px" ${lk?'aria-disabled="true"':''}>${i===nx&&!lk?`<span class="me" style="background:${FLAVORS[save.flavor].c}"></span>`:''}<span class="disc">${lk?LOCK.replace(/12/g,'26'):i+1}</span><span class="stars">${[0,1,2].map(k=>STAR(k<st)).join('')}</span><span class="nm">${l.name}</span><span class="cap">${c?`<i class="medal md ${m==='g'?'':m}"></i>${fmt1(c.time)}`:lk?'まだ遊べません':l.sub}</span></button>`}).join('')}
+ LEVELS.map((l,i)=>{const c=save.cleared[i],st=c?starsOf(i,c.sugar):0,[x,y]=pts[i],lk=!unlocked(i),m=c&&c.time<NO_T?medalOf(i,c.time):'';
+  return `<button class="node tap ${c?'done':''} ${i===nx&&!c?'next':''} ${lk?'locked':''}" data-i="${i}" style="left:${x}%;top:${y}px" ${lk?'aria-disabled="true"':''}>${i===nx&&!lk?`<span class="me" style="background:${FLAVORS[save.flavor].c}"></span>`:''}<span class="disc">${lk?LOCK.replace(/12/g,'26'):i+1}</span><span class="stars">${[0,1,2].map(k=>STAR(k<st)).join('')}</span><span class="nm">${l.name}</span><span class="cap">${c&&c.time<NO_T?`<i class="medal md ${m==='g'?'':m}"></i>${fmt1(c.time)}`:lk?'まだ遊べません':l.sub}</span></button>`}).join('')}
 
 function win(){if(L.coop)return coopWin();if(MP.mode==='race')MP.raceDone=1;state='clear';dropHeld();hideToast();SFX.clear();for(let i=0;i<30;i++)sparkle(P.x+(Math.random()-.5)*2,P.y+(Math.random()-.5)*2);
  const got=sug.filter(s=>s.got).length,prev=save.cleared[li],st=starsOf(li,got),starsBefore=totalStars();
  save.cleared[li]={sugar:Math.max(got,prev?prev.sugar:0),time:Math.min(time,prev?prev.time:1e9)};persist();
- const last=li===LEVELS.length-1,best=!prev||time<prev.time,m=medalOf(li,time),starsAfter=totalStars();
+ const last=li===LEVELS.length-1,hadT=prev&&prev.time<NO_T,best=!prev||time<prev.time,m=medalOf(li,time),starsAfter=totalStars();
  $('#clR').textContent=`STAGE ${li+1}`;
  $('#clT').textContent=last?'大脱出！':'脱出成功！';
  $('#clS').textContent=last?'全ステージクリア。きみは自由なグミになった':L.name;
  $('#clStars').innerHTML=[0,1,2].map(k=>STAR(k<st).replace('class="star"','class="bs"')).join('');
- $('#clStat').innerHTML=`<div class="cap">砂糖<b>${got}/${sug.length}</b></div><div class="cap">タイム<b>${fmt1(time)}</b><i>${best&&prev?'新記録！':''}</i></div><div class="cap">メダル<b style="display:flex;align-items:center;justify-content:center;gap:.3rem"><i class="medal ${m==='g'?'':m}" style="width:1.1rem;height:1.1rem"></i>${MEDAL[m]}</b><span>${m==='g'?'':`金 ${fmt(LEVELS[li].gold)}以内`}</span></div>`;
+ $('#clStat').innerHTML=`<div class="cap">砂糖<b>${got}/${sug.length}</b></div><div class="cap">タイム<b>${fmt1(time)}</b><i>${best&&hadT?'新記録！':''}</i></div><div class="cap">メダル<b style="display:flex;align-items:center;justify-content:center;gap:.3rem"><i class="medal ${m==='g'?'':m}" style="width:1.1rem;height:1.1rem"></i>${MEDAL[m]}</b><span>${m==='g'?'':`金 ${fmt(LEVELS[li].gold)}以内`}</span></div>`;
  const un=[...FLAVORS,...ACCS].filter(x=>x.need&&x.need>starsBefore&&x.need<=starsAfter).map(x=>x.n);
  $('#clU').textContent=un.length?`着せ替え「${un.join('」「')}」が解放されました`:(!last&&!prev?`STAGE ${li+2} が遊べるようになりました`:'');
  $('#cNext').textContent=MP.mode==='race'?'レースの部屋へ':last?'ステージマップ':'次のステージへ';$('#cAgain').hidden=MP.mode==='race';$('#clStars').hidden=false;
@@ -1475,7 +1480,7 @@ function dropHeld(){kL=kR=tL=tR=0;In.jump=In.sq=false;dpId=null;for(const e of d
 function setStick(v){In.stick=v;$('#kStick').classList.toggle('tg',v)}
 function toggleStick(){if(!has('s')||state!=='play')return;setStick(!In.stick);seen('s');buzz(10);SFX.stick();toast(In.stick?'くっつく ON':'くっつく OFF',900);}
 function pressJump(){if(state!=='play')return;In.jump=true;if(P)P.buf=.12}
-function pressSq(){if(!has('q')||state!=='play')return;In.sq=true;seen('q');if(document.body.classList.contains('touch')&&!save.slideTip&&li>=2){save.slideTip=1;persist();setTimeout(()=>toast('ジャンプへ指をすべらせると つぶれジャンプ',3200),700)}}
+function pressSq(){if(!has('q')||state!=='play')return;In.sq=true;seen('q');if(document.body.classList.contains('touch')&&!save.slideTip&&li>=2&&!L.rv){save.slideTip=1;persist();setTimeout(()=>toast('ジャンプへ指をすべらせると つぶれジャンプ',3200),700)}}
 addEventListener('keydown',e=>{ac();const k=e.key;
  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(k))e.preventDefault();
  if(e.repeat)return;
@@ -1598,20 +1603,21 @@ async function netWin(i,t,best){
  try{const k=rkK(i),nw=rkNew(i),ref=NET.db.doc(nw?`s25/${NET.uid}`:`s${k}/${NET.uid}`),snap=await ref.get(),raw=snap.exists?snap.data():null,old=raw&&nw?(raw['t'+k]?{t:raw['t'+k]}:null):raw;
   if(!old||!(old.t<=t)){const rec1={u:NET.uid,t:+t.toFixed(2),g,f:save.flavor,a:save.acc,at:Date.now()};
    if(nw){const o={...(raw||{}),u:NET.uid,f:save.flavor,a:save.acc,at:Date.now()};o['t'+k]=rec1.t;o['g'+k]=g;await ref.set(o)}else await ref.set(rec1);NET.canWrite=true}
-  const q=await rkQuery(i,100);const my=Math.min(t,old&&old.t||1e9);
+  const q=await rkQuery(i,100);const my=Math.min(+t.toFixed(2),old&&old.t||1e9);
   const rows=q.docs.map(d=>rkRow(i,d)).filter(r=>Number.isFinite(r.t));const rank=1+rows.filter(r=>r.t<my).length;
   if(state==='clear'){el.hidden=false;$('#clRankT').textContent=(rr?`この部屋 ${rr}位・`:'')+`ランキング ${rank}位／${Math.max(rows.length,rank)}人`}
  }catch(e){NET.canWrite=false;console.warn('rank write',e)}}
 
 /* ---- ランキングシート ---- */
 // 25面からは s25/{uid} の1文書に t33・g33 のように面ごとの欄で保存（ルール数の上限64のため。s26〜s32 のルールは使っていない）
-const rkK=i=>i+1,rkNew=i=>i>=24;
+// 作り直した面は t42r1 のように別の欄にして、古い地図の記録・ゴーストとまざらないようにする
+const rkK=i=>i+1+(LEVELS[i]&&LEVELS[i].rv?'r'+LEVELS[i].rv:''),rkNew=i=>i>=24;
 function rkQuery(i,n){const k=rkK(i);return rkNew(i)?NET.db.collection('s25').where('t'+k,'>',0).orderBy('t'+k).limit(n).get():NET.db.collection(`s${k}`).orderBy('t').limit(n).get()}
 function rkRow(i,d){const v=d.data()||{};if(!rkNew(i))return v;const k=rkK(i);return{u:v.u,t:v['t'+k],g:v['g'+k],f:v.f,a:v.a,at:v.at}}
 let rkStage=0,rkIds=[],rkRows=[],rkTimer=0;
 function openRank(i){rkStage=Math.max(0,Math.min(LEVELS.length-1,i|0));openSheet('#sRank');loadRank(rkStage)}
 function rkHead(){$('#rkSt').textContent=`STAGE ${rkStage+1}`;$('#rkName').textContent=LEVELS[rkStage].name;
- const c=save.cleared[rkStage];$('#rkMine').innerHTML=c?`<span class="cap">あなたのベスト</span><b>${fmt1(c.time)}</b><i class="medal ${medalOf(rkStage,c.time)==='g'?'':medalOf(rkStage,c.time)}"></i>`:'<span class="cap">まだクリアしていません</span>';
+ let c=save.cleared[rkStage];const redo=c&&c.time>=NO_T;if(redo)c=null;$('#rkMine').innerHTML=c?`<span class="cap">あなたのベスト</span><b>${fmt1(c.time)}</b><i class="medal ${medalOf(rkStage,c.time)==='g'?'':medalOf(rkStage,c.time)}"></i>`:`<span class="cap">${redo?'新しくなった面の記録はまだありません':'まだクリアしていません'}</span>`;
  $('#rkPrev').disabled=rkStage===0;$('#rkNext').disabled=rkStage===LEVELS.length-1}
 function rkMsg(t,sub){$('#rkList').innerHTML=`<div class="rkEmpty"><b>${esc(t)}</b>${sub?`<span class="cap">${esc(sub)}</span>`:''}</div>`}
 async function loadRank(i){rkHead();clearTimeout(rkTimer);

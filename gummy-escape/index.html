@@ -68,7 +68,7 @@ svg{display:block}
 #toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 4rem);pointer-events:none;color:#fff;font-weight:900;font-size:.95rem;padding:.5rem 1rem;border-radius:999px;white-space:nowrap;opacity:0;letter-spacing:.01em}
 #banner{position:absolute;inset:0 0 30% 0;display:grid;place-content:center;text-align:center;pointer-events:none;opacity:0}
 #banner.show{animation:bn 1.8s both}
-#banner .cap{color:var(--honey);letter-spacing:.12em}
+#banner .cap{color:var(--honey);letter-spacing:.12em;-webkit-text-stroke:.25rem #2a0a18;paint-order:stroke fill}
 #banner b{display:block;font-size:clamp(2.2rem,9vw,3.3rem);-webkit-text-stroke:.35rem #2a0a18;paint-order:stroke fill}
 #banner.show{animation-timing-function:cubic-bezier(.23,1,.32,1)}
 @keyframes bn{0%{opacity:0;transform:translateY(12px)}15%{opacity:1;transform:none}80%{opacity:1}100%{opacity:0;transform:translateY(-10px)}}
@@ -786,36 +786,56 @@ function updParts(dt){for(const p of parts){p.life-=dt;p.vy+=GRAV*.5*p.g*dt;p.x+
 /* ---------- 描画 ---------- */
 function resize(){const r=cv.getBoundingClientRect();dpr=Math.min(2,window.devicePixelRatio||1);cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr);
  const lands=LANDS=document.body.classList.contains('touch')&&innerWidth>innerHeight&&innerHeight<560;
- let t=Math.max(20,Math.min(56,Math.min(r.height/(lands?12:14),r.width/11)));if(L)t=Math.min(64,Math.max(t,(r.height-padPx())/(L.H+3),r.width/L.W));if(state==='title')t=Math.min(r.width/7.5,r.height/9);T=Math.round(t*100)/100;VW=r.width/T;VH=r.height/T}
+ let t=Math.max(20,Math.min(56,Math.min(r.height/(lands?12:14),r.width/11)));const pt=PORT=document.body.classList.contains('touch')&&!lands;if(L)t=Math.min(64,Math.max(t,Math.min(pt?r.width/10:1e9,(r.height-padPx())/(L.H+3)),r.width/L.W));if(state==='title')t=Math.min(r.width/7.5,r.height/9);T=Math.round(t*100)/100;VW=r.width/T;VH=r.height/T;
+ // 縦持ちの「使える画面」＝HUDの下から操作ボタンの上まで。足元はその7割の高さに置く
+ const hb=$('#hud').getBoundingClientRect(),bb=$('#btns').getBoundingClientRect(),top=hb.height?hb.bottom-r.top:54,bot=bb.height?bb.top-r.top:r.height-165;
+ hudR=top/T;footR=(top+(bot-top)*.7)/T}
 addEventListener('resize',resize);
 
-function camUpd(dt,snap){
- if(snap||cam.tx===null||cam.look==null){cam.look=P.face*1.2;cam.gy=P.y}
+let PORT=false,footR=0,hudR=0;
+/* いま落ちると止まる高さ（グミの中心の y） */
+function landY(){const a=Math.floor(P.x-P.w/2+.05),b=Math.floor(P.x+P.w/2-.05),bot=P.y+P.h/2;let y=L.H;
+ for(let r=Math.max(0,Math.floor(bot));r<y;r++)for(let c=a;c<=b;c++){const t=tile(c,r);if(SOLID[t]||t==='^'){y=r;break}}
+ for(const m of mvs)if(m.y>=bot-.1&&m.y<y&&P.x+P.w/2>m.x&&P.x-P.w/2<m.x+m.w)y=m.y;
+ return Math.min(y,floodY)-P.h/2}
+function camUpd(dt,snap){const pt=PORT&&state!=='title';
+ if(snap||cam.tx===null||cam.look==null){cam.look=P.face*1.2;cam.gy=cam.ge=P.y}
  // 少し先を見せる（向き＋速さ）。縦は着地した高さを基準にして、ジャンプのたびに画面が揺れないように
- cam.look+=(P.face*1.4+Math.max(-1.4,Math.min(1.4,P.vx*.12))-cam.look)*Math.min(1,dt*2.2);
- if(P.onG||P.stuck||P.can||P.bub||P.dead)cam.gy=P.y;else if(P.y>cam.gy+1.2)cam.gy=P.y-1.2;else if(P.y<cam.gy-3.2)cam.gy=P.y+3.2;
+ cam.look+=(P.face*1.4+(pt?Math.max(-3.4,Math.min(3.4,P.vx*.28)):Math.max(-1.4,Math.min(1.4,P.vx*.12)))-cam.look)*Math.min(1,dt*2.2);
+ // 縦持ちは、使える高さの3割までの上りと0.9マスまでの下りでは動かさない
+ const hold=P.onG||P.stuck||P.can||P.bub||P.dead,dz=(footR-hudR)*.3,up=pt?dz+2.6:3.2;let ld=false;
+ if(hold){cam.ge=P.y;cam.gy=pt?Math.max(P.y-.9,Math.min(P.y+dz,cam.gy)):P.y}
+ else{
+  // 足場より低い所へ落ちはじめたら、落ちる先（床・トゲ）が見えるように先に下へ寄せる
+  if(pt&&P.vy>0&&P.y>cam.ge+.3){const to=landY();if(to>cam.ge+2.5){ld=true;cam.gy=Math.max(cam.gy,Math.min(to,P.y+footR-hudR-NH-1))}}
+  if(P.y>cam.gy+1.2)cam.gy=P.y-1.2;else if(!ld&&P.y<cam.gy-up)cam.gy=P.y+up}
  let tx=P.x-VW/2+cam.look,ty=cam.gy-VH/2-.5;
  if(state==='title'){tx=Math.max(0,P.x-VW/2);ty=P.y-VH*(innerWidth>innerHeight?.42:.56)}
  if(state!=='title'){tx=L.W<=VW?(L.W-VW)/2:Math.max(0,Math.min(L.W-VW,tx));
- const pT=padPx()/T,my=L.H-VH+pT;ty=my<=0?my:Math.max(0,Math.min(my,ty+pT/2))}
- if(snap||cam.tx===null){cam.x=tx;cam.y=ty;cam.tx=0}else{const k=Math.min(1,dt*5),ky=Math.min(1,dt*(P.vy>12?9:4.5));cam.x+=(tx-cam.x)*k;cam.y+=(ty-cam.y)*ky}}
+ if(pt){const my=L.H-1-footR;ty=my<=1-hudR?my:Math.min(my,cam.gy+NH/2-footR)} // いちばん下の床が足元の高さ。面が全部入るなら縦は動かさない
+ else{const pT=padPx()/T,my=L.H-VH+pT;ty=my<=0?my:Math.max(0,Math.min(my,ty+pT/2))}}
+ if(snap||cam.tx===null){cam.x=tx;cam.y=ty;cam.tx=0;cam.v=0}else{const k=Math.min(1,dt*5),kv=P.vy>12||ld?9:4.5;cam.kr=pt&&cam.kr?cam.kr+(kv-cam.kr)*Math.min(1,dt*9):kv;const ky=Math.min(1,dt*cam.kr);cam.x+=(tx-cam.x)*k;
+  if(pt&&dt>0){ // 縦の動き出しは急にしない（加速だけ抑え、止まる時はそのまま）
+   const v=(ty-cam.y)*ky/dt,o=cam.v||0,a=260*dt;let n=v>o+a&&v>0?Math.min(v,Math.max(0,o)+a):v<o-a&&v<0?Math.max(v,Math.min(0,o)-a):v;n=Math.max(-32,Math.min(32,n));cam.v=n;cam.y+=n*dt}
+  else cam.y+=(ty-cam.y)*ky}}
 const sx=x=>(x-cam.x)*T,sy=y=>(y-cam.y)*T;
 function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
 
 /* お菓子の街（17〜）：夜空・拍で光る星・遠くのお菓子のビル・手前の棒つきキャンディ */
-function drawBG3(w,h){
- const g=cx.createLinearGradient(0,0,0,h);g.addColorStop(0,'#14143f');g.addColorStop(.6,'#3a1b5c');g.addColorStop(1,'#5c2152');cx.fillStyle=g;cx.fillRect(0,0,w,h);
+function drawBG3(w,h){const yb=Math.min(h,Math.max(0,sy(Math.min(L.H,floodY+1))+T));
+ const g=cx.createLinearGradient(0,0,0,h);g.addColorStop(0,'#14143f');g.addColorStop(.6,'#3a1b5c');g.addColorStop(1,'#5c2152');cx.fillStyle=g;cx.fillRect(0,0,w,yb);
  const bk=beatK();
  for(let i=0;i<46;i++){const x=((i*137.5)%1)*w*1.3-cam.x*T*.05%w,y=((i*71.3)%1)*h*.6,tw=.4+.6*Math.abs(Math.sin(clock*1.3+i));cx.fillStyle=`rgba(255,255,255,${tw*(.5+.5*bk*(i%4===0))})`;cx.beginPath();cx.arc((x%w+w)%w,y,1+(i%3===0)*1+(i%4===0)*bk*1.5,0,TAU);cx.fill()}
  cx.fillStyle='#fff6d8';cx.beginPath();cx.arc(w*.8-cam.x*T*.03%w,h*.16,T*1.2,0,TAU);cx.fill();cx.fillStyle='#14143f';cx.beginPath();cx.arc(w*.8-cam.x*T*.03%w+T*.45,h*.16-T*.25,T*1.05,0,TAU);cx.fill();
  const layer=(k,S,base,col,f)=>{const ox=cam.x*T*k;for(let i=Math.floor(ox/S)-1;i<=Math.floor((ox+w)/S)+1;i++){const x=i*S-ox;f(x,base-cam.y*T*k*.5,i,col)}};
- layer(.18,T*5,h*.95,'#2a1a55',(x,b,i,col)=>{const hh=T*(4+((i*7)%5)),ww=T*(2.2+((i*3)%3)*.6);cx.fillStyle=col;rr(x,b-hh,ww,hh+T*4,T*.6);cx.fill();
+ const hz=PORT?(footR+2)*T:h*.95; // 縦持ちは床の高さに街の足元を合わせる
+ layer(.18,T*5,hz,'#2a1a55',(x,b,i,col)=>{const hh=T*(4+((i*7)%5)),ww=T*(2.2+((i*3)%3)*.6);cx.fillStyle=col;rr(x,b-hh,ww,Math.max(hh,yb-b+hh),T*.6);cx.fill();
   cx.fillStyle='#ffcf3a30';for(let r=0;r<3;r++)for(let c=0;c<2;c++)if((i+r+c)%3)cx.fillRect(x+T*(.4+c*.9),b-hh+T*(.8+r*1.2),T*.4,T*.5);
   cx.fillStyle=['#ff9ab2','#8fe3ff','#ffe08a'][i%3]+'40';cx.beginPath();cx.arc(x+ww/2,b-hh,ww*.5,Math.PI,0);cx.fill()});
- layer(.4,T*9,h*1.02,'#43215f',(x,b,i,col)=>{const hh=T*(5+((i*5)%4)),sx2=x+T*3;cx.fillStyle='#f3e6ff30';cx.fillRect(sx2-T*.12,b-hh,T*.24,hh+T*4);
+ layer(.4,T*9,hz+h*.07,'#43215f',(x,b,i,col)=>{const hh=T*(5+((i*5)%4)),sx2=x+T*3;cx.fillStyle='#f3e6ff30';cx.fillRect(sx2-T*.12,b-hh,T*.24,Math.max(hh,yb-b+hh));
   const R=T*(1.1+((i*3)%3)*.25),cy=b-hh,rot=clock*.3*(i%2?1:-1);cx.save();cx.translate(sx2,cy);cx.rotate(rot);
   cx.fillStyle=['#ff4f7b','#5fe8c6','#ffcf3a','#9b4dff'][i%4]+'55';cx.beginPath();cx.arc(0,0,R,0,TAU);cx.fill();cx.strokeStyle='#ffffff40';cx.lineWidth=R*.22;cx.beginPath();for(let t=0;t<3.2*Math.PI;t+=.2){const r=R*t/(3.4*Math.PI);t?cx.lineTo(Math.cos(t)*r,Math.sin(t)*r):cx.moveTo(0,0)}cx.stroke();cx.restore();
-  cx.fillStyle='#2d1747';rr(x+T*5.5,b-T*2.2,T*2.6,T*6,T*1.2);cx.fill()});
+  cx.fillStyle='#2d1747';rr(x+T*5.5,b-T*2.2,T*2.6,Math.max(T*2.4,yb-b+T*2.2),T*1.2);cx.fill()});
 }
 function drawBG(w,h){
  if(state!=='title'&&L&&songOf()===2)return drawBG3(w,h);
@@ -841,18 +861,32 @@ function drawBG(w,h){
  }
 }
 
-function drawTiles(w,h){
+/* 面の下の土台（お菓子の地層）。当たり判定でも面の外は壁なので、見た目も地面にする */
+let baseCv=null,baseKey='';
+function drawBase(w,h){const y0=Math.floor(sy(L.H)),t=T,end=Math.min(h+t,L.flood?sy(floodY)+t:1e9);if(y0>=end)return;
+ const PW=12*t,RH=VH-footR+1,fl=!!L.flood,C=fl?['#8d86ad','#6f6894','#4b4674','#7f74b0','#38345d','#25223f','#5d5788','#4a4575','#312d52']:['#c99a66','#b58452','#7b4630','#a14a5f','#5a2c33','#3a1a28','#8f5a40','#6f3b42','#4c2434']; // 洪水の面はチョコとまぎれないよう青紫
+ const key=[t,dpr,RH,fl].join();if(key!==baseKey){baseKey=key;baseCv=baseCv||document.createElement('canvas');baseCv.width=Math.round(PW*dpr);baseCv.height=Math.ceil(RH*t*dpr);
+  const g=baseCv.getContext('2d',{alpha:false});g.scale(baseCv.width/PW,dpr);const H=RH*t;
+  const wave=(d,a,n,col)=>{g.fillStyle=col;g.beginPath();g.moveTo(0,H);for(let i=0;i<=48;i++)g.lineTo(PW*i/48,t*d+Math.sin(i/48*TAU*n+d)*t*a);g.lineTo(PW,H);g.fill()};
+  g.fillStyle=C[0];g.fillRect(0,0,PW,H);g.fillStyle=C[1];g.fillRect(0,0,PW,Math.max(2,t*.1));
+  wave(.75,.1,2,C[2]);wave(1.55,.12,1,C[3]);wave(1.85,.12,1,C[4]);wave(3.6,.15,1,C[5]);
+  for(let c=0;c<12;c++)for(let k=0;k<3;k++){const q=(c*37+k*61)%17;if(q>4)continue;g.fillStyle=C[6+k];g.beginPath();g.roundRect(t*(c+.3+q*.08),t*(1.15+k*1.45+q*.1),t*.34,t*.24,t*.1);g.fill()}}
+ const H=Math.min(end-y0,baseCv.height/dpr),W=baseCv.width/dpr,sh=Math.min(baseCv.height,Math.ceil(H*dpr));
+ for(let x=Math.round(-((cam.x*t+t)%PW+PW)%PW*dpr)/dpr-t;x<w+t;x+=W)if(x+W>-t)cx.drawImage(baseCv,0,0,baseCv.width,sh,x,y0,W,sh/dpr);
+ if(y0+H<end){cx.fillStyle=C[5];cx.fillRect(-t,y0+H-1,w+t*2,end-y0-H+1)}}
+function drawTiles(w,h){drawBase(w,h);
  const c0=Math.floor(cam.x)-1,c1=Math.ceil(cam.x+VW)+1,r0=Math.floor(cam.y)-1,r1=Math.ceil(cam.y+VH)+1;
  const t=T,e=Math.max(2,t*.13);
  for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){
-  const out=r<0||c<0||r>=L.H||c>=L.W,ch=out?'O':grid[r][c];
+  if(r>=L.H)break;
+  const out=c<0||c>=L.W,ch=out?'O':r<0?('#M'.includes(grid[0][c])?grid[0][c]:'.'):grid[r][c]; // 面の上の端より上は、壁をそのまま伸ばす
   if(ch==='.'||ch==='E')continue;
   const x=Math.floor(sx(c)),y=Math.floor(sy(r)),s=Math.ceil(t)+1;
   if(ch==='O'){if(r<0)continue;cx.fillStyle='#12040f';cx.fillRect(x,y,s,s);continue}
   if('RUSPQDGWYZOTL'.includes(ch)&&drawPuzzleTile(ch,c,r,x,y,t,s))continue;
   if(ch==='#'){
    cx.fillStyle='#f0cfa0';cx.fillRect(x,y,s,s);
-   const up=!SOLID[tile(c,r-1)],dn=!SOLID[tile(c,r+1)],lf=!SOLID[tile(c-1,r)],rt=!SOLID[tile(c+1,r)];
+   const up=!SOLID[tile(c,r-1)],dn=!SOLID[tile(c,r+1)],lf=!SOLID[tile(c-1,Math.max(0,r))],rt=!SOLID[tile(c+1,Math.max(0,r))];
    if(!up&&!dn&&!lf&&!rt){cx.fillStyle='#e4bd88';cx.fillRect(x,y,s,s);if((c+r)%2===0){cx.fillStyle='#dcb37c';cx.fillRect(x+t*.2,y+t*.2,t*.6,t*.6)}}
    cx.fillStyle='#d8ae78';if(dn)cx.fillRect(x,y+t-e,s,e);if(rt)cx.fillRect(x+t-e,y,e,s);
    cx.fillStyle='#fff0d6';if(up)cx.fillRect(x,y,s,e);if(lf)cx.fillRect(x,y,e,s);
@@ -944,7 +978,7 @@ function drawCans(front){const t=T;for(const c of cans){const X=sx(c.x),Y=sy(c.y
 function drawFlood(w,h){if(!L||!L.flood||floodY>L.H+3)return;const y0=sy(floodY);if(y0>h+10)return;
  cx.save();cx.beginPath();cx.moveTo(-10,h+10);for(let x=-10;x<=w+10;x+=8){cx.lineTo(x,y0+Math.sin(x*.035+clock*2.4)*T*.1+Math.sin(x*.011-clock*1.3)*T*.08)}cx.lineTo(w+10,h+10);cx.closePath();
  const g=cx.createLinearGradient(0,y0,0,y0+T*4);g.addColorStop(0,'#8a4a24');g.addColorStop(.25,'#5a2a12');g.addColorStop(1,'#2e1206');cx.fillStyle=g;cx.fill();
- cx.clip();cx.strokeStyle='#c27a44';cx.lineWidth=Math.max(2,T*.08);cx.beginPath();for(let x=-10;x<=w+10;x+=8){const yy=y0+T*.1+Math.sin(x*.035+clock*2.4)*T*.1+Math.sin(x*.011-clock*1.3)*T*.08;x<0?cx.moveTo(x,yy):cx.lineTo(x,yy)}cx.stroke();
+ cx.clip();cx.strokeStyle='#ffd08a';cx.lineWidth=Math.max(3,T*.13);cx.beginPath();for(let x=-10;x<=w+10;x+=8){const yy=y0+T*.1+Math.sin(x*.035+clock*2.4)*T*.1+Math.sin(x*.011-clock*1.3)*T*.08;x<0?cx.moveTo(x,yy):cx.lineTo(x,yy)}cx.stroke();
  cx.fillStyle='#a8603088';for(let i=0;i<8;i++){const ph=(clock*.5+i*.37)%1,x=((i*197+Math.floor(clock*.5+i*.37)*83)%w);cx.globalAlpha=1-ph;cx.beginPath();cx.arc(x,y0+T*(2.5-ph*2.3),T*.08*(1+ph),0,TAU);cx.fill()}cx.globalAlpha=1;cx.restore();
  // 迫ってくる警告
  const d=floodY-(P?P.y+P.h/2:0);if(state==='play'&&d<4){cx.fillStyle=`rgba(255,60,90,${.18*(1-d/4)*(.6+.4*Math.sin(clock*10))})`;cx.fillRect(0,0,w,h)}}
@@ -974,15 +1008,23 @@ function drawSugar(){
   cx.moveTo(sx2,sy2-q);cx.lineTo(sx2+q*.3,sy2-q*.3);cx.lineTo(sx2+q,sy2);cx.lineTo(sx2+q*.3,sy2+q*.3);cx.lineTo(sx2,sy2+q);cx.lineTo(sx2-q*.3,sy2+q*.3);cx.lineTo(sx2-q,sy2);cx.lineTo(sx2-q*.3,sy2-q*.3);cx.fill()}
 }
 
+const signFont=()=>`800 ${Math.round(Math.max(12,T*.36))}px "M PLUS Rounded 1c",sans-serif`;
+function signBox([x,y,txt]){const lines=txt.split('\n'),lh=Math.max(14,T*.46),wd=Math.max(...lines.map(l=>cx.measureText(l).width))+T*.6,ht=lh*lines.length+T*.3;
+ const X0=sx(x),Y0=sy(y),Y=PORT?Math.max(hudR*T+ht/2+6,Y0):Y0;if(X0<-wd||X0>VW*T+wd||Y0<-ht||Y>VH*T+ht)return null;
+ // 画面の端で文字が切れないよう内側へ寄せ、離れるほど薄くする
+ const X=Math.max(wd/2+6,Math.min(VW*T-wd/2-6,X0)),fa=1-Math.min(1,Math.abs(X-X0)/(wd*.9)+(Y-Y0)/(ht*2));return fa>0?{X,Y,wd,ht,lh,lines,fa}:null}
 function drawSigns(){
- cx.font=`800 ${Math.round(Math.max(12,T*.36))}px "M PLUS Rounded 1c",sans-serif`;cx.textAlign='center';cx.textBaseline='middle';
- for(const [x,y,txt] of L.signs){const lines=txt.split('\n'),lh=Math.max(14,T*.46),wd=Math.max(...lines.map(l=>cx.measureText(l).width))+T*.6,ht=lh*lines.length+T*.3;
-  const X0=sx(x),Y=sy(y);if(X0<-wd||X0>VW*T+wd||Y<-ht||Y>VH*T+ht)continue;
-  // 画面の端で文字が切れないよう内側へ寄せ、離れるほど薄くする
-  const X=Math.max(wd/2+6,Math.min(VW*T-wd/2-6,X0)),fa=1-Math.min(1,Math.abs(X-X0)/(wd*.9));if(fa<=0)continue;cx.globalAlpha=fa;
+ cx.font=signFont();cx.textAlign='center';cx.textBaseline='middle';
+ for(const g of L.signs){const b=signBox(g);if(!b)continue;const {X,Y,wd,ht,lh,lines}=b;cx.globalAlpha=b.fa;
   cx.fillStyle='#14040fb8';rr(X-wd/2,Y-ht/2,wd,ht,T*.25);cx.fill();
   cx.fillStyle='#fff3f6';lines.forEach((l,i)=>cx.fillText(l,X,Y-ht/2+T*.15+lh*(i+.5)));cx.globalAlpha=1}
 }
+/* 縦持ちの題字：お知らせ帯の下から順に、看板と重ならない高さを探す */
+function placeBanner(){const b=$('#banner'),st=b.style;st.top=st.bottom='';if(!PORT||state!=='play')return;
+ cx.font=signFont();const bx=L.signs.map(signBox).filter(Boolean).map(r=>[r.Y-r.ht/2-10,r.Y+r.ht/2+10]);
+ const h=b.firstElementChild.offsetHeight+b.lastElementChild.offsetHeight,t0=hudR*T+58,end=footR*T-NH*T-h-8;let y=t0;
+ for(let q=t0;q<=end;q+=6)if(!bx.some(r=>q<r[1]&&q+h>r[0])){y=q;break}
+ st.bottom='auto';st.top=y+'px'}
 
 function blobCenter(){if(P.stuck==='C')return P.y-P.h/2+P.vh/2;if(P.onG)return P.y+P.h/2-P.vh/2;return P.y}
 function drawPlayer(){
@@ -1310,7 +1352,7 @@ function seen(a){if(L&&L.nw===a&&!save.seen[a]){save.seen[a]=1;persist()}$(a==='
 
 function start(i){ac();for(const k in sheets)closeSheet(k);closePop();state='play';load(i);setPlaying(true);abilityUI();
  kL=kR=tL=tR=0;In.jump=In.sq=false;syncLR();
- const b=$('#banner');$('#bnK').textContent=i>=100?`きょうりょく ${i-99}　${L.sub}`:`STAGE ${i+1}　${L.sub}`;$('#bnT').textContent=L.name;b.classList.remove('show');void b.offsetWidth;b.classList.add('show');
+ const b=$('#banner');$('#bnK').textContent=i>=100?`きょうりょく ${i-99}　${L.sub}`:`STAGE ${i+1}　${L.sub}`;$('#bnT').textContent=L.name;b.classList.remove('show');void b.offsetWidth;b.classList.add('show');requestAnimationFrame(placeBanner);
  const nw=L.nw&&!save.seen[L.nw]?L.nw:null;
  if(nw)setTimeout(()=>{if(state==='play'&&li===i)toast(nw==='q'?'新しい力「つぶれる」 長押しでぺちゃんこ':'新しい力「くっつく」 タップでON/OFF',3000)},1600);
  netStart(i)}

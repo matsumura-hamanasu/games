@@ -8,6 +8,7 @@
 <title>グミファイト サバイバル</title>
 <script>try{var gm=localStorage.getItem('gummybr-map');if(gm&&/^(big|city|mall|park)$/.test(gm)&&!/[?&]map=/.test(location.search))location.replace(location.pathname+(location.search?location.search+'&':'?')+'map='+gm+location.hash);}catch(e){}</script>
 <meta name="claude:search" content="グミ島に気球から降りて、拾った武器で最後の1体まで生きのこるスマホ向けFPS。半透明のグミベアたちが物陰に隠れて顔を出して撃ってくる。頭に当てれば1発、胴体は2〜3発。建物の窓や木箱を盾に撃ち合い、ちぢむ嵐から逃げながら勝ち残る。グミピストル、グミライフル、グミショットガン、グミスナイパー、しゃがみ、ズーム、リロード、回復グミつき。">
+<meta property="og:type" content="website"><meta property="og:site_name" content="グミゲーム"><meta property="og:title" content="グミファイト サバイバル"><meta property="og:description" content="グミ島に降りて武器をひろい、最後の1体まで生きのこるFPS。チャレンジ32ステージ。スマホで無料。"><meta property="og:url" content="https://matsumura-hamanasu.github.io/games/gummy-fps/"><meta property="og:image" content="https://matsumura-hamanasu.github.io/games/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
 <style>
@@ -1378,11 +1379,12 @@ function damage(t,amt,src,head,hx,hy,hz){
   if(t.hp<=0){t.hp=0;die(t,src,head);}
   return amt;
 }
+const dieTms=[];   // やられた後に結果・観戦へ進むタイマー（次の試合に残さないよう game20.js が消す）
 function die(t,src,head){
   t.alive=false;
   if(src&&src!==t){src.kills++;if(head&&src.isP)src.hs++;}
   feed(src,t,head);if(window.__K)__K.push((src?(curGun(src)?curGun(src).t:'fist'):'zone')+'@'+(gameT|0));
-  if(t.isP){P.rank=aliveN()+1;lastKiller=src;state='dead';P.deadT=0;sfx('lose');vib([60,40,120]);setTimeout(()=>{if(state=='dead')gameOver(false);},src&&src!==P?3200:1700);}
+  if(t.isP){P.rank=aliveN()+1;lastKiller=src;state='dead';P.deadT=0;sfx('lose');vib([60,40,120]);dieTms.push(setTimeout(()=>{if(state=='dead')gameOver(false);},src&&src!==P?3200:1700));}
   else{
     const p=t.g.position;chunks(p.x,p.y+.9,p.z,t.col,26,8,1.6);soundAt('pop',p.x,p.z,1.2);
     S.remove(t.g);
@@ -2003,7 +2005,7 @@ function update(dt){
     const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),rx=Math.cos(P.yaw),rz=-Math.sin(P.yaw);
     if(P.phase=='fly'){P.x=route.cx;P.z=route.cz;P.y=58;cam.position.set(P.x,P.y+1.7,P.z);}
     else if(P.phase=='fall'){
-      const open=P.y<28;if(open&&!P.umb){P.umb=true;sfx('umb');vib(25);K.land.kick(-1.5);}if(!open)P.umb=false;
+      const open=P.y<(P.umbY||28);if(open&&!P.umb){P.umb=true;sfx('umb');vib(25);K.land.kick(-1.5);}if(!open)P.umb=false;
       const hs=open?7:12;const wx=(rx*mx+fx*my)*hs,wz=(rz*mx+fz*my)*hs;P.vx+=(wx-P.vx)*Math.min(1,dt*3);P.vz+=(wz-P.vz)*Math.min(1,dt*3);
       P.vy=open?P.vy+(-5-P.vy)*Math.min(1,dt*3):Math.max(-20,P.vy-22*dt);
       P.x+=P.vx*dt;P.z+=P.vz*dt;P.y+=P.vy*dt;collideXZ(P,.4);
@@ -2805,7 +2807,7 @@ $('specnext')&&$('specnext').addEventListener('click',()=>{specI++;sfx('tap');})
 $('specx')&&$('specx').addEventListener('click',()=>{sfx('tap');endSpec(false);});
 const _die15=die;die=function(t,src,head){const wasPlay=state;
   _die15(t,src,head);if(!teamOn())return;
-  if(t.isP){if(A.some(b=>ally(b)&&b.alive)){const dl=src&&src!==P?3000:1500;setTimeout(()=>{if(state=='dead'&&A.some(b=>ally(b)&&b.alive)){state='spec';specT=0;SC.ok=0;$('kcam')&&($('kcam').hidden=true);document.body.classList.remove('kcm');setCtl(false);document.body.classList.add('spec');$('specbar').hidden=false;}},dl);}}
+  if(t.isP){if(A.some(b=>ally(b)&&b.alive)){const dl=src&&src!==P?3000:1500;dieTms.push(setTimeout(()=>{if(state=='dead'&&A.some(b=>ally(b)&&b.alive)){state='spec';specT=0;SC.ok=0;$('kcam')&&($('kcam').hidden=true);document.body.classList.remove('kcm');setCtl(false);document.body.classList.add('spec');$('specbar').hidden=false;}},dl));}}
   else if(!t.isP&&t.team!=null&&!A.some(o=>o.alive&&o.team===t.team)&&t.team!==P.team&&P.alive&&state=='play'){const n=aliveTeams();if(n>1)banner('チームをたおした！','のこり '+n+' チーム');}
   const teamAlive=A.some(o=>o.alive&&o.team===P.team);
   if(teamAlive&&aliveTeams()==1){
@@ -3349,6 +3351,84 @@ const _st19=start;start=function(...a){dbClear();return _st19(...a);};
 const _go19=gameOver;gameOver=function(...a){dbClear();return _go19(...a);};
 const _tt19=toTitle;toTitle=function(...a){dbClear();return _tt19(...a);};
 window.__DB={list:DB,cfg:DBT,pops:()=>dbN,parts,scene:S,clear:dbClear};
+/* ================= やられ→次の着地を短く（周008） ================= */
+// ① やられ演出は SKIP_AT 秒見せたあと、新しいタッチで飛ばせる（ひとり用だけ。チーム戦・2人協力は観戦や順位が関わるので今までどおり）
+// ② 「もう一回」は気球を省き、武器の近くの上空から落ちる。省いた秒数（QFF）だけ島の時計・気球・ベア・嵐を先に進め、敵との時間関係は変えない
+// ③ 「最高順位！」は同じ参加数（チャレンジは同じステージ）の自分の記録とだけ比べ、最下位では出さない
+const SKIP_AT=.95,QFF=4.5,QY=40,QUMB=13;
+let deadAt=0,deadW='',quick=false,ovLock=0,ovPid=null,mash=false,tapAt=0,mashEnd=0,tapC=null,qPit=null;
+const skipOk=()=>state=='dead'&&!P.alive&&!teamOn()&&!CO.on;
+const skipReady=()=>skipOk()&&performance.now()-deadAt>=SKIP_AT*1000;
+const dieClr=()=>{for(const t of dieTms)clearTimeout(t);dieTms.length=0;};
+{const st=document.createElement('style');st.textContent=`#kskip{position:absolute;left:50%;bottom:calc(var(--sb) + 18% - 48px);transform:translateX(-50%);padding:7px 16px;border-radius:999px;background:rgba(74,15,42,.72);color:#fff;font-size:14px;font-weight:800;white-space:nowrap;pointer-events:none;animation:kskin .22s var(--ease)}#kskip[hidden]{display:none}@keyframes kskin{from{opacity:0;transform:translate(-50%,8px)}}`;document.head.appendChild(st);}
+const kskip=document.createElement('div');kskip.id='kskip';kskip.textContent='タップで つぎへ';kskip.hidden=true;$('hud').appendChild(kskip);
+const _die20=die;die=function(t,src,head){
+  if(t.isP){dieClr();deadAt=performance.now();const g=src&&src!==P&&curGun(src);deadW=!src||src===P?'':inKart(src)?'グミカート':g?WP[g.t].n:'グミパンチ';}
+  return _die20(t,src,head);};
+const _up20=update;update=function(dt){_up20(dt);
+  // カサが開いたら目線を前へもどす（自分で見回したらやめる）。着いた時に武器が正面に見える
+  if(P.umbY&&P.phase=='fall'&&state=='play'&&qPit!=null){if(Math.abs(P.pitch-qPit)>1e-4)qPit=null;else if(P.umb)qPit=P.pitch+=(-.16-P.pitch)*Math.min(1,dt*2.6);}
+  const h=!skipReady();if(kskip.hidden!==h)kskip.hidden=h;};
+function skipDead(pid){mash=pid!=null;tapAt=performance.now();mashEnd=tapAt+3000;ovPid=pid;ovLock=performance.now()+400;sfx('tap');vib(8);gameOver(false);}
+// 見回すためのスワイプでは飛ばさない。短くさわって、ほとんど動かさずに指をはなした時だけ
+addEventListener('pointerup',e=>{const c=tapC;if(!c||c.id!==e.pointerId)return;tapC=null;if(skipReady()&&performance.now()-c.t<400&&Math.hypot(e.clientX-c.x,e.clientY-c.y)<14)skipDead(e.pointerId);},true);
+// 飛ばしたタッチの続き（指をはなす・連打）で、せり上がる結果画面のボタンを押してしまわないようにする。
+// 「もう一回」は約0.4秒から、画面が切りかわる「タイトルへ」などは連打が0.4秒とぎれるか、3秒たってから効く
+addEventListener('pointerdown',e=>{if(!skipReady()){if(mash){const n=e.timeStamp;if(n-tapAt>400)mash=false;tapAt=n;}return;}ac();tapC={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now()};},true);
+for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(e.pointerId===ovPid){ovPid=null;ovLock=Math.max(ovLock,performance.now()+60);}},true);
+addEventListener('click',e=>{if(state!='over'||!e.isTrusted||!e.target.closest||!e.target.closest('#over'))return;const n=performance.now();
+  if(n<ovLock||(mash&&n<mashEnd&&!e.target.closest('#again'))){e.stopPropagation();e.preventDefault();}},true);
+addEventListener('keydown',e=>{if(!e.repeat&&(e.code=='Space'||e.code=='Enter')&&skipReady()){e.preventDefault();e.stopPropagation();skipDead(null);}},true);
+
+const recKey=n=>CH?'c'+CHI:(teamOn()?'t':'')+n;
+const _go20=gameOver;gameOver=function(win){
+  if(state=='over')return;
+  dieClr();kskip.hidden=true;$('over').style.pointerEvents='';
+  let b0=null;try{b0=localStorage.getItem('gummybr-best');}catch(e){}
+  const r=_go20(win);
+  const n=teamOn()?new Set(A.filter(o=>!o.out).map(o=>o.team)).size:A.length,rank=win?1:P.rank||2,last=rank>=n;let nb=false;
+  try{
+    const rec=JSON.parse(localStorage.getItem('gummybr-bestn')||'{}')||{},k=recKey(n);
+    // 前からある記録は参加数が分からない。いちばん多い16体の試合だけ、その数字と比べる
+    const old=rec[k]||(k=='16'&&+b0||0);
+    nb=!last&&old>0&&rank<old;
+    if(!rec[k]||rank<rec[k]){rec[k]=old?Math.min(old,rank):rank;localStorage.setItem('gummybr-bestn',JSON.stringify(rec));}
+    // 最下位の順位で「最高」を書きかえない
+    if(last&&!win){if(b0==null)localStorage.removeItem('gummybr-best');else localStorage.setItem('gummybr-best',b0);showBest();}
+  }catch(e){}
+  $('nbest').hidden=!nb;
+  if(!win&&lastKiller&&deadW)$('okiller').textContent=$('okiller').textContent.replace('にやられた','の'+deadW.replace('グミ','')+'でやられた').replace(/（のこり (\d+) 体）/,'（のこり$1体）');
+  return r;};
+const _tt20=toTitle;toTitle=function(...a){dieClr();kskip.hidden=true;quick=false;return _tt20(...a);};
+
+// 上空から見て平らにあいた地面か（屋根・木箱・塀の上でない）
+function openSky(x,z){if(!pointFree(x,z,.9))return false;for(const[a,b]of[[0,0],[1,0],[-1,0],[0,1],[0,-1]])if(rayStatic(x+a,QY,z+b,0,-1,0,QY+1)<QY-.15)return false;return true;}
+function dropSpot(){
+  const bots=A.filter(b=>!b.isP&&b.alive&&b.phase!='fly').map(b=>b.phase=='fall'&&b.ai.land||b);let best=null,bs=-1e9;
+  const L=IT.filter(it=>it.alive&&GUNS.includes(it.k)&&it.y<.6&&Math.hypot(it.x,it.z)<ISL-8&&!SPOTS.some(s=>s.in&&Math.hypot(s.x-it.x,s.z-it.z)<1));
+  for(let k=0;k<60&&L.length;k++){const it=L[Math.random()*L.length|0],a=Math.random()*6.283,d=4+Math.random()*2,x=it.x+Math.cos(a)*d,z=it.z+Math.sin(a)*d;
+    if(!openSky(x,z)||!los(x,1.2,z,it.x,.7,it.z))continue;
+    const near=bots.reduce((m,b)=>Math.min(m,Math.hypot(b.x-x,b.z-z)),45);
+    const s=near+(Math.hypot(x-Z.ncx,z-Z.ncz)<Z.nr?25:0)+Math.random()*8;if(s>bs){bs=s;best={x,z,it};}}
+  return best;}
+function quickDrop(){
+  for(let t=0;t<QFF;t+=.05){const dt=.05;gameT+=dt;zoneStep(dt);
+    route.t+=dt;const f=Math.min(1,route.t*15/route.len);route.cx=route.x0+(route.x1-route.x0)*f;route.cz=route.z0+(route.z1-route.z0)*f;
+    for(const b of A)if(!b.isP&&b.alive){if(b.phase=='fly'){if(f>=b.ai.jumpAt)botJump(b);}else if(b.phase=='fall')botStep(b,dt);}}
+  const s=dropSpot();if(!s)return;   // 見つからない時は気球のまま（とびおりるボタンが出ている）
+  jumpOut();Object.assign(P,{x:s.x,z:s.z,y:QY,vx:0,vz:0,vy:-12,umb:false,umbY:QUMB});
+  P.yaw=Math.atan2(-(s.it.x-s.x),-(s.it.z-s.z));qPit=P.pitch=-.75;cam.position.set(P.x,P.y+1.6,P.z);
+  hint('左で行き先を調整できるよ',2200);}
+const _st20=start;start=function(...a){
+  const q=quick;quick=false;dieClr();kskip.hidden=true;P.umbY=0;
+  clearTimeout($('chgoal')._t);tapC=null;   // 前の試合の目標表示が落下中に出ないように
+  $('over').style.pointerEvents='none';   // 閉じていく結果画面が、落下のはじめのスティックをふさがないように
+  const r=_st20(...a);
+  if(q&&state=='play'&&!INDOOR&&!teamOn()&&!CO.on&&route&&P.phase=='fly')quickDrop();
+  return r;};
+{const el=$('again'),f=el.onclick;el.onclick=e=>{if(state!='over')return;   // 閉じていく結果画面の2度押しで始め直さない
+  quick=true;try{return f&&f.call(el,e);}finally{quick=false;}};}
+window.__RT={ready:skipReady,SKIP_AT,spot:dropSpot,openSky};
 }
 </script>
 </body></html>

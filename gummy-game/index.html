@@ -120,7 +120,7 @@ svg{display:block}
 #goal .v{display:flex;align-items:center;gap:6px;font:24px/1.1 var(--disp)}
 #goal canvas{width:28px;height:28px}
 #goal .v.done{color:#2aa84a}
-#stTag{position:fixed;left:50%;top:calc(76px + var(--sa-t));transform:translate(-50%,0);font:800 12px var(--body);color:#fff;text-shadow:0 1px 4px rgba(60,20,40,.6);z-index:3;white-space:nowrap}
+#stTag{position:fixed;left:50%;top:calc(76px + var(--sa-t));transform:translate(-50%,0);font:800 12px var(--body);color:#fff;line-height:20px;padding:0 11px;border-radius:999px;background:rgba(59,20,48,.8);pointer-events:none;z-index:3;white-space:nowrap}
 #hint{text-wrap:balance;line-break:strict;position:fixed;left:50%;top:calc(98px + var(--sa-t));transform:translate(-50%,-6px);max-width:min(92vw,400px);width:max-content;padding:10px 18px;border-radius:999px;background:var(--surf);box-shadow:var(--sh);font:800 14px var(--body);text-align:center;opacity:0;pointer-events:none;z-index:6;transition:opacity .2s var(--ease),transform .25s var(--ease)}
 #hint.on{opacity:1;transform:translate(-50%,0)}
 
@@ -182,6 +182,8 @@ svg{display:block}
 #clue{grid-row:1/span 3;margin:0 0 10px}#resBox>#resNew{grid-column:1;grid-row:4/span 2;margin:10px 0 0}
 #resBox>#resA{grid-row:4}#resRow{grid-row:5}
 }
+@media (orientation:landscape) and (max-height:560px){#stTag{left:calc(12px + env(safe-area-inset-left));top:calc(75px + var(--sa-t));transform:none}}/* 横向きは空いている左上へ */
+@media (max-width:379px),(orientation:landscape) and (max-width:700px){#stTag{padding:0 7px;letter-spacing:-.3px}}
 
 /* ---------- グミの説明シート ---------- */
 #scrim{position:fixed;inset:0;background:rgba(40,12,30,.45);z-index:8;opacity:0;pointer-events:none}
@@ -561,6 +563,7 @@ const ST=[
  {n:'ゲートと赤い屋根',hint:'忍者めしは ゲートを通る。ほかのグミは 赤い屋根が消えたら 上から',bag:['ninja','gzl','poi'],
   b:[[420,0,14,130,'t','','ninja'],[420,130,180,14,'o','R']],e:[[470,0,'h'],[520,0,'h'],[570,0,'n']]},
  {n:'氷と赤いかべ',hint:'赤いかべが あると すべっても止まる。かべが 消えている時に すべらせよう',bag:['bear','gzl','poi','tsubu'],
+  cue:[['glow',378,230,94,50],['push',352,252],['link',[[513,346],[513,310]]],['flip',513,382],['move','h',[[478,250],[520,250],[546,222],[556,150],[558,62]]],['goal',558,22,30]],
   b:[[300,220,220,14,'i'],[506,234,14,70,'o','R']],e:[[400,234,'h'],[450,234,'h'],[580,0,'n']]},
  {n:'青い道の大玉',hint:'赤いかべが 大玉を止める。消えてから おそう',bag:['gzl','poi','tsubu','ramune'],
   b:[[270,0,46,46,'r'],[370,0,14,90,'o','R'],[400,52,200,14,'m','f'],[320,180,60,14,'o','B']],e:[[450,0,'n'],[500,0,'n'],[550,0,'h'],[350,194,'f']]},
@@ -636,6 +639,7 @@ const ST=[
   b:[[297,0,16,150,'m','f'],[430,0,24,170,'k'],[430,170,170,14,'m','f']],e:[[520,0,'b'],[580,0,'h'],[520,184,'n']]},
  // ---- エリア20 ガムのブランコ：gm=[[x,高さ,とどく長さ]]。点線の輪に入ると ガムがくっついて ぶらーん。タップで はなした向きへ とぶ ----
  {n:'ガムで ぶらーん',hint:'ガムの輪に入ると ぶらーん。上へ 向かうときに タップで はなそう',bag:['poi','tsubu','gzl'],gm:[[420,140,80]],
+  cueK:1,cue:[['halo',420,140,22],['move','g',[[318,166],[352,112],[384,78],[424,66],[464,82],[488,118],[494,160],[492,226]]],['tap',494,146],['goal',482,274,40]],
   b:[[366,240,14,114,'m','f'],[380,240,50,14,'m','f'],[430,240,100,14,'s','f'],[530,240,70,14,'m','f'],[366,340,234,14,'m','f']],e:[[460,254,'n'],[505,254,'n']]},
  {n:'下から 入れて',hint:'ゆかの白い板は 下からなら こわせる',bag:['poi','tsubu','gzl'],gm:[[440,150,80]],
   b:[[366,250,14,114,'m','f'],[380,250,90,14,'m','f'],[470,250,70,14,'s','f'],[540,250,60,14,'m','f'],[366,350,234,14,'m','f']],e:[[490,264,'n'],[522,264,'h'],[575,364,'n']]},
@@ -681,12 +685,14 @@ const ST=[
   b:[[230,200,100,14,'m','f'],[268,214,46,46,'r'],[340,0,80,10,'p'],[420,0,16,150,'d'],[420,150,180,14,'m','f']],e:[[485,0,'n'],[545,0,'n']]},
  {n:'つるした にもつ',hint:'ひもを 切ると にもつが スイッチに おちる。にもつを こわすと とびらが しまる',bag:['poi','ninja','tough','gzl'],
   b:[[330,0,80,10,'p'],[340,200,60,40,'c','',300],[430,0,16,150,'d'],[430,150,170,14,'m','f']],e:[[495,0,'n'],[555,0,'h']]},
- {n:'ふたつの とびら',hint:'下の スイッチと 屋根の上の スイッチ。2つの とびらが いっしょに 開く',bag:['tough','poi','gzl','tough'],
-  b:[[220,0,110,10,'m','f'],[240,10,46,46,'r'],[330,0,50,10,'p'],[380,0,16,150,'d'],[380,150,220,14,'m','f'],[420,164,46,46,'r'],[530,164,56,10,'p'],[586,164,14,60,'m','f'],[490,0,16,150,'d']],e:[[440,0,'n'],[540,0,'n'],[575,0,'h']]},
+ {n:'ふたつの とびら',hint:'下の スイッチと 屋根の上の スイッチ。2つの とびらが いっしょに 開く',bag:['tough','poi','gzl','tough','tsubu'],
+  cue:[['link',[[355,12],[388,75],[498,75],[548,186]]],['glow',240,10,46,46,23],['glow',420,174,46,46,23],['push',216,40],['push',396,204],['move','r',[[263,33],[355,33]]],['move','r',[[443,197],[556,197]]],['goal',355,33,29],['goal',556,197,29],['open',388,75],['open',498,75]],
+  b:[[220,0,110,10,'m','f'],[240,10,46,46,'r'],[330,0,50,10,'p'],[380,0,16,150,'d'],[380,150,220,14,'m','f'],[380,164,130,10,'m','f'],[380,174,10,10,'m','f'],[420,174,46,46,'r'],[510,164,76,10,'p'],[586,164,14,70,'m','f'],[490,0,16,150,'d']],e:[[440,0,'n'],[540,0,'n'],[575,0,'h']]},
  {n:'おもりの 王さま',hint:'ボス！ にもつと 大玉で スイッチを 2つ おさえよう',bag:['poi','ninja','tough','gzl','tsubu'],boss:1,
   b:[[220,0,60,10,'p'],[220,150,60,40,'c','',246],[200,246,100,14,'m','f'],[215,260,46,46,'r'],[300,246,50,14,'p'],[350,246,14,50,'m','f'],[400,0,16,170,'d'],[400,170,200,14,'m','f']],e:[[490,0,'b'],[560,0,'n']]},
  // ---- エリア23 じしゃく工場：赤い じしゃくは 近くを通る グミを 引きよせる ----
  {n:'じしゃく',hint:'赤い じしゃくは 近くの グミを 引きよせる。下の すき間を とおして 上の へやへ',bag:['poi','gzl','ninja','poi'],mg:[[545,280,170]],
+  cueK:1,cue:[['halo',545,280,30],['move','g',[[392,172],[450,178],[510,182],[544,196],[553,218],[552,242]]],['goal',475,252,42]],
   b:[[380,220,140,14,'m','f'],[590,220,10,14,'m','f'],[380,234,14,96,'m','f'],[380,330,220,14,'m','f'],[470,120,130,14,'m','f']],e:[[450,234,'n'],[500,234,'n']]},
  {n:'へやの 大玉',hint:'ビリビリの グミで 大玉を おして 奥の 敵へ',bag:['gzl','poi','ninja','gzl'],mg:[[500,300,190]],
   b:[[330,220,140,14,'m','f'],[540,220,60,14,'m','f'],[330,234,14,100,'m','f'],[330,334,270,14,'m','f'],[430,120,170,14,'m','f'],[410,234,46,46,'r']],e:[[360,234,'n'],[560,234,'n']]},
@@ -725,7 +731,7 @@ const ST=[
 const areaOf=i=>AREA.filter(a=>i>=a.from).length-1;
 const NSTG=ST.length-1;
 // 各面の最小グミ数（ソルバーで出した値）。この数以下でクリアした時だけ ★3（パーフェクト）
-const PAR=[1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,3,1,1,1,1,1,2,1,1,1,2,2,1,1,1,1,1,1,2,1,2,1,1,1,2,2,2,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,2,2,2,5,1,1,1,1,2,1,1,2,2,1,2,2,3,1,1,3,1,1,1,1,1,1,1,2,1,2,1,1,1,1,1,2,2,2,2,2,1,2,2,2,2,1,1,1,1,1,2,2,1,3,1,2,1,1,2,3,1,1,1,1,2,2,1,2,1,1,1,1,2,1,1,3,1,2,2,1,1,1,2,1,2,1,3,3,1,1,1,2,1,1,0,1,3,3,0,0,1,2,3,2,3,4,1,5,1,1,1,1,1,2,2,2];const parOf=i=>Math.max(1,Math.min(PAR[i]||ST[i].bag.length,ST[i].bag.length));
+const PAR=[1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,3,1,1,1,1,1,2,1,1,1,2,2,1,1,1,1,1,1,2,1,2,1,1,1,2,2,2,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,2,2,2,5,1,1,1,1,2,1,1,2,2,1,2,2,3,1,1,3,1,1,1,1,1,1,1,2,1,2,1,1,1,1,1,2,2,2,2,2,1,2,2,2,2,1,1,1,1,1,2,2,1,3,1,2,1,1,2,3,1,1,1,1,2,2,1,2,1,1,1,1,2,1,1,3,1,2,2,1,1,1,2,1,2,1,3,3,1,1,1,2,1,1,0,1,3,3,3,0,1,2,3,2,3,4,1,5,1,1,1,1,1,2,2,2];const parOf=i=>Math.max(1,Math.min(PAR[i]||ST[i].bag.length,ST[i].bag.length));
 const EK={n:{r:18,hp:5},h:{r:18,hp:9},b:{r:30,hp:20},k:{r:34,hp:28},f:{r:18,hp:5},w:{r:18,hp:5},p:{r:18,hp:5},d:{r:20,hp:8},z:{r:20,hp:4},c:{r:18,hp:6}};
 // 敵の種類（初登場のステージで紹介）
 const EN={h:'ヘルメット菌：かたい。重い一撃や爆発で',f:'ふうせん菌：風船を割ると落ちる',w:'てくてく菌：足場の上を歩きまわる',p:'ぴょんぴょん菌：リズムに合わせて跳ねる',d:'たて菌：正面のアメの盾でガード。上や後ろ、爆発でねらえ',z:'ばくだん菌：倒すと大爆発。まわりを巻きこむ',c:'ナース菌：ターンの終わりに仲間を回復。先に倒そう'};
@@ -1126,6 +1132,37 @@ function drawHand(){
  ctx.fillStyle='rgba(255,255,255,.92)';ctx.strokeStyle='#3b1430';ctx.lineWidth=2.5;
  ctx.beginPath();ctx.arc(x,y,17,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='#ff3d6e';ctx.beginPath();ctx.arc(x,y,6,0,7);ctx.fill();
  ctx.globalAlpha=1;
+}
+
+// ---------- しかけの絵：1発目の前だけ「さわる物→動く物→行き先」を見せる。絵だけで、物理・乱数には触らない ----------
+// 面に cue:[…] を足すと出る（x と 地面からの高さ。後ろの物ほど手前に描く）
+//  ['glow',x,h,幅,高さ,角] 動く物のふちの光 ／ ['halo',x,h,半径] しかけの光 ／ ['push',x,h] グミがおす向き
+//  ['move',物,[[x,h],…]] 点線の矢印の上を物が動く（物: 'r' 大玉, 'g' いまのグミ, ほかは敵の種類）
+//  ['goal',x,h,半径] 行き先の輪 ／ ['link',[[x,h],…]] つながりの線 ／ ['open',x,h] とびらが開く ／ ['tap',x,h] タップ ／ ['flip',x,h] グミ1つで赤いかべが消える
+const CUEP=new Map();
+function cuePts(q){let r=CUEP.get(q);if(r)return r;r=[];for(let i=0;i<q.length-1;i++){const a=q[i-1]||q[i],b=q[i],c=q[i+1],d=q[i+2]||c;for(let j=0;j<12;j++){const t=j/12,f=k=>.5*(2*b[k]+(c[k]-a[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t*t+(3*b[k]-a[k]-3*c[k]+d[k])*t*t*t);r.push([f(0),G-f(1)])}}
+ const z=q[q.length-1];r.push([z[0],G-z[1]]);CUEP.set(q,r);return r}
+function drawCue(){
+ const T=RM?.5:(frame%170)/170,e=Math.max(0,Math.min(1,(T-.12)/.55)),u=e*e*(3-2*e),ar=RM?0:Math.max(0,1-Math.abs(T-.72)/.1),pu=RM?.5:.5+.5*Math.sin(frame*.09),INK='rgba(59,20,48,.62)',YE='#ffe14d';
+ const line=(f,w,c,w2=w+4)=>{ctx.beginPath();f();ctx.strokeStyle=INK;ctx.lineWidth=w2;ctx.stroke();ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke()};
+ const head=(x,y,a,z,c)=>line(()=>{ctx.moveTo(x+Math.cos(a+2.5)*z,y+Math.sin(a+2.5)*z);ctx.lineTo(x,y);ctx.lineTo(x+Math.cos(a-2.5)*z,y+Math.sin(a-2.5)*z)},4,c);
+ const gumi=(x,y,r)=>drawG(ctx,{k:bag[cur]||bag[0],x,y,r,a:0,t:0,vx:0,vy:0,sq:0});
+ ctx.save();ctx.lineCap=ctx.lineJoin='round';
+ for(const [k,x,h,w,hh,rad=12] of ST[st].cue){const y=G-h;ctx.globalAlpha=1;
+  if(k==='glow'){ctx.globalAlpha=.55+pu*.45;line(()=>ctx.roundRect(x-4,y-hh-4,w+8,hh+8,rad+4),4,YE)}
+  else if(k==='halo'){ctx.globalAlpha=.55+pu*.45;line(()=>ctx.arc(x,y,w+pu*3,0,7),4,YE)}
+  else if(k==='link'){const q=x;ctx.setLineDash([.1,11]);ctx.lineDashOffset=RM?0:-frame*.25;line(()=>q.forEach(([a,b],i)=>i?ctx.lineTo(a,G-b):ctx.moveTo(a,G-b)),5,YE);ctx.setLineDash([])}
+  else if(k==='push'){const d=RM?0:Math.sin(Math.min(1,T/.12)*Math.PI)*7;ctx.globalAlpha=.9;gumi(x-14+d,y,11);head(x+12+d,y,0,8,'#fff')}
+  else if(k==='move'){const q=cuePts(h),n=q.length-1,z=q[n],b=q[n-3];ctx.setLineDash([.1,12]);line(()=>q.forEach(([a,c],i)=>i?ctx.lineTo(a,c):ctx.moveTo(a,c)),5,'#fff');ctx.setLineDash([]);head(z[0],z[1],Math.atan2(z[1]-b[1],z[0]-b[0]),13,'#fff');
+   const i=u*n,j=Math.min(n-1,i|0),f=i-j,px=q[j][0]+(q[j+1][0]-q[j][0])*f,py=q[j][1]+(q[j+1][1]-q[j][1])*f;ctx.globalAlpha=.72*(RM?1:Math.min(1,T/.1,(1-T)/.12));
+   if(x==='r')drawBlock({t:'r',x:px-23,y:py-23,w:46,h:46,hp:1,hit:0,rot:(px-q[0][0])/23,vx:0,vy:0});else if(x==='g')gumi(px,py,15);else drawEnemy({x:px,y:py,r:EK[x].r,hp:EK[x].hp,max:EK[x].hp,k:x,ph:0,bl:50,hit:0,sour:0,sq:0,bal:0})}
+  else if(k==='goal'){line(()=>ctx.arc(x,y,w+ar*6,0,7),4,YE);if(ar){ctx.globalAlpha=ar*.35;ctx.fillStyle=YE;ctx.fill()}}
+  else if(k==='open'){const d=pu*4;[-1,1].forEach(s=>head(x+s*(20+d),y,s>0?0:Math.PI,9,YE))}
+  else if(k==='tap'){const t=RM?.5:(frame%60)/60;ctx.globalAlpha=1-t;line(()=>ctx.arc(x+26,y,10+t*12,0,7),3,'#fff');ctx.globalAlpha=1;ctx.fillStyle='#fff';ctx.strokeStyle='#3b1430';ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(x+26,y,11,0,7);ctx.fill();ctx.stroke();ctx.fillStyle='#ff3d6e';ctx.beginPath();ctx.arc(x+26,y,4.5,0,7);ctx.fill()}
+  else if(k==='flip'){/* ふきだし：グミ → 点線になった赤いかべ */ctx.fillStyle='#fffaf7';ctx.strokeStyle='#3b1430';ctx.lineWidth=2.5;ctx.beginPath();ctx.roundRect(x-54,y-26,108,52,18);ctx.fill();ctx.stroke();gumi(x-32,y,14);ctx.strokeStyle='#3b1430';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x-9,y);ctx.lineTo(x+9,y);ctx.moveTo(x+3,y-6);ctx.lineTo(x+9,y);ctx.lineTo(x+3,y+6);ctx.stroke();
+   ctx.fillStyle='#ff4f6e';ctx.globalAlpha=RM?.15:.1+.9*(1-Math.min(1,T/.22));ctx.beginPath();ctx.roundRect(x+26,y-17,12,34,4);ctx.fill();ctx.globalAlpha=1;ctx.strokeStyle='#d9304f';ctx.lineWidth=2.5;ctx.setLineDash([5,5]);ctx.stroke();ctx.setLineDash([])}
+ }
+ ctx.restore();
 }
 
 // ---------- 物理 ----------
@@ -1589,6 +1626,7 @@ function draw(){
   if(f.ring){ctx.strokeStyle=f.c;ctx.globalAlpha=f.l/20;ctx.lineWidth=8;ctx.beginPath();ctx.arc(f.x,f.y,f.R*(1-f.l/20*.7),0,7);ctx.stroke();ctx.globalAlpha=1}else{ctx.globalAlpha=Math.min(1,f.l/20);ctx.fillStyle=f.c;ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.rot);ctx.fillRect(-f.s/2,-f.s/2,f.s,f.s);ctx.restore();ctx.globalAlpha=1}});
  TX.forEach(t=>{ctx.save();ctx.translate(t.x,t.y);ctx.scale(t.s*(t.big||1),t.s*(t.big||1));ctx.globalAlpha=Math.min(1,t.l/15);ctx.font=(t.sz||24)+'px "Mochiy Pop One","M PLUS Rounded 1c",sans-serif';ctx.textAlign='center';ctx.lineJoin='round';ctx.lineWidth=7;ctx.strokeStyle='#fff';ctx.strokeText(t.t,0,0);ctx.fillStyle=t.c;ctx.fillText(t.t,0,0);ctx.restore()});
  if(state==='aim'&&st===0&&shots===0&&!drag)drawHand();
+ if(ST[st].cue&&state==='aim'&&(shots===0||ST[st].cueK&&E.length===ST[st].e.length&&E.every(e=>!e.dead))&&!drag&&!VS)drawCue();
 }
 // ホームの主役の絵：グミたちと逃げる虫歯菌
 function hero(){

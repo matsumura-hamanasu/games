@@ -725,7 +725,7 @@ const nextStage=()=>{const n=ST.findIndex((s,i)=>!s.free&&!stars[i]);return n<0?
 // ---------- 音と振動：意味のある瞬間だけ、画面と同じフレームで ----------
 let AC=null;
 function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')AC.resume();return AC}
-function tone(f1,f2,dur,type='sine',vol=.18,delay=0){if(!snd)return;const a=ac();if(!a)return;const t=a.currentTime+delay,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur)}
+function tone(f1,f2,dur,type='sine',vol=.18,delay=0){if(!snd)return;const a=ac();if(!a)return;const t=a.currentTime+delay,o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur);return[o,t]}
 function noise(dur,vol=.2,lp=1200){if(!snd)return;const a=ac();if(!a)return;const n=Math.floor(a.sampleRate*dur),b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();f.type='lowpass';f.frequency.value=lp;g.gain.value=vol;s.buffer=b;s.connect(f).connect(g).connect(a.destination);s.start()}
 const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
 const SFX={
@@ -765,7 +765,7 @@ function bgmStart(){if(!snd||BGM.on)return;const a=ac();if(!a)return;BGM.on=1;BG
 function bgmStop(){if(!BGM.on)return;BGM.on=0;clearInterval(BGM.tm);try{BGM.out.gain.setTargetAtTime(0,AC.currentTime,.05)}catch(e){}}
 const beat=()=>BGM.on&&AC?(AC.currentTime-BGM.t0)/(SPB*2):frame/32;
 document.addEventListener('pointerdown',()=>bgmStart(),{capture:true});
-let lastS=0;const sfx=(k,a)=>{const n=performance.now();if((k==='thud'||k==='boing'||k==='hit')&&n-lastS<45)return;lastS=n;SFX[k](a)};
+let lastS=0,hush=false;const sfx=(k,a)=>{if(hush)return;const n=performance.now();if((k==='thud'||k==='boing'||k==='hit')&&n-lastS<45)return;lastS=n;SFX[k](a)};
 
 // ---------- ばね：今の値から、今の速度を引き継いで動く。いつでも止められる ----------
 function spring(o){
@@ -794,7 +794,7 @@ function load(i){
  B0=B.length+OFF.length;P=[];FX=[];TX=[];trail=[];lastTrail=[];bag=s.free?owned():s.bag.slice();used=bag.map(()=>0);cur=0;shots=0;state='aim';still=0;
  $('stTag').textContent=s.free?s.n:`ステージ ${i+1}　${s.n}　★3はグミ${parOf(i)}個`;if(VS)vsTag();$('bRe').classList.toggle('hidden',!!VS);
  showHome(false);$('res').classList.remove('on');
- renderTray();updHud();combo=0;hs=0;slow=0;zp=0;zhold=0;cont=0;hpMark=hpSum();
+ renderTray();updHud();combo=0;hs=0;slow=0;zp=0;zhold=0;cont=0;won=wonS=0;fxEnd();hpMark=hpSum();
  const nw=Object.keys(firstOf).filter(k=>firstOf[k]===i&&!s.free);
  rbTag();hint(s.hint);if(nw.length){const me=i;setTimeout(()=>{if(st===me&&state==='aim')hint('新しい敵！ '+EN[nw[0]],4500)},3300)}
 }
@@ -1053,12 +1053,17 @@ function seesaw(q,side,imp){if((q.cd||0)>0||imp<3||window.__ssOff)return;window.
 function popBal(e){if(!e.bal)return;e.bal=0;e.vy=0;burst(e.x,e.y-e.r-22,'#ff7aa8',12,4);callout(e.x,e.y-e.r-30,'パン！','#e0457b');sfx('pop')}
 // バリアの石'y'：石から200以内の敵は バリアで守られて ダメージを受けない。石をこわすと バリアが消える
 function guardOf(e){if(window.__yOff)return null;for(const b of B)if(b.t==='y'&&!b.dead&&Math.hypot(b.x+b.w/2-e.x,b.y+b.h/2-e.y)<200)return b;return null}
+// 決着：最後の敵がたおれたら勝ちは動かない。物が止まるのを待たず、短い余韻（止め0.15秒→スロー→結果）で結果へ。VSは盤面の同期があるので元のまま
+// won は「実時間のコマ数」（スロー中の1stepは1/.35コマ）。0=まだ、wonT に着いたら結果
+let won=0,wonT=0,wonS=0;
+function decide(e){if(won||VS||state!=='fly')return;const one=!ST[st].free&&!cont&&used.filter(u=>u).length===1;won=1;wonT=RM?33:one?58:57;cueOff();
+ if(!RM){hs=9;slow=0;wonS=one?15:13;/* スローは止めが終わってから */zt=one?.14:.1;zhold=20;zx=e.x;zy=e.y}}
 function hurtEnemy(e,d,quiet,src){if(d<=0.02||e.dead)return;{const gd=guardOf(e);if(gd){if(!(e.bcd>0)){e.bcd=20;callout(e.x,e.y-e.r-22,'バリア！','#1f8fb8');sfx('clank');burst(e.x,e.y,'#b8f3ff',8,3)}e.bhit=12;return}}if(e.weak>0)d*=2;e.hp-=d;
  if(!quiet){e.hit=6;e.sq=Math.min(.4,.12+d*.03);sfx('hit',d);hs=Math.max(hs,Math.min(5,1+d/4|0));if(!RM)shake=Math.max(shake,Math.min(9,2+d*.6));if(d>=1)TX.push({x:e.x+(Math.random()-.5)*20,y:e.y-e.r-8,t:String(Math.round(d)),c:e.weak>0?'#ff4f8b':'#ff7a00',l:42,s:.5,v:4,sz:20})}
  if(e.hp<=0){e.dead=1;combo++;const last=!E.some(o=>!o.dead);burst(e.x,e.y,'#46a83a',e.r>20?36:22,6);burst(e.x,e.y,'#fff',10,7);FX.push({die:Object.assign({},e),l:20,x:e.x,y:e.y});FX.push({ring:1,x:e.x,y:e.y,R:e.r*2.6,l:16,c:'#fff'});
   TX=TX.filter(t=>!t.kill);callout(e.x,e.y-30,combo>=2?`${combo}コンボ！`:e.r>20?'ボスをやっつけた！':'やっつけた！',combo>=3?GOLD:'#2d9a3a');TX[TX.length-1].kill=1;if(combo>=2)TX[TX.length-1].s=.4,TX[TX.length-1].big=1+Math.min(.8,combo*.12);
   sfx('kill',combo);hs=Math.max(hs,last?10:6);buzz(last?[18,40,30]:12);if(!RM){shake=Math.max(shake,e.r>20?16:8);zp=Math.max(zp,last?.1:.035);zx=e.x;zy=e.y;if(last)slow=50;if(last&&!ST[st].free&&!cont&&used.filter(u=>u).length===1){slow=110;callout(e.x,e.y-e.r-40,'ワングミ！','#e0a000');sfx('star',2)}}
-  if(e.k==='z')BOOM.push({x:e.x,y:e.y,f:8,z:1});updHud()}}
+  if(e.k==='z')BOOM.push({x:e.x,y:e.y,f:8,z:1});updHud();if(last)decide(e)}}
 function souring(x,y,R){E.forEach(e=>{if(!e.dead&&Math.hypot(e.x-x,e.y-y)<R+e.r){e.sour=300;burst(e.x,e.y,'#c98ae6',6,3)}})}
 function burst(x,y,c,n,sp=5){for(let i=0;i<n;i++){const a=Math.random()*7,s=Math.random()*sp;FX.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-1.5,l:30+Math.random()*20,c,s:3+Math.random()*5,rot:Math.random()*6})}}
 function callout(x,y,t,c){TX.push({x:Math.max(80,Math.min(W-70,x)),y,t,c,l:60,s:.6,v:0})}
@@ -1097,7 +1102,7 @@ function catchBub(p,b){b.on=p;b.u=0;p.bub={b,t:0};p.vx=p.vy=0;p.dash=0;p.sq=.3;s
 function popBub(p){const b=p.bub.b;b.on=null;b.cd=170;b.u=0;p.bub=null;p.vx=0;p.vy=.5;p.sq=.35;FX.push({ring:1,x:p.x,y:p.y,R:BR+14,l:12,c:'#ffffff'});for(let i=0;i<14;i++){const a=Math.random()*7,s2=2+Math.random()*3;FX.push({x:p.x+Math.cos(a)*BR,y:p.y+Math.sin(a)*BR,vx:Math.cos(a)*s2,vy:Math.sin(a)*s2,l:20,c:i%3?'rgba(255,255,255,.95)':'#d9c6ff',s:3+Math.random()*3,rot:0,ng:1})}
  sfx('pop');callout(p.x,p.y-36,'パチン！','#7a55d0');if(p.main){if(!p.used&&GU[p.k].tap){$('tapcue').textContent=`タップで${GU[p.k].sk}！`;$('tapcue').classList.add('on')}else cueOff()}}
 function bbStep(){for(const a of GM)if(a.on&&(!a.on.alive||!P.includes(a.on)))a.on=null;for(const d of DF)if(d.hit>0)d.hit--;for(const b of BB){if(b.cd>0)b.cd--;if(b.on&&(!b.on.alive||!P.includes(b.on))){b.on=null;b.cd=60;b.u=0}}}
-function flyTap(){const q=P.find(p=>p.bub&&p.alive);if(q){popBub(q);return 1}const gq=P.find(p=>p.gum&&p.alive);if(gq){gumOff(gq);return 1}const p=P.find(p=>p.main&&!p.used&&p.alive);if(p){ability(p);return 1}return 0}
+function flyTap(){if(won)return 0;/* 決着のあとのタップでは何も起きない */const q=P.find(p=>p.bub&&p.alive);if(q){popBub(q);return 1}const gq=P.find(p=>p.gum&&p.alive);if(gq){gumOff(gq);return 1}const p=P.find(p=>p.main&&!p.used&&p.alive);if(p){ability(p);return 1}return 0}
 function drawBBPath(b){const ex=b.x+b.dx,ey=b.y+b.dy;ctx.save();ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=3;ctx.setLineDash([3,9]);ctx.lineDashOffset=-frame*.4;ctx.beginPath();ctx.moveTo(b.x,b.y);ctx.lineTo(ex,ey);ctx.stroke();ctx.setLineDash([]);
  const a=Math.atan2(b.dy,b.dx);ctx.fillStyle='rgba(255,255,255,.9)';ctx.beginPath();ctx.moveTo(ex+Math.cos(a)*9,ey+Math.sin(a)*9);ctx.lineTo(ex+Math.cos(a+2.4)*9,ey+Math.sin(a+2.4)*9);ctx.lineTo(ex+Math.cos(a-2.4)*9,ey+Math.sin(a-2.4)*9);ctx.closePath();ctx.fill();
  ctx.strokeStyle='rgba(170,130,240,.7)';ctx.lineWidth=2;for(let i=0;i<4;i++){const q=i*Math.PI/2+frame*.03;ctx.beginPath();ctx.moveTo(ex+Math.cos(q)*13,ey+Math.sin(q)*13);ctx.lineTo(ex+Math.cos(q)*19,ey+Math.sin(q)*19);ctx.stroke()}ctx.restore()}
@@ -1352,14 +1357,17 @@ function step(){
  if(state==='home'){stepDemo();return}
  {/* 飛んでいるグミが敵の近くへ来たら、右下（敵がいる所）へ寄って大きく見せる */const m=state==='fly'&&!RM&&P.find(p=>p.main&&p.alive),t=m&&m.x>260&&m.y>G-520?1:0;fz+=(t-fz)*(t?.05:.12);if(fz<.002)fz=0}
  if(slow>0)slow--;if(zp>0&&!zhold){zp*=.92;if(zp<.002)zp=0}
+ if(won&&state==='fly'){won+=slow>0?1/.35:1;if(won>=wonT){still=0;result(true)}}
  if(hs>0){hs--;if(shake>0)shake--;return}
+ const q0=won&&state==='result',k0=shake;hush=q0;/* 結果のうしろで動き続ける物は、音とゆれを出さない */
+ if(wonS){slow=wonS;wonS=0}
  coopStep();P.forEach(stepP);P=P.filter(p=>p.alive);
- const mv=physWorld();B=B.filter(b=>!b.dead);E.forEach(eyeStep);
+ const mv=physWorld();hush=false;if(q0)shake=Math.min(shake,k0);if(won)cueOff();B=B.filter(b=>!b.dead);E.forEach(eyeStep);
  if(zhold>0){zhold--;zp+=(zt-zp)*.12}
  FX.forEach(f=>{f.l--;if(f.heal){f.y-=.8}else if(!f.ring&&!f.die){if(f.puff){f.vx*=.88;f.vy*=.88;f.s*=1.04}else if(!f.ng)f.vy+=.22;f.x+=f.vx;f.y+=f.vy;f.rot+=.2}});FX=FX.filter(f=>f.l>0);
  TX.forEach(t=>{t.l--;const a=-300*(t.s-1)-20*t.v;t.v+=a/60;t.s+=t.v/60;t.y-=.4});TX=TX.filter(t=>t.l>0);
  if(shake>0)shake--;
- if(state==='fly'){if(!P.length&&!mv){if(++still>16)settle()}else still=0}
+ if(state==='fly'&&!won){if(!P.length&&!mv){if(++still>16)settle()}else still=0}
 }
 function rbTag(){if(VS)return;const el=$('stTag');const base=el.textContent.replace(/　[🔴🔵].*$/,'');el.textContent=(OFF.length||B.some(b=>b.t==='o'))?base+(TG?'　🔵 いまは青':'　🔴 いまは赤'):base}
 function toggleRB(){if(!OFF.length&&!B.some(b=>b.t==='o'))return;TG^=1;const on=OFF.filter(b=>b.col===TG),off=B.filter(b=>b.t==='o'&&b.col!==TG);B=B.filter(b=>!(b.t==='o'&&b.col!==TG)).concat(on);OFF=OFF.filter(b=>b.col!==TG).concat(off);
@@ -1400,23 +1408,31 @@ function result(win){
  $('resA').textContent=nx?'つぎへ':win?'マップ':canCont?'グミ+1で つづける':'やり直し';
  $('resA').onclick=()=>{sfx('tap');if(nx)load(st+1);else if(win)openHome('vMap');else if(canCont)contStage();else load(st)};
  $('resB').classList.toggle('hidden',!win&&!canCont);$('resRow').classList.toggle('one',!win&&!canCont);
- setTimeout(()=>{
-  $('res').classList.add('on');if(one)oneGumi();else win?sfx('win'):sfx('lose');
-  if(nk){const el=$('resNew');spring({from:.95,to:1,response:.4,damping:.7,eps:.002,on:v=>el.style.transform=`scale(${v})`});setTimeout(()=>sfx('star',2),900);buzz(20)}
-  $('resStars').querySelectorAll('svg').forEach((el,i)=>setTimeout(()=>{if(i<n)sfx('star',i);el.style.opacity=1;spring({from:.5,to:1,v:6,eps:.002,response:.35,damping:.6,on:v=>el.style.transform=`scale(${v})`})},200+i*200));
+ later(()=>{
+  resShow();if(one)oneGumi();else win?sfx('win'):sfx('lose');
+  if(nk){const el=$('resNew');spring({from:.95,to:1,response:.4,damping:.7,eps:.002,on:v=>el.style.transform=`scale(${v})`});later(()=>sfx('star',2),900);buzz(20)}
+  $('resStars').querySelectorAll('svg').forEach((el,i)=>later(()=>{if(i<n)sfx('star',i);el.style.opacity=1;spring({from:.5,to:1,v:6,eps:.002,response:.35,damping:.6,on:v=>el.style.transform=`scale(${v})`})},200+i*200));
  },300);
 }
+// 結果の演出のあと始末：「つぎへ」「やり直し」「マップ」で、残りの音・星・紙吹雪をその場で止める
+let fxT=[],fxO=[],fxRaf=0;const later=(f,ms)=>fxT.push(setTimeout(f,ms));
+function fxEnd(){fxT.forEach(clearTimeout);fxT=[];fxO.forEach(q=>{if(q&&AC&&q[1]>AC.currentTime)try{q[0].stop()}catch(e){}});/* まだ鳴り始めていない音だけ止める */fxO=[];cancelAnimationFrame(fxRaf);const c=$('oneFx');if(c)c.remove();resOk=1}
+// 結果のボタンは、出てから新しく触れた指だけ。余韻からの連打は、0.3秒あくか、出て0.9秒たつまで数えない
+let resOk=1,resAt=0,downAt=-1e9;
+function resShow(){resOk=0;resAt=performance.now();$('res').classList.add('on')}
+document.addEventListener('pointerdown',ev=>{const t=ev.timeStamp;if(!resOk&&(t-resAt>=900||t-resAt>=250&&t-downAt>=300))resOk=1;downAt=t},{capture:true});
+$('res').addEventListener('click',ev=>{if(!resOk&&ev.detail){ev.stopPropagation();ev.preventDefault()}},{capture:true});
 // ワングミ！（グミ1個でクリア）：ホールインワンのような ごほうび演出。ファンファーレ・文字のスタンプ・金の紙吹雪
 function oneGumi(){
- [0,1,2,3,4].forEach(i=>tone(523*Math.pow(1.122,i*2),523*Math.pow(1.122,i*2)*1.01,.18,'square',.07,i*.07));
- [523,659,784,1046].forEach((f,i)=>tone(f,f*1.005,.9,'triangle',.1,.42+i*.015));setTimeout(()=>sfx('star',2),700);buzz([30,60,30,60,80]);
+ fxO=[];[0,1,2,3,4].forEach(i=>fxO.push(tone(523*Math.pow(1.122,i*2),523*Math.pow(1.122,i*2)*1.01,.18,'square',.07,i*.07)));
+ [523,659,784,1046].forEach((f,i)=>fxO.push(tone(f,f*1.005,.9,'triangle',.1,.42+i*.015)));later(()=>sfx('star',2),700);buzz([30,60,30,60,80]);
  const el=$('resT');if(!RM)spring({from:2.6,to:1,v:-4,response:.45,damping:.5,eps:.002,on:v=>el.style.transform=`scale(${v}) rotate(${(v-1)*-8}deg)`});
  let c=$('oneFx');if(!c){c=document.createElement('canvas');c.id='oneFx';document.body.appendChild(c)}
  const W2=c.width=innerWidth*Math.min(2,devicePixelRatio||1),H2=c.height=innerHeight*Math.min(2,devicePixelRatio||1),k=W2/innerWidth,x2=c.getContext('2d');
  const cols=['#ffc23d','#ffe47a','#ff3d6e','#fff','#7fd6ff','#e0a000'],ps=[];
  for(let i=0;i<(RM?40:120);i++)ps.push({x:Math.random()*W2,y:-Math.random()*H2*.9,vx:(Math.random()-.5)*2*k,vy:(2+Math.random()*3)*k,r:Math.random()*6,vr:(Math.random()-.5)*.3,w:(6+Math.random()*6)*k,h:(10+Math.random()*8)*k,c:cols[i%cols.length],g:.02,sw:Math.random()*6});
  for(let i=0;i<(RM?0:70);i++){const a=Math.random()*Math.PI*2,v=(6+Math.random()*10)*k;ps.push({x:W2/2,y:H2*.33,vx:Math.cos(a)*v,vy:Math.sin(a)*v-4*k,r:Math.random()*6,vr:(Math.random()-.5)*.4,w:(5+Math.random()*5)*k,h:(8+Math.random()*7)*k,c:cols[i%cols.length],g:.3,sw:0})}
- const t0=performance.now();(function f(){const t=performance.now()-t0;x2.clearRect(0,0,W2,H2);for(const p of ps){p.vy+=p.g*k;p.vx*=.985;if(p.g>.1)p.vy*=.985;p.x+=p.vx+Math.sin(t*.004+p.sw)*.8*k;p.y+=p.vy;p.r+=p.vr;x2.save();x2.translate(p.x,p.y);x2.rotate(p.r);x2.scale(1,Math.cos(t*.012+p.r));x2.fillStyle=p.c;x2.fillRect(-p.w/2,-p.h/2,p.w,p.h);x2.restore()}if(t<4200)requestAnimationFrame(f);else x2.clearRect(0,0,W2,H2)})();
+ const t0=performance.now();(function f(){const t=performance.now()-t0;x2.clearRect(0,0,W2,H2);for(const p of ps){p.vy+=p.g*k;p.vx*=.985;if(p.g>.1)p.vy*=.985;p.x+=p.vx+Math.sin(t*.004+p.sw)*.8*k;p.y+=p.vy;p.r+=p.vr;x2.save();x2.translate(p.x,p.y);x2.rotate(p.r);x2.scale(1,Math.cos(t*.012+p.r));x2.fillStyle=p.c;x2.fillRect(-p.w/2,-p.h/2,p.w,p.h);x2.restore()}if(t<4200)fxRaf=requestAnimationFrame(f);else x2.clearRect(0,0,W2,H2)})();
 }
 // 負けても1回だけ、グミを1つ足して続けられる（惜しい負けから面白い所へすぐ戻す）
 function contStage(){
@@ -1545,14 +1561,14 @@ function cueOff(){$('tapcue').classList.remove('on')}
 $('tray').addEventListener('click',ev=>{const b=ev.target.closest('.card');if(!b||state!=='aim')return;const i=+b.dataset.i;if(used[i])return;
  if(i===cur)return;/* もう一度さわっても説明シートは出さない（ⓘボタンで見る） */cur=i;sfx('tap');renderTray()});
 $('sel').addEventListener('click',ev=>{if(ev.target.closest('#selInfo')){sfx('tap');openSheet(bag[cur])}});
-$('bRe').onclick=()=>{sfx('tap');load(st)};
-$('bBack').onclick=()=>{sfx('tap');if(VS){vsQuit();openHome('vHome')}else openHome('vMap')};
+$('bRe').onclick=()=>{if(won)return;/* 決着から結果が出るまで：勝ちを消さない */sfx('tap');load(st)};
+$('bBack').onclick=()=>{if(won)return;sfx('tap');if(VS){vsQuit();openHome('vHome')}else openHome('vMap')};
 $('resB').onclick=()=>{sfx('tap');load(st)};$('resC').onclick=()=>{sfx('tap');if(VS){vsQuit();openHome('vHome')}else openHome('vMap')};
 
 // ---------- ホーム：3つのタブは対等。切り替えは滑らせない ----------
 let view='vHome';
 function showHome(on){
- if(on){state='home';demo=[];cueOff();$('res').classList.remove('on')}
+ if(on){fxEnd();won=wonS=0;state='home';demo=[];cueOff();$('res').classList.remove('on')}
  $('home').classList.toggle('off',!on);$('hud').classList.toggle('off',on);$('stTag').style.opacity=on?0:1;
  $('dock').classList.toggle('off',on);if(on)$('hint').classList.remove('on');
 }
@@ -1772,7 +1788,7 @@ sh.addEventListener('pointerup',()=>{if(!shDrag)return;const h=shDrag.h,a=h[0],b
 {const c=$('foeIc').getContext('2d');c.scale(56/44,56/44);drawEnemy({x:22,y:25,r:16,hp:5,ph:0,hit:0,bl:50},c)}
 
 // 押した瞬間に沈む
-document.addEventListener('pointerdown',ev=>{const b=ev.target.closest('.p');if(b)b.classList.add('dn')});
+document.addEventListener('pointerdown',ev=>{const b=ev.target.closest('.p');if(b&&(resOk||!$('res').contains(b)))b.classList.add('dn')});
 ['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,()=>document.querySelectorAll('.p.dn').forEach(b=>b.classList.remove('dn'))));
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{});
 

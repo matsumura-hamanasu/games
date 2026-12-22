@@ -2070,7 +2070,7 @@ function update(dt){
       if(P.heal>0){P.heal-=dt;$('heal').style.setProperty('--hp',1-P.heal/1.6);if(P.heal<=0){P.heal=0;P.heals--;P.hp=Math.min(100,P.hp+40);sfx('heal');vib(20);slotsDirty=true;$('heal').style.setProperty('--hp',0);
         const f=$('fl');f.style.background='#3ee08f';f.style.transition='none';f.style.opacity=.25;requestAnimationFrame(()=>{f.style.transition='opacity .5s';f.style.opacity=0;setTimeout(()=>f.style.background='',500);});}}
       // 自動で撃つ（タッチ操作）: ねらいが敵に合っている間は撃ち続ける。移動と視点に指を使えるようにする
-      if(firing||(set.auto&&usingTouch&&onTarget&&P.phase=='ground'&&curGun(P))){const g0=curGun(P),m0=g0?g0.mag:0;playerFire();if(selfTut)tutDone('at',!!g0&&g0.mag<m0);}
+      if(firing||(set.auto&&usingTouch&&onTarget&&P.phase=='ground'&&curGun(P))){const g0=curGun(P),m0=g0?g0.mag:0;playerFire();if(selfTut&&g0)tutDone('at',g0.mag<m0);}
       if(set.aim&&usingTouch)aimAssist(dt);else onTarget=false;
       // items
       nearIt=null;let nd=2.6;
@@ -3288,16 +3288,67 @@ function waHit(x,y,w,h,m){const l=x-w/2-m,r=x+w/2+m,t=y-h/2-m,b=y+h/2+m,W=VW(),H
   if(l<6||t<6||r>W-6||b>H-6)a+=1e5+Math.max(0,6-l,6-t,r-W+6,b-H+6)*1e3;
   for(const q of waB){const ox=Math.min(r,q[2])-Math.max(l,q[0]),oy=Math.min(b,q[3])-Math.max(t,q[1]);if(ox>0&&oy>0)a+=ox*oy*q[4];}return a;}
 function waOff(){if(WAK.act){WAK.act=false;WA.hidden=true;waKey='';}}
+// 武器への「歩いて行ける道」（周016）: 0.5m のます目を、足もとの高さと当たりを見ながら自分の所から広げ、いちばん早く歩いて着ける武器を選ぶ。
+// 1コマに少しずつ（1ms まで。まだ道がない間は 2.5ms、着地の時だけ 6ms）さがし、道は曲がり角・入口・階段だけにへらして持つ。ジャンプは使わない道だけ。届く武器がなければ今までどおり直線で指す
+const NV={it:null,w:[],i:0,s:null,t:-9,chk:0};const NC=.5,ND=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+const navClr=()=>{NV.it=null;NV.w=[];NV.i=0;NV.s=null;NV.t=-9;};
+const gunIt=it=>it.alive&&GUNS.includes(it.k);
+// (x,z,y) から (X,Z) へまっすぐ歩けるか。歩けたら着いた高さ、だめなら null
+function navWalk(x,z,y,X,Z,r=.4){const d=Math.hypot(X-x,Z-z),n=Math.max(1,Math.ceil(d/.27));for(let i=1;i<=n;i++){const t=i/n,a=x+(X-x)*t,b=z+(Z-z)*t;if(!pointFree(a,b,r,y))return null;y=groundAt(a,b,y);}return y;}
+function navPush(h,n){let i=h.length;h.push(n);while(i>0){const p=(i-1)>>1;if(h[p].f<=n.f)break;h[i]=h[p];i=p;}h[i]=n;}
+function navPop(h){const r=h[0],n=h.pop();if(h.length){let i=0;for(;;){let c=2*i+1;if(c>=h.length)break;if(c+1<h.length&&h[c+1].f<h[c].f)c++;if(h[c].f>=n.f)break;h[i]=h[c];i=c;}h[i]=n;}return r;}
+function navBegin(){const o={f:0,g:0,x:P.x,z:P.z,y:groundAt(P.x,P.z,P.y),i:0,j:0,p:null},m=new Map();m.set(0,[o]);
+  NV.s={o,h:[o],m,n:0,g:null,ts:IT.filter(it=>gunIt(it)&&Math.hypot(it.x-P.x,it.z-P.z)<60).sort((a,b)=>dist2(a,P.x,P.z)-dist2(b,P.x,P.z)).slice(0,12),ms:0};NV.t=T;}
+// 武器までの直線の近さを足して、見こみのある方から広げる
+function navRun(ms){const s=NV.s,t0=performance.now(),e=t0+ms;let k=0;
+  while(s.h.length&&s.n<14000){if((++k&15)==0&&performance.now()>e){s.ms+=ms;return;}
+    const c=navPop(s.h);if(c.old)continue;s.n++;
+    if(s.g&&c.f>s.g.f+3)break;
+    for(const it of s.ts)if(it.alive&&Math.abs(it.x-c.x)<.75&&Math.abs(it.z-c.z)<.75&&Math.abs(it.y-c.y)<1){
+      // 前に指していた武器がほぼ同じ近さなら、そちらを続ける
+      if(!s.g||it===NV.it){s.g={f:c.g,c,it};}if(!NV.it||it===NV.it||!NV.it.alive){s.h.length=0;break;}}
+    if(!s.h.length&&s.g)break;
+    for(const[a,b]of ND){const i=c.i+a,j=c.j+b,key=i*4096+j,g=c.g+(a&&b?.707:.5);let l=s.m.get(key);
+      if(l&&l.some(q=>Math.abs(q.y-c.y)<.7&&q.g<=g+1e-6))continue;
+      const x=s.o.x+i*NC,z=s.o.z+j*NC,y=navWalk(c.x,c.z,c.y,x,z);if(y==null)continue;
+      if(!l)s.m.set(key,l=[]);const q=l.find(q=>Math.abs(q.y-y)<.7);if(q){if(q.g<=g+1e-6)continue;q.old=1;l.splice(l.indexOf(q),1);}
+      let hd=1e9;for(const it of s.ts)hd=Math.min(hd,dist2(it,x,z));const n={f:g+Math.sqrt(hd),g,x,z,y,i,j,p:c};l.push(n);navPush(s.h,n);}}
+  NV.s=null;NV.st=[s.n,Math.round((s.ms+performance.now()-t0)*10)/10];if(!s.g||!s.g.it.alive){NV.it=null;NV.w=[];return;}
+  const r=[];for(let c=s.g.c;c;c=c.p)r.push(c);r.reverse();NV.it=s.g.it;NV.w=navWay(r,s.g.it);NV.i=0;}
+// 道 → 通る点。入口・出口・階段の下と上はかならず通る点にし、あいだは見通せる所まで飛ばす。k は次にする事の名前
+function navWay(r,it){const n=r.length,ev=[];
+  for(let i=1;i<n;i++){const c=r[i],b=r[i-1];
+    if(c.y<1.5)for(const H of HOUSES){const a=b.x>H.x0&&b.x<H.x1&&b.z>H.z0&&b.z<H.z1,d=c.x>H.x0&&c.x<H.x1&&c.z>H.z0&&c.z<H.z1;if(a!=d&&b.y<1.5)ev.push([i,a?'出口':'入口']);}
+    if(c.y>b.y+.1&&!(ev.length&&ev[ev.length-1][1]=='うえへ'&&i<=ev[ev.length-1][0])){let k=i;while(k+1<n&&r[Math.min(n-1,k+3)].y>r[k].y+.1)k++;if(r[k].y-b.y>1.6){ev.push([i-1,'階段'],[k,'うえへ']);}}}
+  ev.push([n-1,'']);const w=[];let a=0;
+  for(const[e,k]of ev){while(a<e){let b=a+1;for(let q=a+2;q<=e;q++){const y=navWalk(r[a].x,r[a].z,r[a].y,r[q].x,r[q].z);if(y==null||Math.abs(y-r[q].y)>.6){if(q>b+4)break;}else b=q;}
+      a=b;if(b<e)w.push({x:r[b].x,z:r[b].z,y:r[b].y,f:r[b].g,k,e:r[e].g});}
+    w.push({x:r[e].x,z:r[e].z,y:r[e].y,f:r[e].g,k,e:r[e].g});}
+  const l=w[w.length-1];l.x=it.x;l.z=it.z;return w;}
+// いまさす点。通りすぎたら次へ。道からそれたら、さがし直す
+function navStep(){
+  if(NV.it&&!NV.it.alive){NV.it=null;NV.w=[];NV.s=null;NV.t=-9;}
+  if(NV.s)navRun(NV.it?1:2.5);else if(T-NV.t>(NV.it?3:2)||T<NV.t){const a=!NV.it&&NV.t<0;navBegin();navRun(a?6:1);}
+  if(!NV.it)return null;const w=NV.w;
+  if(T-NV.chk>.15||T<NV.chk){NV.chk=T;const sees=(q,r=.3)=>{const y=navWalk(P.x,P.z,P.y,q.x,q.z,r);return y!=null&&Math.abs(y-q.y)<.7;};
+    while(NV.i<w.length-1){const q=w[NV.i],n=w[NV.i+1],d=Math.hypot(q.x-P.x,q.z-P.z);
+      if(Math.abs(q.y-P.y)<1&&(d<.45||(d<1.6||q.k==n.k)&&sees(n,.42)))NV.i++;else break;}
+    if(!NV.s&&T-NV.t>.6&&P.y<=(P.gy||0)+.05&&!sees(w[NV.i])){navBegin();}}
+  return w[NV.i];}
 let arrHintT=-99;
 function arrStep(){
   const show=state=='play'&&P.alive&&P.phase=='ground'&&!P.guns.some(g=>g)&&!P.car;let best=null,bd=60;
   if(show)for(const it of IT){if(!it.alive||!GUNS.includes(it.k))continue;const d=Math.hypot(it.x-P.x,it.z-P.z);if(d<bd){bd=d;best=it;}}
-  if(!best||bd<1.2){waOff();return;}
+  if(!best){waOff();navClr();return;}
+  // 道が見つかれば、その武器と「次に通る所」を指す
+  const wp=navStep(),via=wp&&NV.i<NV.w.length-1;if(wp){best=NV.it;bd=Math.hypot(best.x-P.x,best.z-P.z);}
+  if(bd<1.2&&(!via||Math.abs(best.y-P.y)<1.5)){waOff();return;}
+  const tg=via?{x:wp.x,y:wp.y+.5,z:wp.z}:best,near=via?9:bd;
   const W=VW(),H=VH(),dt=Math.min(.1,Math.max(0,T-waLast));waLast=T;
   if(!WAK.act||T-waT>.2||T<waT){waT=T;if(!WAK.act){WAK.act=true;WA.hidden=false;}waScan();}
-  cam.updateMatrixWorld();const v=WAV.set(best.x,best.y+.55,best.z).applyMatrix4(cam.matrixWorldInverse),cx=v.x,cz=v.z,back=cz>-.1;
+  cam.updateMatrixWorld();const v=WAV.set(tg.x,tg.y+.55,tg.z).applyMatrix4(cam.matrixWorldInverse),cx=v.x,cz=v.z,back=cz>-.1;
   const f=H/2/Math.tan(cam.fov*Math.PI/360),px=back?0:W/2+cx/-cz*f,py=back?0:H/2-v.y/-cz*f,on=!back&&px>14&&px<W-14&&py>14&&py<H-14;
-  waSmall=on&&bd<(waSmall?3.3:3);
+  waSmall=on&&near<(waSmall?3.3:3);
   const sz=(D)=>waSmall?[34,34]:D=='d'||D=='u'?[88,60]:[122,32];let bx=0,by=0,bD='d',bK='',bs=1e12;
   const tryAt=(D,x,y,k)=>{const[w,h]=sz(D),a=waHit(x,y,w,h,k==waKey||k[0]=='d'&&waKey[0]=='d'?0:6);if(a<bs){bs=a;bx=x;by=y;bD=D;bK=k;}return a==0;};
   if(on){const r=Math.max(10,Math.min(64,.5/-cz*f)),[w,h]=sz('d'),[w2,h2]=sz('l'),x=Math.max(w/2+6,Math.min(W-w/2-6,px)),up=py-r-h/2;let ok=false;
@@ -3309,23 +3360,27 @@ function arrStep(){
     for(let i=9;i<=40&&!ok;i++)ok=tryAt('d',x,up-i*8,'d'+i);
   }else{
     const sx=back?cx:px-W/2,sy=back?0:py-H/2;let ok=false;
-    if(back||Math.abs(sx)/W>=Math.abs(sy)/H){if(!back||Math.abs(cx)>.25*Math.abs(cz)||!waKey)waSide=sx<0?-1:1;
+    if(back||Math.abs(sx)/W>=Math.abs(sy)/H){if(!back||Math.abs(cx)>.84*Math.abs(cz)||!waKey)waSide=sx<0?-1:1;
       const D=waSide<0?'l':'r',[w,h]=sz(D),n=Math.floor(H*.38/12),y0=waKey[0]=='e'&&waKey[1]==D?+waKey.slice(2).split(',')[0]:0;
       for(const ins of[0,40,80,120,160]){const x=W/2+waSide*(W/2-6-w/2-ins);ok=ok||tryAt(D,x,H/2+y0*12,'e'+D+y0+','+ins);
         for(let i=0;i<=n&&!ok;i++)for(const q of i?[-i,i]:[0])ok=ok||tryAt(D,x,H/2+q*12,'e'+D+q+','+ins);}
     }else{const D=sy<0?'u':'d',[w,h]=sz(D),x=Math.max(w/2+6,Math.min(W-w/2-6,px));
       for(let i=0;i<30&&!ok;i++)ok=tryAt(D,x,sy<0?6+h/2+i*12:H-6-h/2-i*12,'v'+D+i);}
   }
+  // どこもふさがっている時（下を向いた時など）は、画面全体から、ボタンにかからない一番近い所をさがす
+  if(bs>0){const tx=on?px:bx,ty=on?py:by,D0=bD,ox=(on?px:0)+waOx,oy=(on?py:0)+waOy;let m=1e9,gx=0,gy=0,gD='';
+    for(let y=24;y<H-20;y+=12)for(let x=24;x<W-20;x+=16){const D=on?x>px?'l':'r':D0,[w,h]=sz(D),dd=Math.hypot(x-tx,y-ty)+Math.hypot(x-ox,y-oy)*.3;if(dd<m&&waHit(x,y,w,h,0)==0){m=dd;gx=x;gy=y;gD=D;}}
+    if(gD){bx=gx;by=gy;bD=gD;bs=0;bK=(on?'g'+gD:bK[0]=='e'?'e'+gD+'0,g':'v'+gD);}}
   // 武器からのずれだけをなめらかにする（視点を回した時に遅れない）。向きが変わった時はすぐ移る
   const ax=on?px:0,ay=on?py:0,k=waKey&&WA.className.includes('k'+bD)&&(waKey[0]=='e')==(bK[0]=='e')?Math.min(1,dt*16):1;
   waOx+=(bx-ax-waOx)*k;waOy+=(by-ay-waOy)*k;waKey=bK;
-  if(k<1&&bs==0&&waHit(ax+waOx,ay+waOy,...sz(bD),0)>0){waOx=bx-ax;waOy=by-ay;}   // 移る途中でボタンや説明にかかるなら、すぐ移る
+  if(k<1&&waHit(ax+waOx,ay+waOy,...sz(bD),0)>waHit(bx,by,...sz(bD),0)){waOx=bx-ax;waOy=by-ay;}   // 移る途中でボタンや説明にかかるなら、すぐ移る
   const[w,h]=sz(bD),cls='k'+bD+(waSmall?' sm':'')+(back?' bk':'');if(WA.className!=cls)WA.className=cls;
   // 画面に見えている武器へは、矢印の先を武器そのものへ向ける（5度きざみ）
   let rot='';if(on&&bK!='u'&&!waSmall){const sx=bD=='l'?-w/2+16:bD=='r'?w/2-16:0,a=Math.round((Math.atan2(py-(ay+waOy+(bD=='d'?14:0)),px-(ax+waOx+sx))*180/Math.PI-90)/5)*5;rot=a+'deg';}
   if(rot!=waRot){waRot=rot;if(rot)WA.style.setProperty('--r',rot);else WA.style.removeProperty('--r');}
   const css=`translate(${Math.round(ax+waOx-w/2)}px,${Math.round(ay+waOy-h/2)}px)`;if(css!=waCss)WA.style.transform=waCss=css;
-  const d=Math.round(bd),tx=(back?'うしろ ':'ぶき ')+d+'m';WAK.d=d;if(tx!=waTxt)WAL.textContent=waTxt=tx;
+  const d=Math.round(!via?bd:Math.hypot(wp.x-P.x,wp.z-P.z)+wp.e-wp.f),tx=(back?'うしろ':via&&wp.k||'ぶき')+' '+d+'m';WAK.d=d;if(tx!=waTxt)WAL.textContent=waTxt=tx;
   if(T-arrHintT>30&&gameT-(P.t0||0)<3){arrHintT=T;hint('黄色い矢印の武器をひろおう',2600);}}
 // ③ 操作ヒント: すぐ消える（何回かさわれば OK、着地から9秒で全部消える。消えただけの操作は「できた」に数えず、次の試合でまた出す）・「ひろう」と重ならない
 // 「自動で撃つ」がONの時は、ねらいを合わせれば撃てると教え、1発出たら「できた」にする。OFFの人には今までどおり「押しっぱなしで撃つ」
@@ -3345,15 +3400,15 @@ playerFire=function(){
     else if(dot>.6&&d<nd){nd=d;near=e;}}
   if(any){sfx('fist',1,1.3);sfx('squish',1.2,.6);shake=Math.max(shake,.16);hitStop=.07;vib(25);K.kz&&K.kz.kick(1.2);}
   else{sfx('swish');K.kz&&K.kz.kick(.5);if(near&&T-reachT>2.5){reachT=T;hint('とどかない！ もっと近づいて',1400);}}
-  if(selfTut)tutDone('at');};
+};   // 素手では「撃つ」を覚えた数に入れない
 // 毎フレーム
 const _up18=update;update=function(dt){_up18(dt);
   if(state=='title'){waOff();return;}
   arrStep();
   const co=$('coach');if(co&&!co.hidden){catText();co.classList.toggle('away',!$('pick').hidden||!$('drive').hidden);
     if(selfTut&&P.phase=='ground'&&gameT-(P.t0||0)>9){co.hidden=true;}}};
-const _st18=start;start=function(...a){graceOn=false;waOff();return _st18(...a);};
-window.__PT={grace:()=>graceNow(),arr:()=>({vis:WAK.act,d:WAK.d}),fire:()=>playerFire()};
+const _st18=start;start=function(...a){graceOn=false;waOff();navClr();return _st18(...a);};
+window.__PT={grace:()=>graceNow(),arr:()=>({vis:WAK.act,d:WAK.d}),nav:NV,fire:()=>playerFire()};
 // ⑥ オフライン: 公開版では service worker でゲームと three.js をとっておく
 if(/^https?:$/.test(location.protocol)&&'serviceWorker' in navigator&&!/localhost|127\.0\.0\.1/.test(location.hostname)||/[?&]sw=1/.test(location.search)){try{navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}}
 

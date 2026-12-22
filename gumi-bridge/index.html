@@ -882,8 +882,8 @@ function result(ok){const used=placed.length;if(mode=='vs'||mode=='coop')return 
   $('rb1').textContent=daily?'デイリーにもどる':last?'マップへ':'つぎのステージ';$('rb1').onclick=()=>{if(daily)setTab('daily');else if(last)setTab('map');else startStage(cur+1)};
   $('rb2').textContent=st<3?'★3をねらう':'もう一回';$('rb2').onclick=()=>daily?startDaily():startStage(cur);
   [...$('stars').children].forEach((el,i)=>{const sp=Spring(0,v=>{el.style.opacity=Math.min(1,v*2);el.style.transform=`scale(${.5+.5*v}) rotate(${(1-v)*-20}deg)`});setTimeout(()=>{go(sp,1,.6,.4);if(i<st)sfx.star(i)},280+i*220)})}
- else{fails++;$('stars').innerHTML='';const br=w.ropes.some(r=>r.broken),melted=w.ropes.some(r=>r.broken&&r.type=='melt');const heated=w.heatZ&&w.ropes.some(r=>r.broken&&r.type!='melt'&&r.mt>0);$('rt').textContent={steep:'のぼれない…',spike:'トゲでぱちん…',candy:'あめを取りのこした…',heavy:'おもすぎた…',fall:'ぽちゃん…'}[failWhy]||'とまっちゃった…';
-  $('rp').textContent=failWhy=='steep'?'この坂はグミンにはのぼれないよ。坂をゆるくするか、たるまない橋にしよう':failWhy=='spike'?'グミンがトゲにさわったよ。トゲから離れた道を通ろう':failWhy=='candy'?'あめを全部取らないとゴールできないよ。グミンが通る道を考えよう':melted?'とけるグミが溶けてちぎれたよ。先に渡る谷に使おう':heated?'ランプの熱で橋がとけたよ。熱をさけるか、熱に強いグミを使おう':failWhy=='heavy'?'大きなグミンの重さで橋が切れたよ。重さにたえる橋にしよう':br?'グミが細すぎてちぎれたよ。短く太く！':'橋のかけ方を変えてみよう';
+ else{fails++;$('stars').innerHTML='';const br=w.ropes.some(r=>r.broken),melted=w.ropes.some(r=>r.broken&&r.type=='melt');const spk=lastBrk&&(w.spikes||[]).some(q=>Math.hypot(q.x-lastBrk[0],q.y-lastBrk[1])<q.r+20),heated=w.heatZ&&w.ropes.some(r=>r.broken&&r.type!='melt'&&r.mt>0);$('rt').textContent={steep:'のぼれない…',spike:'トゲでぱちん…',candy:'あめを取りのこした…',heavy:'おもすぎた…',fall:'ぽちゃん…'}[failWhy]||'とまっちゃった…';
+  $('rp').textContent=failWhy=='steep'?'この坂はグミンにはのぼれないよ。坂をゆるくするか、たるまない橋にしよう':failWhy=='spike'?'グミンがトゲにさわったよ。トゲから離れた道を通ろう':failWhy=='candy'?'あめを全部取らないとゴールできないよ。グミンが通る道を考えよう':spk?'たるんだグミがトゲに当たって切れたよ。トゲから離れた橋にしよう':melted?'とけるグミが溶けてちぎれたよ。先に渡る谷に使おう':heated?'ランプの熱で橋がとけたよ。熱をさけるか、熱に強いグミを使おう':failWhy=='heavy'?'大きなグミンの重さで橋が切れたよ。重さにたえる橋にしよう':br?'グミが細すぎてちぎれたよ。短く太く！':'橋のかけ方を変えてみよう';
   $('rb1').textContent='橋をなおす';$('rb1').onclick=()=>daily?startDaily(true):startStage(cur,true);$('rb2').textContent='もう一回';$('rb2').onclick=()=>daily?startDaily():startStage(cur);
   if(fails>=2&&S.sol&&best.h>0){$('rh').hidden=false;$('rh').textContent='ヒントを使う（のこり'+best.h+'）';$('rh').onclick=()=>{placed=[];daily?startDaily():startStage(cur);useHint()}}}
  openOv('res')}
@@ -896,6 +896,34 @@ function resultMp(ok,st){const vs=mode=='vs';$('rr').textContent=vs?'対戦':'�
  else{$('stars').innerHTML='';$('rt').textContent=w.ch.y>POOL?'ぽちゃん…':'とまっちゃった…';$('rp').textContent=vs?'急いで橋をなおそう。時間は進んでいるよ':'みんなで橋をなおして、もう一度GO';
   if(vs)mp.r.presence({st:'fail'}).catch(()=>{});$('rb1').textContent='橋をなおす';$('rb1').onclick=()=>{begin(S,true);if(!vs){stock={...S.myStock};for(const p of placed)stock[p.type]--;mp.lastTheirs=null;syncCoop();ui()}};$('rb2').textContent='ロビーにもどる';$('rb2').onclick=()=>{closeOv('res');view='mp';openMp()}}
  openOv('res');renderRank()}
+// ---- strength meter: what the bubble says while a bridge is being pulled ----
+// It only reads the stage and this one bridge, never the rest of the bridges, so it cannot promise more than "OK by itself".
+// The limits are measured, not guessed: design/pdca/cycle-003/bridge-scripts (collect.js, judge.js) run every stage and compare.
+// lv 0 OK: did not break in any measured run / 1 depends on the other bridges / 2 rarely holds without help / 3 cannot be hung
+// saggy line of a bridge with the load at fraction f: static sag of a stretched band (tension S/L * strain), grown by k for the landing
+function sagAt(t,L,f,W){const q=1/(f*L)+1/((1-f)*L);return Math.cbrt(2*L*L*W/(TYPES[t].S*q*q))}
+function sagHits(S,A,B,t,L,k){if(!S.spikes||!S.spikes.length)return false;const W=(S.heavy?13:5)*G,th=thick(t,L);
+ for(let i=1;i<12;i++){const f=i/12,x=A.x+(B.x-A.x)*f,y=A.y+(B.y-A.y)*f+sagAt(t,L,f,W)*k;for(const s of S.spikes)if(Math.min(segCol(s.x,s.y,A.x,A.y,x,y).d,segCol(s.x,s.y,x,y,B.x,B.y).d)<s.r+th/2)return true}return false}
+function sagHeat(S,A,B,t,L){if(!S.heatZ||!S.heatZ.length)return false;const W=(S.heavy?13:5)*G;
+ for(let i=0;i<=12;i++){const f=i/12,x=A.x+(B.x-A.x)*f,y=A.y+(B.y-A.y)*f,d=i%12?sagAt(t,L,f,W):0;for(const z of S.heatZ)if(x>z.x&&x<z.x+z.w&&y+d>z.y&&y<z.y+z.h)return true}return false}
+// first: hung from the start block, so Gumin walks onto it instead of dropping onto it (it holds longer)
+function ropeRisk(S,A,B,t){const p0=pgP(S,0),first=[A,B].some(p=>p.x==p0.x&&p.y==p0.y),L=Math.hypot(A.x-B.x,A.y-B.y),hv=!!S.heavy,hot=t!='hard'&&sagHeat(S,A,B,t,L),R=(lv,lbl,why)=>({lv,lbl,why});
+ if(L<58)return R(2,'短すぎ','短すぎてはじけるかも');
+ if(sagHits(S,A,B,t,L,1))return R(2,'トゲに注意','たるむとトゲに当たりそう');
+ const near=sagHits(S,A,B,t,L,1.6);
+ if(t=='soft'){const hi=hv||hot?118:205,ok=hot?0:hv?88:first?148:118;
+  if(L>hi)return R(2,'支えがいる',hot?'熱で弱る':hv?'大きなグミンは重い':'長くて細い');
+  if(L>ok)return R(1,'ギリギリ',hot?'熱で弱る。ほかの橋しだい':hv?'大きなグミンは重い。ほかの橋しだい':'長くて細い。ほかの橋しだい')}
+ else if(t=='melt'){if(L>235)return R(2,'支えがいる','長いのにとける');if(L>75||hot||hv)return R(1,'ギリギリ',hot?'熱で早くとける。早く渡ろう':'とけて弱る。早く渡ろう')}
+ else if(t=='set'&&(hot&&L>120||hv&&L>215))return R(1,'ギリギリ',hot?'熱で弱る。ほかの橋しだい':'大きなグミンは重い。ほかの橋しだい');
+ if(near)return R(1,'トゲに注意','大きくたるむとトゲに当たる');
+ return R(0,'OK','')}
+// the bubble for the drag: what the finger would hang right now. On a peg it judges the real peg-to-peg bridge, not the finger's spot
+function dragMeter(S,d,t,lmax,list,spikes){const a=pgP(S,d.a),on=d.snapP>=0,b=on?pgP(S,d.snapP):{x:d.x,y:d.y},L=Math.hypot(a.x-b.x,a.y-b.y),short=!!S.budget&&lmax<TYPES[t].lmax,no=(lbl,why)=>({lv:3,lbl,why:why||''});
+ if(on){if(lineBlocked(a,b,{spikes}))return no('トゲにふれる');const j=jellyBad(S,d.a,d.snapP,t);if(j)return {...no('ゼリーが通さない'),jelly:j};
+  if(crossBad(S,d.a,d.snapP,list))return no('からまる');if(L>lmax)return no(short?'長さがたりない':'とどかない')}
+ else{if(L>lmax*.9)return no(short?'長さがたりない':'のばしすぎ');if(L<58)return {lv:0,lbl:'OK',why:''}}
+ return ropeRisk(S,a,b,t)}
 // ---- draw ----
 function rr(x,y,w_,h_,r){cx.beginPath();cx.roundRect?cx.roundRect(x,y,w_,h_,r):cx.rect(x,y,w_,h_)}
 let skyG=null,skyH=0;
@@ -944,7 +972,7 @@ function draw(){if(!VW||view=='daily'||view=='dex'||view=='opt')return;
   cx.fillStyle='rgba(43,23,16,.25)';cx.beginPath();cx.ellipse(x,y+8,9,3,0,0,7);cx.fill();
   cx.fillStyle='#ff4f6d';cx.beginPath();cx.arc(x,y,10,0,7);cx.fill();cx.fillStyle='#d22a4b';cx.beginPath();cx.arc(x,y,10,.2,Math.PI-.2);cx.fill();cx.fillStyle='#ff4f6d';cx.beginPath();cx.arc(x,y-1.5,8.5,0,7);cx.fill();cx.fillStyle='#fff';cx.beginPath();cx.arc(x-3,y-4,2.8,0,7);cx.fill();cx.restore();if(S.num&&S.num[i]!=null)drawNum(i,x,y);if(S.link)drawHeartBadge(i,x,y)});
  for(const c of chars(w).slice().reverse())drawChar(c);
- drawCuts();
+ drawCuts();if(drag&&!tapRope)drawMeter();
  if(state=='build'&&!placed.length&&S===STAGES[0]&&tutT>=0&&!drag&&!over)drawTut();
  for(const p of parts){cx.globalAlpha=Math.max(0,Math.min(1,p.l*1.5));cx.fillStyle=p.c;if(p.ring){cx.globalAlpha=Math.max(0,p.l);cx.strokeStyle=p.c;cx.lineWidth=4*p.l+1;cx.beginPath();cx.arc(p.x,p.y,p.rr,0,7);cx.stroke()}else if(p.sp){cx.save();cx.translate(p.x,p.y);cx.rotate(p.a);const r=p.r*Math.min(1,p.l*1.4);cx.beginPath();for(let k=0;k<8;k++){const rr2=k%2?r*.35:r;cx.lineTo(Math.cos(k*Math.PI/4)*rr2,Math.sin(k*Math.PI/4)*rr2)}cx.closePath();cx.fill();cx.restore()}else if(p.cf){cx.save();cx.translate(p.x,p.y);cx.rotate(p.a);rr(-5,-2.5,10,5,2);cx.fill();cx.restore()}else{cx.beginPath();cx.arc(p.x,p.y,p.r,0,7);cx.fill()}}cx.globalAlpha=1;
  for(const p of pops){const a=Math.max(0,Math.min(1,p.l*2)),s=1+Math.max(0,(p.l-.8))*2;cx.globalAlpha=a;cx.save();cx.translate(p.x,p.y);cx.scale(s,s);cx.font='19px "Mochiy Pop One"';cx.textAlign='center';cx.lineJoin='round';cx.lineWidth=6;cx.strokeStyle='#2b1710';cx.strokeText(p.t,0,0);cx.fillStyle=p.c;cx.fillText(p.t,0,0);cx.restore()}cx.globalAlpha=1;
@@ -973,13 +1001,16 @@ function drawDrag(){const a=peg(drag.a),L=Math.hypot(drag.x-a.x,drag.y-a.y),t=TY
  const wob=Math.sin(time*28)*Math.min(4,L/70),n=12,pts=[];for(let i=0;i<=n;i++){const f=i/n;pts.push({x:a.x+(drag.x-a.x)*f-wob*Math.sin(Math.PI*f)*.5,y:a.y+(drag.y-a.y)*f+wob*Math.sin(Math.PI*f)})}
  if(drag.snapP>=0){const [px,py]=S.pegs[drag.snapP];cx.fillStyle='rgba(255,255,255,.35)';cx.beginPath();cx.arc(px,py,22+Math.sin(time*12)*2,0,7);cx.fill();cx.strokeStyle='#fff';cx.lineWidth=3;cx.beginPath();cx.arc(px,py,22+Math.sin(time*12)*2,0,7);cx.stroke()}
  gummy(pts,t.col,t.hi,th);cx.fillStyle=t.col;cx.beginPath();cx.arc(drag.x,drag.y,th*.7,0,7);cx.fill();
- const f=L/lmaxOf(sel),risk=sel=='soft'?L/205:sel=='melt'?L/235:0,bad=f>.9||risk>1,mid=!bad&&(risk>.85||f>.75);
- const blk0=drag.snapP>=0&&lineBlocked(a,peg(drag.snapP),w),jb=drag.snapP>=0&&jellyBad(S,drag.a,drag.snapP,sel),cbx=drag.snapP>=0&&crossBad(S,drag.a,drag.snapP,placed.map(q=>[q.a,q.b])),blk=blk0||jb||cbx;if(jb)jb.fl=Math.max(jb.fl||0,.6);const lbl=blk0?'トゲにふれる':jb?'ゼリーが通さない':cbx?'からまる':f>.9?(S.budget&&lmaxOf(sel)<t.lmax?'長さがたりない':'ちぎれる！'):risk>1?'重さで切れる':mid?'ギリギリ':'OK',col=bad||blk?'#ff2d4f':mid?'#ffb81c':'#3dbb5a';
- const bw=156,bx=Math.min(W-bw-4,Math.max(4,drag.x-bw/2)),by=Math.max(170,drag.y-86);
- cx.fillStyle='rgba(43,23,16,.9)';rr(bx,by,bw,44,14);cx.fill();cx.beginPath();cx.moveTo(drag.x-7,by+44);cx.lineTo(drag.x,by+52);cx.lineTo(drag.x+7,by+44);if(drag.x>bx+12&&drag.x<bx+bw-12)cx.fill();
- cx.fillStyle='#fff';cx.font='900 12px "M PLUS Rounded 1c"';cx.textAlign='left';cx.fillText('太さ',bx+12,by+19);cx.fillStyle=col;cx.textAlign='right';cx.font='900 13px "M PLUS Rounded 1c"';cx.fillText(lbl,bx+bw-12,by+19);
- cx.fillStyle='rgba(255,255,255,.18)';rr(bx+12,by+27,bw-24,8,4);cx.fill();cx.fillStyle=col;rr(bx+12,by+27,(bw-24)*Math.max(.06,1-f),8,4);cx.fill();
  if(sel=='set'){const e=Math.min(1,(performance.now()-drag.t0)/1000/t.setT);cx.strokeStyle='rgba(43,23,16,.35)';cx.lineWidth=5;cx.beginPath();cx.arc(drag.x,drag.y,22,0,7);cx.stroke();cx.strokeStyle=e>.7?'#ff2d4f':'#fff';cx.lineCap='round';cx.beginPath();cx.arc(drag.x,drag.y,22,-Math.PI/2,-Math.PI/2+Math.PI*2*(1-e));cx.stroke()}}
+// the bubble goes on top of pegs and hearts, a little see-through so the pegs behind it can still be aimed at
+function drawMeter(){const th=thick(sel,Math.hypot(drag.x-peg(drag.a).x,drag.y-peg(drag.a).y));
+ const m=dragMeter(S,drag,sel,lmaxOf(sel),placed.map(q=>[q.a,q.b]),w.spikes),col=['#3dbb5a','#ffb81c','#ff8a3c','#ff6b81'][m.lv];if(m.jelly)m.jelly.fl=Math.max(m.jelly.fl||0,.6);
+ // label on top, bar = thickness (never long when the bridge is in doubt), and one line of why
+ const F='px "M PLUS Rounded 1c"';cx.font='700 12'+F;const bw=Math.max(156,m.why?cx.measureText(m.why).width+24:0),bh=m.why?62:44,bx=Math.min(W-bw-4,Math.max(4,drag.x-bw/2)),by=Math.max(170,drag.y-42-bh);
+ cx.fillStyle='rgba(43,23,16,.84)';rr(bx,by,bw,bh,14);cx.fill();cx.beginPath();cx.moveTo(drag.x-7,by+bh);cx.lineTo(drag.x,by+bh+8);cx.lineTo(drag.x+7,by+bh);if(drag.x>bx+12&&drag.x<bx+bw-12)cx.fill();
+ cx.fillStyle='#fff';cx.font='900 12'+F;cx.textAlign='left';cx.fillText('太さ',bx+12,by+19);cx.fillStyle=col;cx.textAlign='right';cx.font='900 13'+F;cx.fillText(m.lbl,bx+bw-12,by+19);
+ cx.fillStyle='rgba(255,255,255,.18)';rr(bx+12,by+27,bw-24,8,4);cx.fill();cx.fillStyle=col;rr(bx+12,by+27,(bw-24)*Math.min(th/17,[1,.45,.2,.06][m.lv]),8,4);cx.fill();
+ if(m.why){cx.fillStyle='#fff';cx.textAlign='left';cx.font='700 12'+F;cx.fillText(m.why,bx+12,by+52)}}
 function drawTut(){const a=peg(0),b=peg(1),T=(tutT%2.6)/2.6,e=T<.15?0:T>.8?1:(T-.15)/.65,k=e<.5?2*e*e:1-(-2*e+2)**2/2;const x=a.x+(b.x-a.x)*k,y=a.y+(b.y-a.y)*k;
  cx.globalAlpha=T<.85?.55:Math.max(0,(1-T)*3);if(k>0)gummy([a,{x,y}],'#ff4f6d','#ff9fb0',thick('soft',Math.max(20,Math.hypot(x-a.x,y-a.y))));
  cx.globalAlpha=T<.85?1:Math.max(0,(1-T)*6);cx.save();cx.translate(x+6,y+8);cx.rotate(-.35);const pr=T<.15||T>.8?1:.88;cx.scale(pr,pr);

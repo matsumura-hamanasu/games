@@ -477,7 +477,7 @@ function parseMap(Lv){if(!Lv.map||Lv.W)return;Lv.H=Lv.map.length;Lv.W=Lv.map[0].
   a.push(ch)}g.push(a)});Lv.grid0=g;if(!Lv.cp.length)delete Lv.cp;if(!Lv.box.length)delete Lv.box;if(!Lv.bub.length)delete Lv.bub;if(!Lv.en.length)delete Lv.en}
 function build(Lv){if(Lv.map){parseMap(Lv);return Lv.grid0.map(r=>r.slice())}const g=[];for(let r=0;r<Lv.H;r++)g.push(new Array(Lv.W).fill('.'));
  for(const [ch,x,y,w,h] of Lv.ops)for(let r=y;r<y+h;r++)for(let c=x;c<x+w;c++)if(r>=0&&r<Lv.H&&c>=0&&c<Lv.W)g[r][c]=ch;return g}
-let mates=[],swN=0,mateN=0,freezeT=0,coopWait=0,boxes=[],boxMap=new Map(),cs=0,swHold=new Set(),doorHold=new Set(),plateOn={P:0,Q:0},wfB=-1e9,swCd=0,swTouch=false,swFlash=0,swCells=[],doorCells=[],plateCells=[],bbCells=[],bbHold=new Set(),bbLast=-1,tmEnd=-1,tmTouch=false,tmHold=new Set(),tmLB=-1,tmCells=[],kN=0,kGot=new Set(),lkOpen=new Set();
+let mates=[],swN=0,mateN=0,freezeT=0,coopWait=0,boxes=[],boxMap=new Map(),cs=0,swHold=new Set(),doorHold=new Set(),plateOn={P:0,Q:0},wfB=-1e9,swCd=0,swTouch=false,swFlash=0,swCells=[],doorCells=[],plateCells=[],bbCells=[],bbHold=new Set(),bbLast=-1,tmEnd=-1,tmTouch=false,tmHold=new Set(),tmLB=-1,tmShut=-9,tmCells=[],kN=0,kGot=new Set(),lkOpen=new Set();
 const tile=(c,r)=>{if(r<0||c<0||r>=L.H||c>=L.W)return'M';const k=r*L.W+c;if(boxMap.has(k))return'X';const t=grid[r][c];
  switch(t){case'R':return cs===0&&!swHold.has(k)?'R':'r';case'U':return cs===1&&!swHold.has(k)?'U':'u';
   case'D':return plateOn.P||doorHold.has(k)?'d':'D';case'G':return plateOn.Q||doorHold.has(k)?'g':'G';
@@ -1084,7 +1084,7 @@ function render(dt){
  const m=matchMedia('(prefers-reduced-motion:reduce)').matches?0:shakeA*shakeA*T*.6;
  kickY*=Math.exp(-dt*10);const ky=RM.matches?0:kickY*T*.5;
  cx.setTransform(dpr,0,0,dpr,(Math.random()-.5)*m*dpr,((Math.random()-.5)*m+ky)*dpr);
- drawBG(w,h);if(state!=='title')drawSigns();drawWind();drawTiles(w,h);drawMovers();drawBoxes();drawCps();drawRings();drawKeys();drawExit();drawSugar();drawCans(0);drawEnemies();drawShadow();drawShades();if(!P.can)drawPlayer();drawCans(1);drawBubbles();drawPress();drawFlood(w,h);drawParts();if(state==='play')drawKeyTag();
+ drawBG(w,h);if(state!=='title')drawSigns();drawWind();drawTiles(w,h);drawMovers();drawBoxes();drawCps();drawRings();drawKeys();drawExit();drawSugar();drawCans(0);drawEnemies();drawShadow();drawShades();if(!P.can)drawPlayer();drawCans(1);drawBubbles();drawPress();drawFlood(w,h);drawParts();if(state==='play')drawKeyTag();drawTimer(dt);
  if(flashA>0){cx.setTransform(dpr,0,0,dpr,0,0);cx.fillStyle=`rgba(255,80,120,${flashA*.5})`;cx.fillRect(0,0,w,h)}
 }
 
@@ -1173,7 +1173,7 @@ function drawAcc(X,Y,rx,ry,fx,ey,er,gap){const a=save.acc,top=Y-ry*T*.92,u=T;if(
 
 /* ---------- 倉庫の仕掛け：角砂糖・感圧板と扉・赤青スイッチ・ウエハース ---------- */
 function resetPuzzle(){boxMap=new Map();boxes=(L.box||[]).map(([c,r])=>({c,r,ox:0,oy:0,ct:0}));for(const b of boxes)boxMap.set(b.r*L.W+b.c,b);
- if(!L.coop){swN=0;mateN=0}cs=(swN+mateN)&1;swHold=new Set();doorHold=new Set();plateOn={P:0,Q:0};swCd=0;swTouch=false;swFlash=0;tmEnd=-1;tmTouch=false;tmHold=new Set();tmLB=-1;kN=0;kGot=new Set();lkOpen=new Set();shBuf=[];shI=0;shOn=false;jN=cpAt?jCp:0;bbLast=L&&L.jsw?(jN&1):bbLast}
+ if(!L.coop){swN=0;mateN=0}cs=(swN+mateN)&1;swHold=new Set();doorHold=new Set();plateOn={P:0,Q:0};swCd=0;swTouch=false;swFlash=0;tmEnd=-1;tmTouch=false;tmHold=new Set();tmLB=-1;tmShut=-9;kN=0;kGot=new Set();lkOpen=new Set();shBuf=[];shI=0;shOn=false;jN=cpAt?jCp:0;bbLast=L&&L.jsw?(jN&1):bbLast}
 const ovP=(c,r)=>P&&!P.dead&&P.x+P.w/2>c+.02&&P.x-P.w/2<c+.98&&P.y+P.h/2>r+.02&&P.y-P.h/2<r+.98;
 function boxFree(c,r){if(r<0||c<0||r>=L.H||c>=L.W)return false;const k=r*L.W+c;if(boxMap.has(k))return false;const t=grid[r][c];
  if(t==='R')return cs!==0;if(t==='U')return cs!==1;if(t==='D')return!!plateOn.P;if(t==='G')return!!plateOn.Q;
@@ -1184,11 +1184,12 @@ function toggleSw(){swN++;swCd=.3;applyCs()}
 function applyCs(){const t=(swN+mateN)&1;if(t===cs)return;cs=t;swFlash=1;tone('square',cs?520:390,cs?780:300,.09,.07);buzz(12);
  for(const [c,r] of swCells){const t=grid[r][c];if((t==='R'&&cs===0)||(t==='U'&&cs===1))if(ovP(c,r))swHold.add(r*L.W+c)}}
 // 時計スイッチ T: さわると O のとびらが L.tm 拍（ふつう6拍）のあいだ開く。拍ごとにチクタク、最後の2拍は高い音
-function startTimer(){const open=gt<tmEnd;tmEnd=Math.ceil(gt/BEAT+.001)*BEAT+(L.tm||6)*BEAT;tmLB=Math.floor(gt/BEAT);swFlash=1;
+function startTimer(){const open=gt<tmEnd;tmEnd=Math.ceil(gt/BEAT+.001)*BEAT+(L.tm||6)*BEAT;tmLB=Math.floor(gt/BEAT);tmShut=-9;swFlash=1;
+ if(!PORT&&bnR&&performance.now()<bnR.t){bnR=null;$('#banner').classList.remove('show')} // 横画面では題字がグミに重なるので、先に消してふだを見せる
  tone('square',open?700:520,open?900:1040,.08,.07);tone('triangle',1040,1040,.12,.05,.06);buzz(10)}
 function updTimer(){if(tmEnd<0)return;const b=Math.floor(gt/BEAT);
  if(gt<tmEnd){if(b!==tmLB){tmLB=b;const left=Math.round((tmEnd-gt)/BEAT);tone('square',left<=2?1320:880,left<=2?1320:880,.035,left<=2?.06:.035)}}
- else{tmEnd=-1;tone('sawtooth',220,110,.14,.07);buzz(14);for(const [c,r] of tmCells)if(ovP(c,r))tmHold.add(r*L.W+c)}
+ else{tmEnd=-1;tmShut=gt;tone('sawtooth',220,110,.14,.07);buzz(14);for(const [c,r] of tmCells)if(ovP(c,r))tmHold.add(r*L.W+c)}
  for(const k of [...tmHold]){const c=k%L.W,r=(k-c)/L.W;if(!ovP(c,r))tmHold.delete(k)}}
 function updBeatBlocks(){updTimer();if(!bbCells.length)return;const ph=bbPh();
  if(ph!==bbLast){if(bbLast>=0){tone('triangle',ph?660:523,ph?660:523,.07,.06);buzz(6)}bbLast=ph;
@@ -1216,10 +1217,10 @@ function drawPuzzleTile(ch,c,r,x,y,t,s){
  if(ch==='T'){const on=gt<tmEnd,fr=on?Math.max(0,(tmEnd-gt)/((L.tm||6)*BEAT)):0;cx.fillStyle='#3b3f4a';rr(x+1,y+1,t-2,t-2,t*.16);cx.fill();
   cx.fillStyle='#fff6e0';cx.beginPath();cx.arc(x+t/2,y+t/2,t*.34,0,TAU);cx.fill();if(on){cx.fillStyle='#ff9f1c';cx.beginPath();cx.moveTo(x+t/2,y+t/2);cx.arc(x+t/2,y+t/2,t*.34,-Math.PI/2,-Math.PI/2+TAU*fr);cx.closePath();cx.fill()}
   const a=-Math.PI/2+(on?TAU*(1-fr):0);cx.strokeStyle='#3b2a20';cx.lineWidth=Math.max(1.5,t*.07);cx.lineCap='round';cx.beginPath();cx.moveTo(x+t/2,y+t/2);cx.lineTo(x+t/2+Math.cos(a)*t*.26,y+t/2+Math.sin(a)*t*.26);cx.stroke();return true}
- if(ch==='O'){const on=tile(c,r)==='O',left=gt<tmEnd?Math.ceil((tmEnd-gt)/BEAT-.001):0;
-  if(on){cx.fillStyle='#c4610f';rr(x+1,y+1,t-2,t-2,t*.12);cx.fill();cx.fillStyle='#ff9f1c';rr(x+t*.12,y+1,t*.76,t-2,t*.1);cx.fill();cx.fillStyle='#ffd08a';for(let i=0;i<3;i++)cx.fillRect(x+t*(.24+i*.2),y+t*.1,t*.07,t*.8)}
-  else{cx.strokeStyle=left<=2&&left>0&&(gt%BEAT)<BEAT/2?'#ff5a3c':'#ff9f1c99';cx.lineWidth=Math.max(1.5,t*.06);cx.setLineDash([t*.14,t*.12]);rr(x+t*.1,y+t*.1,t*.8,t*.8,t*.12);cx.stroke();cx.setLineDash([]);
-   if(left>0){cx.fillStyle=left<=2?'#ff5a3c':'#ff9f1c';cx.font=`900 ${t*.5|0}px system-ui`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText(left,x+t/2,y+t/2+t*.03)}}
+ if(ch==='O'){const on=tile(c,r)==='O',left=tmLeft();
+  if(on){cx.fillStyle='#c4610f';rr(x+1,y+1,t-2,t-2,t*.12);cx.fill();cx.fillStyle='#ff9f1c';rr(x+t*.12,y+1,t*.76,t-2,t*.1);cx.fill();cx.fillStyle='#ffd08a';for(let i=0;i<3;i++)cx.fillRect(x+t*(.24+i*.2),y+t*.1,t*.07,t*.8);
+   const q=gt-tmShut;if(q>=0&&q<.25){cx.fillStyle=`rgba(255,255,255,${.85*(1-q/.25)})`;rr(x+1,y+1,t-2,t-2,t*.12);cx.fill()}}
+  else{cx.strokeStyle=left<=2&&left>0&&(gt%BEAT)<BEAT/2?'#ff5a3c':'#ff9f1c99';cx.lineWidth=Math.max(1.5,t*.06);cx.setLineDash([t*.14,t*.12]);rr(x+t*.1,y+t*.1,t*.8,t*.8,t*.12);cx.stroke();cx.setLineDash([])}
   return true}
  if((ch==='Y'||ch==='Z')&&L.jsw){const pk=ch==='Y',on=tc===ch,col=pk?'#ffa53d':'#a77bff',dk=pk?'#c76a10':'#6a3fd0',pop=swFlash>0?swFlash/.6:0;
   if(on){const k=.08*pop;cx.save();cx.translate(x+t/2,y+t/2);cx.scale(1+k,1+k);cx.translate(-x-t/2,-y-t/2);cx.fillStyle=dk;rr(x+1,y+1,t-2,t-2,t*.22);cx.fill();cx.fillStyle=col;rr(x+1,y+1,t-2,t*.8,t*.22);cx.fill();
@@ -1248,6 +1249,28 @@ function drawPuzzleTile(ch,c,r,x,y,t,s){
  if(ch==='W'){const g=P&&P.sq;cx.globalAlpha=g?.45:1;cx.fillStyle='#c98a3f';rr(x,y,s,t*.34,t*.08);cx.fill();cx.fillStyle='#f3c27a';rr(x,y,s,t*.22,t*.08);cx.fill();
   cx.strokeStyle='#c98a3f';cx.lineWidth=1;for(const f of [.25,.5,.75]){cx.beginPath();cx.moveTo(x+t*f,y+t*.03);cx.lineTo(x+t*f,y+t*.2);cx.stroke()}cx.globalAlpha=1;return true}
  return false}
+/* 残り拍の時計ふだ：とびらが開いている間、グミの頭の上について来る。輪の1こま＝1拍（はじめの1こまは次の拍までの半端）。
+   最後の2拍は大きく・白黒が反転して・ふるえる。閉じた瞬間はシャッターの絵に変わって消える。置き場所は看板とHUDをよける */
+const TMP=[[0,-1.3],[-1.15,-.75],[1.15,-.75],[-1.3,.1],[1.3,.1],[0,-2.2]];let tmO=null,bnR=null; // bnR＝出だしの題字の場所
+// チクタクと同じ拍の数え方（音と絵が1コマもずれないように）
+const tmLeft=()=>gt<tmEnd?Math.max(1,Math.min(L.tm||6,Math.round(tmEnd/BEAT)-Math.floor(gt/BEAT))):0;
+function drawTimer(dt){const q=gt-tmShut,on=gt<tmEnd,shut=!on&&q>=0&&q<.5;if(!L||P.dead||(state!=='play'&&state!=='pause')||!(on||shut)){tmO=null;return}
+ const t=T,W=VW*t,left=tmLeft(),hot=on&&left<=2,R0=Math.max(17,t*.5),R=R0*(hot?1.22:1),px=sx(P.x),py=sy(P.y),top=(PORT||LANDS?hudR*t:54)+R0*1.4+4,bot=VH*t-R0*1.4;
+ const kx=L.keys&&kN?t*.35:0,at=o=>[Math.max(R0*1.4+3,Math.min(W-R0*1.4-3,px+o[0]*t)),Math.max(top,Math.min(bot,py-P.h/2*t+o[1]*t-(o[1]<-1?kx:0)+NH/2*t*(o[1]>0?1:0)))];
+ cx.font=signFont();const m=R0*1.3+3,bx=L.signs.map(signBox).filter(b=>b&&b.fa>.15);if(bnR&&performance.now()<bnR.t)bx.push(bnR);if(kx)bx.push({X:px+t*.5,Y:py-P.h/2*t-t*.55,wd:t*.5,ht:t*.5});
+ const bad=o=>{const [x,y]=at(o);let n=Math.abs(x-px)<R0+t*.35&&Math.abs(y-py)<R0+t*.35?1:0;for(const b of bx)if(Math.abs(x-b.X)<b.wd/2+m&&Math.abs(y-b.Y)<b.ht/2+m)n+=2;return n};
+ let k=tmO?tmO.k:0;const cur=bad(TMP[k]);if(cur||k){let bi=k,bv=cur;TMP.forEach((o,i)=>{const v=bad(o);if(v<bv){bv=v;bi=i}});if(!cur&&k&&!bad(TMP[0])&&(tmO.c+=dt)>.35)bi=0;if(bi!==k)k=bi}
+ const o=TMP[k];if(!tmO)tmO={k,c:0,x:o[0],y:o[1]};if(k!==tmO.k){tmO.k=k;tmO.c=0}const e=1-Math.exp(-dt*16);tmO.x+=(o[0]-tmO.x)*e;tmO.y+=(o[1]-tmO.y)*e;
+ let [X,Y]=at([tmO.x,tmO.y]);const ph=(gt%BEAT)/BEAT,rm=RM.matches,bt=rm?0:Math.exp(-(hot?ph*2%1:ph)*7);
+ if(hot&&!rm)X+=Math.sin(gt*75)*R*.07;
+ cx.save();cx.translate(X,Y);cx.lineCap='butt';
+ if(shut){cx.globalAlpha=Math.min(1,(.5-q)/.2);const z=rm?1:1+.35*Math.exp(-q*16);cx.scale(z,z)}else{const z=1+bt*(hot?.16:.1);cx.scale(z,z)}
+ cx.fillStyle=hot?'#fff':'#2a0a18';cx.beginPath();cx.arc(0,0,R,0,TAU);cx.fill();cx.strokeStyle=hot?'#e0243c':'#fff';cx.lineWidth=hot?3:1.5;cx.stroke();
+ if(on){const n=L.tm||6,g=n>9?.07:.1;cx.lineWidth=R*.2;
+  for(let i=0;i<n;i++){cx.strokeStyle=i<left?(hot?'#e0243c':'#ffb02e'):(hot?'#e0243c26':'#ffffff2e');cx.beginPath();cx.arc(0,0,R*.8,-Math.PI/2+TAU*i/n+g/2,-Math.PI/2+TAU*(i+1)/n-g/2);cx.stroke()}
+  cx.fillStyle=hot?'#c3122c':'#fff';cx.font=`900 ${Math.round(R*(left>9?.86:1.12))}px "M PLUS Rounded 1c",system-ui,sans-serif`;cx.textAlign='center';cx.textBaseline='middle';cx.fillText(left,0,R*.06)}
+ else{const a=R*.52,h=a*2*Math.min(1,.35+q/.09);cx.fillStyle='#ff9f1c';cx.fillRect(-a,-a,a*2,h);cx.fillStyle='#2a0a18';for(let y=.42;y<h/a-.1;y+=.5)cx.fillRect(-a,-a+y*a,a*2,a*.14);cx.fillStyle='#fff';cx.fillRect(-a*1.2,-a*1.22,a*2.4,a*.26)}
+ cx.restore()}
 function drawBoxes(){for(const b of boxes){const x=sx(b.c+b.ox),y=sy(b.r+b.oy),t=T;
  cx.fillStyle='#d9d2e0';rr(x+1,y+1,t-2,t-2,t*.14);cx.fill();cx.fillStyle='#fffaf3';rr(x+1,y+1,t-2,t*.78,t*.14);cx.fill();
  cx.fillStyle='#ece3d6';for(let i=0;i<6;i++){const a=(b.c*7+i*13)%10/10,bb=(b.c*3+i*7)%10/10;cx.fillRect(x+t*(.15+a*.65),y+t*(.12+bb*.55),t*.07,t*.07)}
@@ -1352,7 +1375,7 @@ function seen(a){if(L&&L.nw===a&&!save.seen[a]){save.seen[a]=1;persist()}$(a==='
 
 function start(i){ac();for(const k in sheets)closeSheet(k);closePop();state='play';load(i);setPlaying(true);abilityUI();
  kL=kR=tL=tR=0;In.jump=In.sq=false;syncLR();
- const b=$('#banner');$('#bnK').textContent=i>=100?`きょうりょく ${i-99}　${L.sub}`:`STAGE ${i+1}　${L.sub}`;$('#bnT').textContent=L.name;b.classList.remove('show');void b.offsetWidth;b.classList.add('show');requestAnimationFrame(placeBanner);
+ const b=$('#banner');$('#bnK').textContent=i>=100?`きょうりょく ${i-99}　${L.sub}`:`STAGE ${i+1}　${L.sub}`;$('#bnT').textContent=L.name;b.classList.remove('show');void b.offsetWidth;b.classList.add('show');bnR=null;requestAnimationFrame(()=>{placeBanner();const r=$('#bnT').getBoundingClientRect(),q=$('#bnK').getBoundingClientRect(),c=cv.getBoundingClientRect(),w=Math.max(r.width,q.width);bnR={X:r.left+r.width/2-c.left,Y:(q.top+r.bottom)/2-c.top-6,wd:w,ht:r.bottom-q.top+12,t:performance.now()+1700}});
  const nw=L.nw&&!save.seen[L.nw]?L.nw:null;
  if(nw)setTimeout(()=>{if(state==='play'&&li===i)toast(nw==='q'?'新しい力「つぶれる」 長押しでぺちゃんこ':'新しい力「くっつく」 タップでON/OFF',3000)},1600);
  netStart(i)}

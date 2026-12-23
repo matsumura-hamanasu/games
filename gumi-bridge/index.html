@@ -106,10 +106,12 @@ body{font-variant-numeric:tabular-nums}
 /* ---- v4 additions ---- */
 .panel{display:flex;align-items:center;gap:8px;height:50px;padding:0 12px 0 6px;border-radius:20px}
 .rib{flex:none;height:34px;padding:0 12px;border-radius:999px;display:grid;place-items:center;background:var(--pink);color:#fff;font:400 15px "Mochiy Pop One";letter-spacing:-.02em;box-shadow:inset 0 2px 0 rgba(255,255,255,.35)}
-.goal{display:flex;flex-direction:column;line-height:1.15;overflow:hidden}
+.goal{flex:1;display:flex;flex-direction:column;line-height:1.15;overflow:hidden}
 .goal small{font-size:11px;font-weight:900;color:#8a6a58}
 .goal b{font-size:15px;font-weight:900;white-space:nowrap}
 .goal b em{font-style:normal;color:var(--pink)}
+@media(max-width:379px){.panel{gap:6px;padding-right:10px}#lv{padding:0 9px;font-size:14px}}
+@media(max-width:339px){#lv{padding:0 7px;font-size:12px}}
 #hint{position:relative;width:56px;height:56px}
 #hint em{position:absolute;top:-6px;right:-6px;min-width:24px;height:24px;border-radius:999px;background:var(--pink);color:#fff;font:900 13px/24px "M PLUS Rounded 1c";font-style:normal;text-align:center;padding:0 5px;box-shadow:0 0 0 2px #fff}
 /* tab bar */
@@ -679,7 +681,7 @@ let tab='home',view='home',over=null;
 const TABS=['home','map','daily','dex','opt'];
 const fadeSp={};function fadeTo(id,on,z=1,r=.3){const el=$(id);const sp=fadeSp[id]||(fadeSp[id]=Spring(0,v=>{el.style.opacity=v;el.style.transform=`scale(${.95+.05*v})`}));
  if(on){el.classList.add('on');el.style.pointerEvents='';go(sp,1,z,r)}else{el.style.pointerEvents='none';go(sp,0,1,r*.7,undefined,()=>{if(sp.to==0)el.classList.remove('on')})}}
-function setTab(t){limClear();tab=t;view=t;$('mp').classList.remove('on');$('hud').style.visibility='hidden';$('tabs').style.display='';
+function setTab(t){limClear();shyReset();tab=t;view=t;$('mp').classList.remove('on');$('hud').style.visibility='hidden';$('tabs').style.display='';
  for(const k of TABS){const el=$(k);const on=k==t;el.classList.toggle('on',on);el.style.opacity=1;el.style.transform='';el.style.pointerEvents=on?'':'none'}
  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));
  if(t=='home')buildHome();if(t=='map')buildMap();if(t=='daily')buildDaily();if(t=='dex')buildDex();if(t=='opt')buildOpt();
@@ -749,8 +751,10 @@ $('tRm').onclick=()=>{best.rm=best.rm?0:1;RM=OS_RM||!!best.rm;save();buildOpt()}
 $('wipe').onclick=()=>openOv('confirm');$('cN').onclick=()=>closeOv('confirm');
 $('cY').onclick=()=>{best={h:3,m:best.m,nv:best.nv,rm:best.rm};tries={};save();closeOv('confirm');setTab('opt');toast2('記録をリセットしました')};
 function toast2(t){$('tt').textContent=t;$('tb').hidden=true;const el=$('toast');el.style.zIndex=9;el.classList.add('on');$('hud').style.visibility='visible';go(toastSp,1,1,.35);clearTimeout(toastT);toastT=setTimeout(()=>{hideToast();setTimeout(()=>{if(view!='play')$('hud').style.visibility='hidden'},300)},2200)}
-const toastSp=Spring(0,v=>{const t=$('toast');t.style.opacity=v;t.style.transform=`translate(-50%,${(1-v)*-14}px) scale(${.95+.05*v})`});
-let toastT,toastUndo=null;function toast(t,ms=4200,undo){$('tt').textContent=t;toastUndo=undo||null;$('tb').hidden=!undo;$('toast').classList.add('on');go(toastSp,1,1,.35);clearTimeout(toastT);toastT=setTimeout(hideToast,ms)}
+const toastSp=Spring(0,v=>{const t=$('toast');t.style.opacity=v*shyA(t);t.style.transform=`translate(-50%,${(1-v)*-14}px) scale(${.95+.05*v})`});
+let toastT,toastUndo=null;function toast(t,ms=4200,undo){$('tt').textContent=t;toastUndo=undo||null;$('tb').hidden=!undo;$('toast').classList.add('on');go(toastSp,1,1,.35);clearTimeout(toastT);
+ // time spent stepped aside for a pull does not count as reading time: the box comes back first, then leaves
+ const end=()=>{const s=shy.get($('toast'));if(s&&(s.on||time-s.t<1.8))toastT=setTimeout(end,300);else hideToast()};toastT=setTimeout(end,ms)}
 function hideToast(){$('toast').classList.remove('on');go(toastSp,0,1,.2)}
 $('tb').onclick=()=>{if(toastUndo){toastUndo();toastUndo=null}hideToast()};
 // ---- play ----
@@ -787,8 +791,10 @@ function peg(i){return {x:S.pegs[i][0],y:S.pegs[i][1]}}
 function burst(x,y,c,n=14,sp=260){for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-.5)*sp,vy:-Math.random()*sp*.85,l:1,c,r:2+Math.random()*3.5})}
 function onBreak(r,x,y){if(state=='run'){hitstop=.09;if(!lastBrk)lastBrk=window.__brk=brkRecord(r,x,y)}sfx.snap();vib([30,30,40]);shake=RM?0:10;pop(x,y,'ぷちっ！',TYPES[r.type].col);burst(x,y,TYPES[r.type].col)}
 function pop(x,y,t,c){if(state=='build'&&view=='play')({x,y}=popFit(x,y,t));pops.push({x,y,t,c,l:1})}
+// the goal is fitted again when its room changes: a longer stage number, a turned phone, or the web font arriving late
+let fontN=0;if(document.fonts)document.fonts.addEventListener('loadingdone',()=>{fontN++;if(view=='play'&&S&&stock)ui()});
 function ui(){const many=Object.keys(S.myStock||S.stock||S.budget).length>2;if($('bot').classList.contains('many')!=many){$('bot').classList.toggle('many',many);fit()}$('lv').textContent=mode=='daily'?'デイリー':mode=='vs'?'対戦':mode=='coop'?'協力':'ステージ '+(cur+1);mpPublish();const b=state=='build';if(b)planSoon();
- {const e=$('gl'),hs=goalHtml();if(e.dataset.h!=hs[0]||e.dataset.w!=innerWidth){e.dataset.h=hs[0];e.dataset.w=innerWidth;for(const h of hs){e.innerHTML=h;e.style.fontSize='';let f=parseFloat(getComputedStyle(e).fontSize);while(e.scrollWidth>e.clientWidth+1&&f>11){f-=1;e.style.fontSize=f+'px'}if(e.scrollWidth<=e.clientWidth+1)break}}}
+ {const e=$('gl'),hs=goalHtml(),fk=innerWidth+$('lv').textContent+fontN;if(e.dataset.h!=hs[0]||e.dataset.w!=fk){e.dataset.h=hs[0];e.dataset.w=fk;for(const h of hs){e.innerHTML=h;e.style.fontSize='';let f=parseFloat(getComputedStyle(e).fontSize);const over=()=>{const r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect().width>e.getBoundingClientRect().width-1};while(over()&&f>12){f-=1;e.style.fontSize=f+'px'}if(!over())break}}}
  $('tray').innerHTML=Object.keys(S.myStock||S.stock||S.budget).map(k=>`<button class="gum glass ${k==sel?'sel':''}${S.budget?' len':''}" data-k="${k}" ${!hasStock(k)||!b?'disabled':''} aria-label="${TYPES[k].name} 残り${stock[k]}"><i style="background:${TYPES[k].col}"></i><em>${stock[k]}${S.budget?'<u>cm</u>':''}</em><small>${{soft:'やわらか',hard:'かため',set:'かたまる',melt:'とける'}[k]}</small></button>`).join('');
  $('go').disabled=!b;$('go').classList.toggle('ready',b&&placed.length>0&&!RM);$('undo').disabled=!b||!placed.length;$('undo').style.opacity=!b||!placed.length?.45:1;
  $('hn').textContent=best.h;$('hint').style.opacity=b?1:.45}
@@ -972,6 +978,21 @@ let limFx=null,lackOn=false;
 const LIM_SAY={one:'1本じゃ とどかない！',rest:'グミの残りが たりない！'},LIM_NEAR={one:'1本は ここまで！',rest:'グミの残りは ここまで！'};
 function limNow(d){const m=dragMeter(S,d,sel,lmaxOf(sel),placed.map(q=>[q.a,q.b]),w.spikes);if(!m.lim)return null;const a=peg(d.a),b=d.snapP>=0?peg(d.snapP):{x:d.rx,y:d.ry};
  return {k:m.lim,ov:m.over,S,a,b,on:d.snapP>=0,lm:lmaxOf(sel),ang:Math.atan2(b.y-a.y,b.x-a.x)}}
+// ---- the hint box and the HUD step aside (turn see-through) while a pull gets under them ----
+// Watched: the finger, the end of the gummy and the limit mark (from 70% on also where it is going to appear). Goes thin within SHY_IN px of one of them,
+// comes back only when all are SHY_OUT px away for a moment, or once the finger is up and the limit mark has gone. It never touches what can be hung.
+const SHY_IN=22,SHY_OUT=52,SHY_MIN=.12,shy=new Map();
+function shyA(el){const s=shy.get(el);return s?1-(1-SHY_MIN)*s.sp.v:1}
+function shyPts(d,l){const F=toS({x:d.rx,y:d.ry}),P=[F,toS(d)],a=l?l.a:peg(d.a),lm=l?l.lm:lmaxOf(sel),ang=l?l.ang:Math.atan2(d.ry-a.y,d.rx-a.x);
+ if(l||Math.hypot(d.rx-a.x,d.ry-a.y)>lm*.7)for(const k of [-1,-.5,0,.5,1]){const g=ang+k*Math.min(.5,85/lm);P.push(toS({x:a.x+Math.cos(g)*lm,y:a.y+Math.sin(g)*lm}))}return P}
+function shyStep(){const pull=drag&&!tapRope&&state=='build'&&view=='play',wait=!pull&&limAlpha()>0;let P=null;
+ for(const el of [$('toast'),$('mpChips'),...$('top').children]){let s=shy.get(el);if(!pull&&!(s&&s.on))continue;
+  if(!s){const T=el.id=='toast';s={on:false,t:0};s.sp=Spring(0,()=>{const v=shyA(el);el.style.opacity=T?toastSp.v*v:v>.999?'':v;if(T)el.style.pointerEvents=v<.6?'none':''});shy.set(el,s)}
+  let near=wait;if(pull){P=P||shyPts(drag,limNow(drag));const r=el.getBoundingClientRect(),c=cv.getBoundingClientRect(),m=s.on?SHY_OUT:SHY_IN;
+   near=r.height>0&&P.some(p=>{const x=p.x+c.left,y=p.y+c.top;return x>r.left-m&&x<r.right+m&&y>r.top-m&&y<r.bottom+m})}
+  if(near){s.t=time;if(!s.on){s.on=true;go(s.sp,1,1,.16)}}else if(s.on&&time-s.t>.22){s.on=false;go(s.sp,0,1,.4)}}}
+// leaving the board: draw() stops there, so nothing would bring the boxes back. Put them all back at once
+function shyReset(){for(const s of shy.values()){s.on=false;const p=s.sp;springs.delete(p);p.v=p.to=p.vel=0;p.apply(0)}}
 // ---- where words may stand (screen px): under the HUD and the hint box, above the tray ----
 function freeBox(){let t=0;for(const k of ['top','mpChips','toast']){const e=$(k);if(k=='toast'&&!e.classList.contains('on')||!e.offsetHeight)continue;t=Math.max(t,e.offsetTop+e.offsetHeight)}return {l:6,r:VW-6,t:t+8,b:Math.max(t+80,$('bot').offsetTop-22)}}
 function toS(p){const F=camF();return {x:ox+sc*(CAMC.x+(p.x-F.x)*cam.z),y:oy+sc*(CAMC.y+(p.y-F.y)*cam.z)}}
@@ -1051,7 +1072,7 @@ function draw(){if(!VW||view=='daily'||view=='dex'||view=='opt')return;
  drawJelly();drawMemo();
  if(ghost&&state=='build'){const a=peg(ghost.a),b=peg(ghost.b),t=TYPES[ghost.type];cx.save();cx.globalAlpha=.55+.3*Math.sin(time*5);cx.setLineDash([10,10]);cx.lineDashOffset=-time*30;cx.strokeStyle=t.col;cx.lineCap='round';cx.lineWidth=7;cx.beginPath();cx.moveTo(a.x,a.y);cx.quadraticCurveTo((a.x+b.x)/2,(a.y+b.y)/2+14,b.x,b.y);cx.stroke();cx.restore()}
  const lim=drag&&!tapRope&&state=='build'?limNow(drag):null,la=limAlpha();if(lim)drawLimit(lim,1);else if(la)drawLimit(limFx,la);lackUI(!!lim&&lim.k=='rest'||la>0&&limFx.k=='rest');
- if(drag&&!tapRope)drawDrag(lim);
+ shyStep();if(drag&&!tapRope)drawDrag(lim);
  if(retract){const a=peg(retract.a),x=retract.x.v,y=retract.y.v,L=Math.hypot(x-a.x,y-a.y),t=TYPES[retract.type];if(L>2){gummy([a,{x,y}],t.col,t.hi,thick(retract.type,Math.max(L,40)));cx.fillStyle=t.col;cx.beginPath();cx.arc(x,y,thick(retract.type,Math.max(L,40))*.7,0,7);cx.fill()}}
  drawSpikes();drawCandies();drawLinks();
  // pegs
@@ -1366,7 +1387,7 @@ function pName(id,fb){const p=id&&profs[id];return (p&&p.name)||fb||'だれか'}
 function pAv(id){const p=id&&profs[id];return p?p.avatarUrl:''}
 // --- lobby ---
 $('mpBtn').onclick=()=>{au();openMp()};
-function openMp(){view='mp';for(const k of TABS)$(k).classList.remove('on');$('mp').classList.add('on');$('mp').style.pointerEvents='';$('tabs').style.display='none';
+function openMp(){view='mp';shyReset();for(const k of TABS)$(k).classList.remove('on');$('mp').classList.add('on');$('mp').style.pointerEvents='';$('tabs').style.display='none';
  $('mpOff').hidden=!!roomApi;$('mpMenu').hidden=!roomApi||!!mp;$('mpLobby').hidden=!mp;if(mp)renderLobby();
  if(!$('mpX')){const b=document.createElement('button');b.id='mpX';b.className='ic glass';b.setAttribute('aria-label','もどる');b.style.cssText='position:absolute;top:calc(14px + env(safe-area-inset-top));right:16px';b.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg>';b.onclick=()=>{$('mp').classList.remove('on');setTab('home')};$('mp').appendChild(b)}}
 const CODEC='abcdefghjkmnpqrstuvwxyz23456789';

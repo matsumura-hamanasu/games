@@ -195,6 +195,16 @@ body{font-variant-numeric:tabular-nums}
 #res.brk #stars{display:none}
 #res.brk #brkC{display:block}
 #res.brk #rt{margin-top:4px}
+#road{display:flex;align-items:center;gap:12px;width:100%;max-width:400px;margin:0 auto 12px;padding:0 8px;box-sizing:border-box;font-size:14px;font-weight:900;line-height:1;color:#6b4a3a}
+#road[hidden]{display:none}
+#roadW{position:relative;flex:1;height:48px}
+#roadW u{position:absolute;left:0;right:0;top:20px;height:8px;border-radius:9px;background:#e6d5c2}
+#roadL{position:absolute;left:0;top:20px;height:8px;border-radius:9px;background:#57b531}
+#roadA,#roadB{position:absolute;top:24px;border-radius:50%;box-sizing:border-box;transform:translate(-50%,-50%)}
+#roadA{width:18px;height:18px;background:#fff;border:4px solid #a08672}
+#roadB{width:20px;height:20px;background:#86e05c;border:3px solid var(--ink)}
+#roadT,#roadP{position:absolute;white-space:nowrap}#roadT{top:0;color:var(--ink)}#road.up #roadT{color:#2f7d14}#roadP{top:35px;font-size:13px}
+#roadG svg{display:block;width:22px;height:22px;margin:0 auto 2px}
 #res.brk #rp{font-size:15px;line-height:1.5;margin-bottom:16px}
 #res.brk #rp b{display:block;font-weight:900;font-size:18px;color:var(--ink)}
 #res.brk #rp b i{display:inline-block;width:16px;height:16px;border-radius:5px;margin-right:6px;vertical-align:-2px}
@@ -204,7 +214,9 @@ body{font-variant-numeric:tabular-nums}
 /* low and wide: the gummy shelf fits beside the buttons, so the board keeps its height */
 @media(max-height:430px) and (min-width:540px){#bot.many #tray{flex:1 1 auto;order:0;margin-bottom:0}}
 @media(max-height:430px){#res .cta{display:flex;flex-direction:row;gap:12px;width:min(460px,100%)}#res .cta .b3{flex:1;white-space:nowrap;margin:0;min-width:0;padding-left:8px;padding-right:8px}}
-@media(max-height:600px){#res.brk #brkC{height:84px;margin:4px auto 6px}#res.brk #rp{font-size:14px;line-height:1.35;margin-bottom:8px}}
+@media(max-height:600px){#res.brk #brkC{height:84px;margin:4px auto 6px}#res.brk #rp{font-size:14px;line-height:1.35;margin-bottom:8px}#road{margin-bottom:6px}}
+@media(max-height:700px){#res.brk.road #brkC{height:122px}}
+@media(max-height:430px){#res.brk.road #resS{padding-top:26px;padding-bottom:calc(10px + env(safe-area-inset-bottom))}#res.brk.road #brkC{display:inline-block;vertical-align:middle;width:48%;height:84px}#res.brk.road #road{display:inline-flex;vertical-align:middle;width:50%}}
 #intro .sw{width:96px;height:106px;margin:8px auto 12px;border-radius:30px 30px 38px 38px;box-shadow:inset -10px -12px 0 rgba(0,0,0,.16),inset 10px 10px 0 rgba(255,255,255,.4)}
 #intro p{font-weight:800;margin:0 0 16px}
 #confirm p{font-weight:800}
@@ -289,7 +301,7 @@ body{font-variant-numeric:tabular-nums}
  <button data-t="dex"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/></svg>図鑑</button>
  <button data-t="opt"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>設定</button>
 </nav>
-<div class="ov" id="res"><div class="sh" id="resS"><div class="ribbon" id="rr"></div><button class="x" id="rx" aria-label="とじる"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div id="stars"></div><h3 class="disp" id="rt"></h3><canvas id="brkC" role="img"></canvas><p id="rp"></p><div id="mpRank"></div><div class="cta"><button class="b3 big" id="rb1"></button><button class="b3 c big" id="rb2"></button></div><button class="hintb" id="rh" hidden></button></div></div>
+<div class="ov" id="res"><div class="sh" id="resS"><div class="ribbon" id="rr"></div><button class="x" id="rx" aria-label="とじる"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button><div id="stars"></div><h3 class="disp" id="rt"></h3><canvas id="brkC" role="img"></canvas><div id="road" role="img" hidden><div id="roadW"><u></u><i id="roadL"></i><i id="roadA"></i><i id="roadB"></i><span id="roadT"></span><span id="roadP">前回</span></div><div id="roadG"><svg viewBox="0 0 24 24"><path d="M6 22V3" stroke="#2b1710" stroke-width="3" stroke-linecap="round"/><path d="M7 3h13l-4 5 4 5H7z" fill="#ff4f6d" stroke="#2b1710" stroke-width="1.6" stroke-linejoin="round"/></svg>ゴール</div></div><p id="rp"></p><div id="mpRank"></div><div class="cta"><button class="b3 big" id="rb1"></button><button class="b3 c big" id="rb2"></button></div><button class="hintb" id="rh" hidden></button></div></div>
 <div class="ov" id="intro"><div class="sh"><div class="ribbon">新しいグミ</div><div class="sw" id="iSw"></div><h3 class="disp" id="iT"></h3><p id="iP"></p><div class="bars" id="iB" style="max-width:280px;margin:0 auto 18px;text-align:left"></div><div class="cta"><button class="b3 big" id="iOk">わかった</button></div></div></div>
 <div class="ov" id="confirm"><div class="sh"><h3 class="disp">記録をリセット？</h3><p>★、デイリーの連続記録、ヒントの数が最初の状態にもどります。元には戻せません。</p><div class="cta"><button class="b3 big" id="cY">リセットする</button><button class="b3 c big" id="cN">やめる</button></div></div></div>
 </div>
@@ -940,16 +952,17 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;time+=dt;
  stepSprings(dt);setCheck();if(hitstop>0){hitstop-=dt;acc=0}else{TS+=((state=='run'?RUN_TS:state=='fail'&&tFail<.5?.45:1)-TS)*Math.min(1,dt*8);acc+=dt*TS;while(acc>=DT){acc-=DT;if(!planWait)step(w);tick()}}camStep(dt);draw();requestAnimationFrame(loop)}
 function tick(){const c=w.ch;for(const q of chars(w)){q.rot+=q.vx*DT/q.R;q.sq*=.86;feel(q)}if(flashRope){flashRope[2]-=DT*1.5;if(flashRope[2]<=0)flashRope=null}for(const j of S.jelly||[])if(j.fl)j.fl=Math.max(0,j.fl-DT*1.5);shake*=.85;if(tutT>=0)tutT+=DT;
  if(state=='title'&&c.gr&&Math.random()<.008){c.vy=-230;c.sq=1}
- if(state=='run'&&!planWait){brkRode();losTrack();const c0=chars(w)[0];if(c0&&(!runPath.length||Math.hypot(c0.x-runPath[runPath.length-1][0],c0.y-runPath[runPath.length-1][1])>9))runPath.push([c0.x,c0.y]);for(const r of w.ropes)if(r.type=='melt'&&!r.broken&&Math.random()<r.melt*.25){const n=r.nodes[1+Math.floor(Math.random()*(r.nodes.length-2))];parts.push({x:n.x,y:n.y+r.th/2,vx:0,vy:20,l:.9,c:TYPES.melt.col,r:1.5+Math.random()*2})}
+ if(state=='run'&&!planWait){runF++;brkRode();losTrack();const c0=chars(w)[0];if(c0&&(!runPath.length||Math.hypot(c0.x-runPath[runPath.length-1][0],c0.y-runPath[runPath.length-1][1])>9))runPath.push([c0.x,c0.y]);for(const r of w.ropes)if(r.type=='melt'&&!r.broken&&Math.random()<r.melt*.25){const n=r.nodes[1+Math.floor(Math.random()*(r.nodes.length-2))];parts.push({x:n.x,y:n.y+r.th/2,vx:0,vy:20,l:.9,c:TYPES.melt.col,r:1.5+Math.random()*2})}
   for(const r of w.ropes)if(w.heatZ&&!r.broken&&r.mt>0&&r.type!='melt'&&Math.random()<.12){const n=r.nodes[1+Math.floor(Math.random()*(r.nodes.length-2))];if(inHeat({nodes:[n]},w))parts.push({x:n.x,y:n.y+r.th/2,vx:0,vy:20,l:.8,c:TYPES[r.type].col,r:1.5+Math.random()*2})}
   const CS=chars(w),o=outcome(w),fell=CS.find(q=>q.y>595);
-  const sq=CS.find(q=>q.slipT>SM.slip);if(o<0&&sq){state='fail';tFail=0;sfx.fail();vib([30,40,30]);failWhy='steep';losEnd(sq);steepFail(sq);failMem=losMemo(sq)}
+  const sq=CS.find(q=>q.slipT>SM.slip)||(loseNow('steep')&&[CS[runRes.lose.i]].find(q=>q.slipT>0&&(losM.get(q)||{}).sr)||null);if(o<1&&sq){state='fail';tFail=0;sfx.fail();vib([30,40,30]);failWhy='steep';losEnd(sq);steepFail(sq);failMem=losMemo(sq)}
   else if(o<0){state='fail';tFail=0;sfx.fail();vib(80);shake=RM?0:6;failWhy=CS.some(q=>q.dead)?'spike':'fall';if(fell){failWhy=fell.big?'heavy':'fall';splash(fell.x);sfx.splash()}
    const dq=CS.find(q=>q.dead)||fell||CS[0];losEnd(dq);failMem=losMemo(dq)}
   else if(o>0){goalStand();state='win';w.won=true;tFail=0;hitstop=.12;sfx.win();vib([20,50,20,50,40]);celebrate();pop(w.goal+10,S.blocks[S.blocks.length-1].y-96,'ゴール！','#ffb81c')}
   else if(CS.every(q=>q.home)){state='fail';tFail=0;sfx.fail();failWhy='candy';goalStand();losEnd(CS[0]);failMem=losMemo(CS[0])}
-  else{const sx=CS.reduce((a,q)=>a+q.x,0);w.pt+=DT;if(w.px==null||sx>w.px+6){w.px=sx;w.pt=0}if(w.pt>6){state='fail';tFail=0;sfx.fail();failWhy='stuck';const q=CS.filter(q=>!q.home).sort((a,b)=>b.x-a.x)[0]||CS[0];losEnd(q);failMem=losMemo(q)}}}
- if(state=='fail'){tFail+=DT;if(tFail>.9&&!resShown){resShown=1;result(false)}}
+  else{const sx=CS.reduce((a,q)=>a+q.x,0);w.pt+=DT;if(w.px==null||sx>w.px+6){w.px=sx;w.pt=0}if(w.pt>6||loseNow('stuck')){state='fail';tFail=0;sfx.fail();failWhy='stuck';const q=CS.filter(q=>!q.home).sort((a,b)=>b.x-a.x)[0]||CS[0];losEnd(q);failMem=losMemo(q);if(solo()){q.sq=.6;pop(Math.max(44,Math.min(W-44,q.x)),q.y-q.R-20,'とまった！','#ff6b81')}}}}
+ // the lost moment is seen for about 0.7 s, then the sheet comes (vs and co-op as before)
+ if(state=='fail'){tFail+=DT;if(tFail>(solo()?.45:.9)&&!resShown){resShown=1;result(false)}}
  if(state=='win'){tFail+=DT;goalJoy();if(tFail>1.2&&!resShown){resShown=1;result(true)}}
  for(const p of parts){if(p.ring){p.rr+=(p.rmax-p.rr)*DT*9;p.l-=DT*2.4;continue}p.vy+=G*(p.du?-.04:p.sp?.12:.6)*DT;if(p.dr){p.vx*=.975;p.vy=Math.min(p.vy,150)}if(p.va)p.a+=p.va*DT;if(p.du){p.vx*=.9;p.vy*=.9;p.r+=DT*9}p.x+=p.vx*DT;p.y+=p.vy*DT;p.l-=DT*(p.du?1.6:p.sp?1.4:1.2)}parts=parts.filter(p=>p.l>0);
  for(const p of pops){p.y-=34*DT;p.l-=DT*.9}pops=pops.filter(p=>p.l>0)}
@@ -968,7 +981,7 @@ const STAR='<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.
 function result(ok){const used=placed.length;if(mode=='vs'||mode=='coop')return resultMp(ok,ropeStars(used));const daily=mode=='daily',tr=tryRec(),rs=ropeStars(used),st=Math.min(rs,skillCap());
  if(ok)delete tries[tryKey()];else if(used)tr.f++;
  const why=[];if(tr.h)why.push('ヒントなしでわたれたら★3');else if(tr.f)why.push('やり直し'+tr.f+'回。1回でわたれたら★3');if(rs<3)why.push('★3はグミ'+S.par+'本');
- $('rr').textContent=daily?'デイリー '+(new Date().getMonth()+1)+'/'+new Date().getDate():'ステージ '+(cur+1);$('rh').hidden=true;brkSheet(null);
+ $('rr').textContent=daily?'デイリー '+(new Date().getMonth()+1)+'/'+new Date().getDate():'ステージ '+(cur+1);$('rh').hidden=true;brkSheet(null);roadShow(ok);
  if(ok){let extra='';
   if(daily){best.dd=best.dd||{};const first=!best.dd[today()];best.dd[today()]=Math.max(best.dd[today()]||0,st);
    postDaily(st,used);if(first){if(best.dk==yKey())best.ds=(best.ds||0)+1;else if(best.dk!=today())best.ds=1;best.dk=today();best.h++;extra='　ヒント+1・連続'+best.ds+'日'}
@@ -981,12 +994,23 @@ function result(ok){const used=placed.length;if(mode=='vs'||mode=='coop')return 
   [...$('stars').children].forEach((el,i)=>{const sp=Spring(0,v=>{el.style.opacity=Math.min(1,v*2);el.style.transform=`scale(${.5+.5*v}) rotate(${(1-v)*-20}deg)`});setTimeout(()=>{go(sp,1,.6,.4);if(i<st)sfx.star(i)},280+i*220)})}
  else{fails++;$('stars').innerHTML='';const bk=brkShown(),le=bk?null:lastEnd;$('rt').textContent=bk?brkHead(bk):{steep:le&&!le.up?'とまった…':'のぼれない…',spike:'トゲでぱちん…',candy:'あめが残った…',heavy:'ぽちゃん…',fall:'ぽちゃん…'}[failWhy]||'とまった…';
   $('rp').textContent=failWhy=='steep'?'この坂はグミンにはのぼれないよ。坂をゆるくするか、たるまない橋にしよう':failWhy=='spike'?'グミンがトゲにさわったよ。トゲから離れた道を通ろう':failWhy=='candy'?'あめを全部取らないとゴールできないよ。グミンが通る道を考えよう':'橋のかけ方を変えてみよう';if(le)losSheet(le);else brkSheet(bk);
-  $('rb1').textContent='橋をなおす';$('rb1').onclick=()=>daily?startDaily(true):startStage(cur,true);$('rb2').textContent='もう一回';$('rb2').onclick=()=>daily?startDaily():startStage(cur);
+  $('rb1').textContent='橋をなおす';$('rb1').onclick=()=>daily?startDaily(true):startStage(cur,true);$('rb2').textContent='もう一回';const t0=performance.now();$('rb2').onclick=()=>{if(performance.now()-t0<450)return;daily?startDaily():startStage(cur)}; // it sits where GO was: a late tap on GO must not clear the bridges
   if(fails>=2&&S.sol&&best.h>0){$('rh').hidden=false;$('rh').textContent='ヒントを使う（のこり'+best.h+'）';$('rh').onclick=()=>{placed=[];daily?startDaily():startStage(cur);useHint()}}}
  $('rx').setAttribute('aria-label',ok?'とじる':'とじて橋をなおす');openOv('res');if(!ok){if(brkShown())brkDraw(brkShown());else if(lastEnd)losDraw(lastEnd)}}
+// ---- how far it got: this run beside the run before, on a small road from the start to the goal ----
+// A gummy only ever walks to the right, so the farthest place it stood on is how much of the way it covered. The road is left out where that
+// would not be true: a sweet left behind it (it has to come through here again), a dead end at a wall, or another gummy than last time.
+let roadLast=null,roadNow=null;
+function roadAt(c){const m=losM.get(c),x=m&&m.far;if(x==null||!(Math.abs(x)<2000)||failWhy=='candy')return null;const y=m.farY+c.R;
+ if(w.candies.some(k=>!k.got&&k.x<x+c.R)||w.blocks.some(b=>b.x>x&&b.x-x<c.R+8&&y>b.y+SM.step))return null;
+ return {k:tryKey(),S,big:!!c.big,x,f:Math.max(0,Math.min(1,(x-w.chars[c.big?1:0].x0)/Math.max(1,w.goal-w.chars[c.big?1:0].x0)))}}
+function roadShow(ok){const a=roadLast,b=ok?null:roadNow,el=$('road');roadLast=b;roadNow=null;el.hidden=!(a&&b&&a.S===b.S&&a.k==b.k&&a.big==b.big);$('res').classList.toggle('road',!el.hidden);if(el.hidden)return;
+ const d=b.x-a.x,t=d>30?'今回はもっと先へ！':d<-30?'今回はここまで':'今回も同じあたり',P=v=>Math.round(v*1000)/10,put=(id,v)=>{const s=$(id).style;s.left=P(v)+'%';s.transform=`translateX(${-P(v)}%)`};
+ el.classList.toggle('up',d>30);$('roadT').textContent=t;put('roadT',b.f);put('roadP',a.f);$('roadA').style.left=P(a.f)+'%';el.setAttribute('aria-label',t+'。前回とくらべた、スタートからゴールまでの道');
+ const at=v=>{$('roadB').style.left=P(v)+'%';$('roadL').style.width=P(v)+'%'},sp=Spring(a.f,at);at(a.f);setTimeout(()=>go(sp,b.f,1,.45),RM?0:260)}
 // closing the sheet of a lost run = 橋をなおす (same button, so daily, vs and co-op do their own thing). The way out is the back button of the board
 $('rx').onclick=()=>{if(state=='fail')return $('rb1').onclick();closeOv('res');if((mode=='vs'||mode=='coop')&&mp){view='mp';openMp()}else setTab(mode=='daily'?'daily':'map')};
-function resultMp(ok,st){brkSheet(null);const vs=mode=='vs';$('rr').textContent=vs?'対戦':'協力';$('rh').hidden=true;$('mpRank').innerHTML='';
+function resultMp(ok,st){brkSheet(null);const vs=mode=='vs';$('rr').textContent=vs?'対戦':'協力';$('rh').hidden=true;$('road').hidden=true;$('res').classList.remove('road');$('mpRank').innerHTML='';
  if(ok){const ms=Date.now()-mp.startAt;if(vs)mp.r.presence({st:'win',ms,n:placed.length}).catch(()=>{});
   $('stars').innerHTML=[0,1,2].map(i=>STAR.replace('FILL',i<st?'#ffb81c':'#e6d5c2')).join('');[...$('stars').children].forEach((el,i)=>{el.style.opacity=1;el.style.transform=''});
   $('rt').textContent=vs?'ゴール！':'みんなでクリア！';$('rp').textContent=vs?(ms/1000).toFixed(1)+'秒・グミ'+placed.length+'本':'力を合わせて渡れたよ';
@@ -1365,7 +1389,7 @@ function memoWords(t,p){cx.font='800 12px "M PLUS Rounded 1c",sans-serif';const 
 // losTrack() runs every tick of a run and only reads the world. For each gummy it keeps the last thing it stood on
 // and the moment it left it, so a fall is shown where it began, not under the water.
 let losM=new WeakMap();
-function losTrack(){for(const c of chars(w)){if(c.dead||c.home)continue;let m=losM.get(c);if(!m)losM.set(c,m={rode:0});let r=c.gr?c.gr.r||null:c.steep?c.steepR:undefined;if(r&&r!==m.r&&brkAll.some(k=>k.rope===r))r=undefined;
+function losTrack(){for(const c of chars(w)){if(c.dead||c.home)continue;let m=losM.get(c);if(!m){losM.set(c,m={rode:0});c.x0=c.x}if((c.gr||c.steep)&&!(m.far>=c.x)){m.far=c.x;m.farY=c.y}let r=c.gr?c.gr.r||null:c.steep?c.steepR:undefined;if(r&&r!==m.r&&brkAll.some(k=>k.rope===r))r=undefined;
  if(r!==undefined){if(r)m.rode=1;m.r=r;m.x=c.x;m.y=c.y;m.off=0;m.tr=null;m.amb=0;
   if(c.steep&&(m.sr!==r||c.x>m.sx+.5)){m.sr=r;m.sx=c.x;m.sy=c.y;m.up=c.slope>10||losUp(r,c);m.ss=picSnap(r)}}
  else if(!m.off){m.off=1;m.snap=picSnap(m.r);m.tr=[[c.x,c.y]]}else{if(m.tr.length<200)m.tr.push([c.x,c.y]);if(!m.amb&&w.ropes.some(r=>r!==m.r&&losTouch(r,c)))m.amb=1}}}
@@ -1374,7 +1398,7 @@ function losTouch(r,c){return r.springs.some(q=>{if(!q.ok)return false;const A=r
 // is the bridge going up to the right where the gummy touches it (more than 10 degrees)
 function losUp(r,c){let b=1e9,u=0;const n=r.nodes;for(let i=1;i<n.length;i++){const q=segCol(c.x,c.y,n[i-1].x,n[i-1].y,n[i].x,n[i].y);if(q.d<b){b=q.d;const [L,R]=n[i-1].x<=n[i].x?[n[i-1],n[i]]:[n[i],n[i-1]];u=Math.atan2(L.y-R.y,R.x-L.x)*57.2958}}return u>10}
 // called once, at the moment the run is lost. A problem in here must never stop the game: then the plain words are used
-function losEnd(c){try{brkWhy=brkCause(c)}catch(e){brkWhy=null}try{lastEnd=window.__end=losMake(c)}catch(e){lastEnd=null}}
+function losEnd(c){try{roadNow=roadAt(c)}catch(e){roadNow=null}try{brkWhy=brkCause(c)}catch(e){brkWhy=null}try{lastEnd=window.__end=losMake(c)}catch(e){lastEnd=null}}
 function losMake(c){const m=losM.get(c)||{},why=failWhy,o={why,big:!!c.big,x:c.x,y:c.y,r:m.r||null,off:!!m.off,amb:!!m.amb,rode:!!m.rode,up:false,left:0,snap:null,tr:null};
  if(why=='fall'||why=='heavy'){if(m.off){o.x=m.x;o.y=m.y;o.snap=m.snap;o.tr=m.tr}if(o.r){const n=o.r.nodes,e=n[n.length-1],a=Math.min(n[0].x,e.x),b=Math.max(n[0].x,e.x);o.side=m.x>b?1:m.x<a?-1:0}}
  else if(why=='steep'){o.r=m.sr||c.steepR||null;if(m.ss){o.x=m.sx;o.y=m.sy;o.up=!!m.up;o.snap=m.ss}}
@@ -1450,8 +1474,8 @@ let planWait=0,planWk=null,planId=0,planGen=0,planT=0;const planMem=new Map();le
 function pegAt(n){return S.pegs.findIndex(p=>Math.abs(p[0]-n.x)<.5&&Math.abs(p[1]-n.y)<.5)}
 function ropeIds(){return w.ropes.map(r=>[pegAt(r.nodes[0]),pegAt(r.nodes[r.nodes.length-1]),r.type])}
 function physWorker(){if(planWk!==null)return planWk;try{const src=document.getElementById('physSrc').textContent;
- planWk=new Worker(URL.createObjectURL(new Blob([src+"\nonmessage=e=>{const w=canonWorld(e.data.S,e.data.ropes),r=plan(w);postMessage({id:e.data.id,r:{smooth:w.smooth,noGrip:w.noGrip,res:r.res}})}"],{type:'text/javascript'})));
- planWk.onmessage=e=>{const j=planJobs[e.data.id];delete planJobs[e.data.id];if(j)planDone(j,e.data.r)};
+ planWk=new Worker(URL.createObjectURL(new Blob([src+"\n"+loseScan+"\nonmessage=e=>{const w=canonWorld(e.data.S,e.data.ropes),ls=e.data.lose;if(ls){postMessage({id:e.data.id,lose:loseScan(w,ls.smooth,ls.noGrip)});return}const r=plan(w);postMessage({id:e.data.id,r:{smooth:w.smooth,noGrip:w.noGrip,res:r.res}})}"],{type:'text/javascript'})));
+ planWk.onmessage=e=>{if('lose' in e.data){const r=loseJobs[e.data.id];delete loseJobs[e.data.id];if(r)r.lose=e.data.lose;return}const j=planJobs[e.data.id];delete planJobs[e.data.id];if(j)planDone(j,e.data.r)};
  planWk.onerror=()=>{planWk=false;const js=Object.values(planJobs);planJobs={};if(planWait)for(const j of js)planHere(j)}}catch(e){planWk=false}return planWk}
 function planDone(j,r){if(j.gen!=planGen)return;planMem.set(j.key,r);if(j.cb)j.cb(r)}
 function planHere(j){if(j.gen!=planGen)return;const cw=canonWorld(S,j.ropes),r=plan(cw);planDone(j,{smooth:cw.smooth,noGrip:cw.noGrip,res:r.res})}
@@ -1459,6 +1483,22 @@ function planAsk(ropes,cb){const c=canonRopes(S,ropes),key=JSON.stringify(c),m=p
  const same=Object.values(planJobs).find(j=>j.key==key&&j.gen==planGen);if(same){if(cb)same.cb=cb;return same}
  const j={key,ropes:c,gen:planGen,cb},wk=physWorker();if(!wk){if(cb)planHere(j);return}
  const id=++planId;planJobs[id]=j;try{wk.postMessage({id,S:JSON.parse(JSON.stringify(S)),ropes:c})}catch(e){delete planJobs[id];if(cb)planHere(j)}}
+// ---- a run that is known to be lost (plan() at GO) and gets stuck: do not wait out the 6 s of the rule ----
+// The same steps are run ahead once to see how it ends. at: the step from which nothing new happens (no way forward any more; a bridge
+// breaking right then is still seen) plus a short look (a stop is shown standing still for about 0.55 s, or it reads as cut off); i: who slides. Never asked for a won run, and only for a player alone: vs and co-op keep their timing.
+function loseScan(w0,smooth,noGrip){const w=cloneW(w0),CS=w.chars,X=[];w.smooth=smooth;w.noGrip=noGrip||null;w.go=w.live=true;let px=null,pt=0,m=-1e9,nb=0,lb=0;const at=(near,hold)=>{const p=X.findIndex(x=>x>=m-near)+1;return Math.max(p,lb<p+hold*2?lb:0)+hold};
+ for(let f=1;f<60*60;f++){step(w);const o=outcome(w),n=w.ropes.filter(r=>r.broken).length;if(n>nb){nb=n;lb=f}
+  if(o>0)return null;if(o<0){const i=CS.findIndex(c=>c.slipT>SM.slip);return i<0?null:{why:'steep',i,at:at(14,30)}}
+  if(CS.every(c=>c.home))return null;
+  const sx=CS.reduce((a,q)=>a+q.x,0);m=Math.max(m,sx);X.push(m);pt+=DT;if(px==null||sx>px+6){px=sx;pt=0}
+  if(pt>6)return {why:'stuck',at:at(1,56)}}
+ return null}
+let runRes=null,runF=0;const loseJobs={};
+const solo=()=>mode=='stage'||mode=='daily';
+function askLose(r,ropes){if(!solo()||r.res=='win'||'lose' in r)return;r.lose=null;
+ if(planWk){const id=++planId;loseJobs[id]=r;try{planWk.postMessage({id,S:JSON.parse(JSON.stringify(S)),ropes:canonRopes(S,ropes),lose:{smooth:r.smooth,noGrip:r.noGrip}});return}catch(e){delete loseJobs[id]}}
+ try{r.lose=loseScan(canonWorld(S,ropes),r.smooth,r.noGrip)}catch(e){}}
+function loseNow(why){const l=runRes&&runRes.lose;return !!l&&!runWins&&l.why==why&&runF>=l.at&&solo()}
 let planS=null;function planReset(stg){planGen++;planJobs={};if(stg!==planS){planS=stg;planMem.clear()}}
 // ask early: a moment after the last change, once the static rules allow GO
 function planSoon(){clearTimeout(planT);if(!placed.length)return;planT=setTimeout(()=>{if(state!='build'||view!='play'||drag)return;const l=ropeIds();if(numBad(S,l)!=null||linkBad(S,l))return;planAsk(l)},180)}
@@ -1467,8 +1507,8 @@ function startRun(){clearTimeout(planT);const l=ropeIds(),cw=canonWorld(S,l),old
  cw.ropes.forEach((r,i)=>{const n=r.nodes,o=old.find(q=>{const a=q.nodes[0],b=q.nodes[q.nodes.length-1],h=n[0],t=n[n.length-1];return q.type==r.type&&((a.x==h.x&&a.y==h.y&&b.x==t.x&&b.y==t.y)||(b.x==h.x&&b.y==h.y&&a.x==t.x&&a.y==t.y))});
   if(!o)return;if(o.theirs)r.theirs=1;const f=o.nodes[0].x==n[0].x&&o.nodes[0].y==n[0].y,L=n.length-1;r.from=n.map((p,k)=>{const q=o.nodes[f?k:L-k];return [q.x-p.x,q.y-p.y]});r.fromT=time});
  cw.chars.forEach((c,i)=>{const o=oc[i];if(o){c.sq=o.sq;c.rot=o.rot;c.jv=o.jv;c.jy=o.jy;c.from=[o.x-c.x,o.y-c.y];c.fromT=time}});
- w.ropes=cw.ropes;w.chars=cw.chars;w.ch=cw.ch;w.candies=cw.candies;planWait=1;runWins=false;softN=0;const gen=planGen;let ended=0;
- const done=r=>{if(ended||gen!=planGen||!planWait)return;ended=1;planWait=0;runWins=r.res=='win';w.smooth=r.smooth;w.noGrip=r.noGrip;window.__plan={...r,ms:Math.round(performance.now()-g0)}};
+ w.ropes=cw.ropes;w.chars=cw.chars;w.ch=cw.ch;w.candies=cw.candies;planWait=1;runRes=null;runF=0;runWins=false;softN=0;const gen=planGen;let ended=0;
+ const done=r=>{if(ended||gen!=planGen||!planWait)return;ended=1;planWait=0;runWins=r.res=='win';w.smooth=r.smooth;w.noGrip=r.noGrip;window.__plan={...r,ms:Math.round(performance.now()-g0)};runRes=r;askLose(r,l)};
  planAsk(l,done);
  // a worker that never answers: work the same plan out here, so the result is still the same one
  if(planWait)setTimeout(()=>{if(!ended&&gen==planGen&&planWait)planHere({key:JSON.stringify(canonRopes(S,l)),ropes:canonRopes(S,l),gen,cb:done})},9000)}

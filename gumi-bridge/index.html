@@ -663,6 +663,8 @@ const sfx={
  grab:()=>{if(!au())return;mallet(chordTone(0,67),.16,.12);nz(.05,.08,1800,2)},
  place:(n=0)=>{if(!au())return;const m=chordTone(n,72);mallet(m,.24,.4);mallet(m+12,.08,.25,ac.currentTime+.05);thump(.22,0,220,90,.08)},
  snap:()=>{if(!au())return;nz(.12,.35,2600,.8);nz(.25,.2,500,1.2);thump(.5,0,180,40,.25)},
+ // a bridge that is no longer needed lets go: two quick falling chord tones, far below the volume of snap
+ soft:(n=0)=>{if(!au())return;const t=ac.currentTime;mallet(chordTone(n%3+2,72),.09,.16,t,null,.3,.5);mallet(chordTone(n%3+1,72),.07,.2,t+.06,null,.35,.4)},
  boing:()=>{if(!au())return;boingS(170,.22,.3)},
  hop:()=>{if(!au())return;boingS(240,.16,.22)},
  deny:()=>{if(!au())return;const t=ac.currentTime;tone(196,.09,'square',.06);tone(185,.12,'square',.06,0,.1)},
@@ -826,7 +828,16 @@ function onCandy(k){const n=w.candies.filter(q=>q.got).length;sfx.candy(n);vib(1
 function peg(i){return {x:S.pegs[i][0],y:S.pegs[i][1]}}
 function burst(x,y,c,n=14,sp=260){for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-.5)*sp,vy:-Math.random()*sp*.85,l:1,c,r:2+Math.random()*3.5})}
 function onBreak(r,x,y){if(state=='win'){burst(x,y,TYPES[r.type].col);return}// already across: no fail words over ゴール！
- if(state=='run'){hitstop=.09;if(!brkAll.some(k=>k.rope===r)){const k=brkRecord(r,x,y);k.rope=r;brkAll.push(k);if(!lastBrk)lastBrk=window.__brk=k}}sfx.snap();vib([30,30,40]);shake=RM?0:10;pop(x,y,'ぷちっ！',TYPES[r.type].col);burst(x,y,TYPES[r.type].col)}
+ if(state=='run'){if(!runWins)hitstop=.09;if(!brkAll.some(k=>k.rope===r)){const k=brkRecord(r,x,y);k.rope=r;brkAll.push(k);if(!lastBrk)lastBrk=window.__brk=k}}if(runWins&&state=='run')return snapSoft(r,x,y);sfx.snap();vib([30,30,40]);shake=RM?0:10;pop(x,y,'ぷちっ！',TYPES[r.type].col);burst(x,y,TYPES[r.type].col)}
+// the run is already known to be won (plan() at GO): this bridge did its job or only counted for a numbered peg, so it is no failure.
+// Once per bridge: it shrinks, drops a few crumbs and rings a small note of the song. No shake, no stop, no buzz, and a word only when no other word is up
+let runWins=false,softT=-9,softN=0;
+function snapSoft(r,x,y){const col=TYPES[r.type].col;if(r.offT!=null)return;r.offT=time;
+ for(let i=0;i<6;i++)parts.push({x:x+(Math.random()-.5)*12,y,vx:(Math.random()-.5)*70,vy:-20-Math.random()*50,l:.8,c:col,r:2+Math.random()*2});
+ if(time-softT>.09){sfx.soft(softN++);softT=time}
+ // the word stands off the number badges and off Gumin (who walks to the right); no free spot = no word
+ if(!pops.length){const X=Math.max(34,Math.min(W-34,x)),B=memoBadges(12),q=[[0,-12],[0,52],[-52,8],[-64,40],[52,-30]].map(([a,b])=>[Math.max(34,Math.min(W-34,X+a)),y+b]).find(([a,b])=>!B.some(k=>Math.abs(k[0]-a)<44&&Math.abs(k[1]-b+14)<32)&&!chars(w).some(c=>a>c.x-c.R-36&&a<c.x+c.R+70&&Math.abs(c.y-b+14)<c.R+30));
+  if(q){pop(q[0],q[1],'ぽろっ','#fff');pops[pops.length-1].k=.8}}}
 function pop(x,y,t,c){if(state=='build'&&view=='play')({x,y}=popFit(x,y,t));pops.push({x,y,t,c,l:1})}
 // the goal is fitted again when its room changes: a longer stage number, a turned phone, or the web font arriving late
 let fontN=0;if(document.fonts)document.fonts.addEventListener('loadingdone',()=>{fontN++;if(view=='play'&&S&&stock)ui()});
@@ -996,7 +1007,9 @@ function sagHeat(S,A,B,t,L){if(!S.heatZ||!S.heatZ.length)return false;const W=(S
 // first: hung from the start block, so Gumin walks onto it instead of dropping onto it (it holds longer)
 function ropeRisk(S,A,B,t){const p0=pgP(S,0),first=[A,B].some(p=>p.x==p0.x&&p.y==p0.y),L=Math.hypot(A.x-B.x,A.y-B.y),hv=!!S.heavy,hot=t!='hard'&&sagHeat(S,A,B,t,L),R=(lv,lbl,why)=>({lv,lbl,why});
  if(L<58)return R(2,'短すぎ','短すぎてはじけるかも');
- if(sagHits(S,A,B,t,L,1))return R(2,'トゲに注意','グミンが歩くと トゲに当たりそう');
+ // on a numbered peg the bridge may be there only for the count, never walked on (answers of 61, 88, 111, 155: they snap before Gumin gets there
+ // and still count). So no "do not": it says that it will likely snap, and the rule that is true for every such bridge
+ if(sagHits(S,A,B,t,L,1))return S.num&&[A,B].some(p=>Object.keys(S.num).some(i=>S.pegs[i][0]==p.x&&S.pegs[i][1]==p.y))?R(1,'切れそう','道には弱い。でも くぎの数には入る'):R(2,'トゲに注意','グミンが歩くと トゲに当たりそう');
  const near=sagHits(S,A,B,t,L,1.6);
  if(t=='soft'){const hi=hv||hot?118:205,ok=hot?0:hv?88:first?148:118;
   if(L>hi)return R(2,'支えがいる',hot?'熱で弱る':hv?'大きなグミンは重い':'長くて細い');
@@ -1132,7 +1145,7 @@ function draw(){if(!VW||view=='daily'||view=='dex'||view=='opt')return;
  drawCuts();drawStop();if(drag&&!tapRope)drawMeter(lim);
  if(state=='build'&&!placed.length&&S===STAGES[0]&&tutT>=0&&!drag&&!over)drawTut();
  for(const p of parts){cx.globalAlpha=Math.max(0,Math.min(1,p.l*1.5));cx.fillStyle=p.c;if(p.ring){cx.globalAlpha=Math.max(0,p.l);cx.strokeStyle=p.c;cx.lineWidth=4*p.l+1;cx.beginPath();cx.arc(p.x,p.y,p.rr,0,7);cx.stroke()}else if(p.sp){cx.save();cx.translate(p.x,p.y);cx.rotate(p.a);const r=p.r*Math.min(1,p.l*1.4);cx.beginPath();for(let k=0;k<8;k++){const rr2=k%2?r*.35:r;cx.lineTo(Math.cos(k*Math.PI/4)*rr2,Math.sin(k*Math.PI/4)*rr2)}cx.closePath();cx.fill();cx.restore()}else if(p.cf){cx.save();cx.translate(p.x,p.y);cx.rotate(p.a);rr(-5,-2.5,10,5,2);cx.fill();cx.restore()}else{cx.beginPath();cx.arc(p.x,p.y,p.r,0,7);cx.fill()}}cx.globalAlpha=1;
- for(const p of pops){const a=Math.max(0,Math.min(1,p.l*2)),s=1+Math.max(0,(p.l-.8))*2;cx.globalAlpha=a;cx.save();cx.translate(p.x,p.y);cx.scale(s,s);cx.font='19px "Mochiy Pop One"';cx.textAlign='center';cx.lineJoin='round';cx.lineWidth=6;cx.strokeStyle='#2b1710';cx.strokeText(p.t,0,0);cx.fillStyle=p.c;cx.fillText(p.t,0,0);cx.restore()}cx.globalAlpha=1;
+ for(const p of pops){const a=Math.max(0,Math.min(1,p.l*2)),s=(1+Math.max(0,(p.l-.8))*2)*(p.k||1);cx.globalAlpha=a;cx.save();cx.translate(p.x,p.y);cx.scale(s,s);cx.font='19px "Mochiy Pop One"';cx.textAlign='center';cx.lineJoin='round';cx.lineWidth=p.k?4.5:6;cx.strokeStyle='#2b1710';cx.strokeText(p.t,0,0);cx.fillStyle=p.c;cx.fillText(p.t,0,0);cx.restore()}cx.globalAlpha=1;
  cx.restore()}
 // the little x on each of your bridges: this one can be taken off by itself
 function drawCuts(){if(state!='build'||view!='play'||(drag&&!tapRope)||over)return;for(const r of w.ropes){if(r.theirs)continue;const [x,y]=cutAt(r),on=tapRope&&tapRope.r===r&&!tapRope.off,R=on?13:9.5;
@@ -1151,7 +1164,9 @@ function drawRope(rp){const t=TYPES[rp.type],runs=[],k=glide(rp),N=k>0?rp.nodes.
  rp.springs.forEach(sp=>{if(sp.ok)run.push(N[sp.b]);else{runs.push(run);run=[N[sp.b]]}});runs.push(run);memoGlow(rp,N);
  if(tapRope&&tapRope.r===rp&&!tapRope.off){cx.lineCap='round';cx.lineJoin='round';cx.strokeStyle='#fff';cx.lineWidth=rp.th+9;tubePath(N,0);cx.stroke();cx.strokeStyle='#ff2d4f';cx.lineWidth=rp.th+4;tubePath(N,0);cx.stroke()}
  const danger=state=='run'?Math.min(1,Math.max(0,(curStrain(rp)-.22)/.1)):0;
- if(rp.melt)cx.globalAlpha=1-rp.melt*.35;for(const pts of runs)if(pts.length>1)gummy(pts,danger>.5&&Math.sin(time*30)>0?'#ff8a9e':t.col,t.hi,rp.th*(1-danger*.25));cx.globalAlpha=1}
+ // let go in a won run (snapSoft): only the picture gets thin and pale, the pieces stay where the physics has them
+ const u=rp.offT==null?0:Math.min(1,(time-rp.offT)/.28),off=u*(2-u);
+ cx.globalAlpha=(1-(rp.melt||0)*.35)*(1-off*.4);for(const pts of runs)if(pts.length>1)gummy(pts,danger>.5&&Math.sin(time*30)>0?'#ff8a9e':t.col,t.hi,rp.th*(1-danger*.25)*(1-off*.45));cx.globalAlpha=1}
 function drawDrag(lim){const a=peg(drag.a),L=Math.hypot(drag.x-a.x,drag.y-a.y),t=TYPES[sel],one=lim&&lim.k=='one',th=thick(sel,L)*(one?.8:1);
  const wob=one?RM?0:Math.sin(time*70)*1.3:Math.sin(time*28)*Math.min(4,L/70),n=12,pts=[];for(let i=0;i<=n;i++){const f=i/n;pts.push({x:a.x+(drag.x-a.x)*f-wob*Math.sin(Math.PI*f)*.5,y:a.y+(drag.y-a.y)*f+wob*Math.sin(Math.PI*f)})}
  if(drag.snapP>=0&&!lim){const [px,py]=S.pegs[drag.snapP];cx.fillStyle='rgba(255,255,255,.35)';cx.beginPath();cx.arc(px,py,22+Math.sin(time*12)*2,0,7);cx.fill();cx.strokeStyle='#fff';cx.lineWidth=3;cx.beginPath();cx.arc(px,py,22+Math.sin(time*12)*2,0,7);cx.stroke()}
@@ -1452,8 +1467,8 @@ function startRun(){clearTimeout(planT);const l=ropeIds(),cw=canonWorld(S,l),old
  cw.ropes.forEach((r,i)=>{const n=r.nodes,o=old.find(q=>{const a=q.nodes[0],b=q.nodes[q.nodes.length-1],h=n[0],t=n[n.length-1];return q.type==r.type&&((a.x==h.x&&a.y==h.y&&b.x==t.x&&b.y==t.y)||(b.x==h.x&&b.y==h.y&&a.x==t.x&&a.y==t.y))});
   if(!o)return;if(o.theirs)r.theirs=1;const f=o.nodes[0].x==n[0].x&&o.nodes[0].y==n[0].y,L=n.length-1;r.from=n.map((p,k)=>{const q=o.nodes[f?k:L-k];return [q.x-p.x,q.y-p.y]});r.fromT=time});
  cw.chars.forEach((c,i)=>{const o=oc[i];if(o){c.sq=o.sq;c.rot=o.rot;c.jv=o.jv;c.jy=o.jy;c.from=[o.x-c.x,o.y-c.y];c.fromT=time}});
- w.ropes=cw.ropes;w.chars=cw.chars;w.ch=cw.ch;w.candies=cw.candies;planWait=1;const gen=planGen;let ended=0;
- const done=r=>{if(ended||gen!=planGen||!planWait)return;ended=1;planWait=0;w.smooth=r.smooth;w.noGrip=r.noGrip;window.__plan={...r,ms:Math.round(performance.now()-g0)}};
+ w.ropes=cw.ropes;w.chars=cw.chars;w.ch=cw.ch;w.candies=cw.candies;planWait=1;runWins=false;softN=0;const gen=planGen;let ended=0;
+ const done=r=>{if(ended||gen!=planGen||!planWait)return;ended=1;planWait=0;runWins=r.res=='win';w.smooth=r.smooth;w.noGrip=r.noGrip;window.__plan={...r,ms:Math.round(performance.now()-g0)}};
  planAsk(l,done);
  // a worker that never answers: work the same plan out here, so the result is still the same one
  if(planWait)setTimeout(()=>{if(!ended&&gen==planGen&&planWait)planHere({key:JSON.stringify(canonRopes(S,l)),ropes:canonRopes(S,l),gen,cb:done})},9000)}

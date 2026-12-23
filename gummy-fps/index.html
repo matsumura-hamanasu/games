@@ -1249,7 +1249,7 @@ function makeBear(col){
   const g=new THREE.Group(),inner=new THREE.Group(),m=gm(col,0.86);g.add(inner);
   const part=(sx,sy,sz,x,y,z,mm=m,rz=0)=>{const p=new THREE.Mesh(geoS,mm);p.scale.set(sx,sy,sz);p.position.set(x,y,z);p.rotation.z=rz;inner.add(p);return p;};
   part(.55,.62,.48,0,.62,0);const head=part(.46,.4,.4,0,1.36,0);
-  part(.16,.16,.12,-.3,1.7,0);part(.16,.16,.12,.3,1.7,0);
+  const ears=[part(.16,.16,.12,-.3,1.7,0),part(.16,.16,.12,.3,1.7,0)];
   part(.17,.3,.17,-.5,.85,.1,m,.6);const arm=part(.17,.3,.17,.42,.9,.28,m,-.2);arm.rotation.x=-1.1;
   part(.21,.2,.25,-.27,.18,.08);part(.21,.2,.25,.27,.18,.08);
   part(.16,.11,.1,0,1.27,.36);
@@ -1258,7 +1258,7 @@ function makeBear(col){
   const sh=new THREE.Mesh(new THREE.CircleGeometry(.55,16),new THREE.MeshBasicMaterial({color:0x4a0f2a,transparent:true,opacity:.18,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.02;g.add(sh);
   const umb=new THREE.Group();{const d=new THREE.Mesh(new THREE.SphereGeometry(1.5,16,8,0,Math.PI*2,0,Math.PI/2),gm(col,.75));d.scale.y=.6;d.position.y=3;umb.add(d);
     const s=new THREE.Mesh(geoC,mat(0xffffff));s.scale.set(.04,1.3,.04);s.position.y=2.3;umb.add(s);}umb.visible=false;g.add(umb);
-  return {g,inner,m,hand,sh,umb};
+  return {g,inner,m,hand,sh,umb,ears};
 }
 const NAMES=['いちごベア','レモンベア','メロンベア','ソーダベア','ももベア','みかんベア','ぶどうベア','ラムネベア','コーラベア','りんごベア','ライチベア','ゆずベア','ベリーベア','キウイベア','マンゴーベア','ミントベア','ココアベア','ピーチベア','バナナベア','チェリーベア','ハッカベア','カシスベア','ザクロベア'];
 const BOTN=BIG?23:STAGE=='city'?17:STAGE=='mall'?13:15;
@@ -1349,12 +1349,20 @@ const outZone=a=>Math.hypot(a.x-Z.cx,a.z-Z.cz)>Z.r;
 /* ================= combat ================= */
 let T=0,state='title',gameT=0,hitStop=0,shake=0,lastKiller=null,killStreakT=0,killStreak=0;
 const aliveN=()=>A.reduce((s,a)=>s+(a.alive?1:0),0);
+// 耳は見た目の形（makeBear の ears）そのものと線を比べる。向き・しゃがみ・傾き・ゆれは行列に入っている
+const _em=new THREE.Matrix4(),_eo=new THREE.Vector3(),_ed=new THREE.Vector3();
+function rayEars(b,ox,oy,oz,dx,dy,dz){let r=-1;for(const e of b.ears){e.updateWorldMatrix(true,false);_em.copy(e.matrixWorld).invert();
+    _eo.set(ox,oy,oz).applyMatrix4(_em);_ed.set(ox+dx,oy+dy,oz+dz).applyMatrix4(_em).sub(_eo);
+    const A2=_ed.lengthSq(),B2=_eo.dot(_ed),D=B2*B2-A2*(_eo.lengthSq()-1);if(D<0)continue;const t=(-B2-Math.sqrt(D))/A2;if(t>=0&&(r<0||t<r))r=t;}
+  return r;}
 function hitscan(src,ox,oy,oz,dx,dy,dz,range){
   const ts=rayStatic(ox,oy,oz,dx,dy,dz,range);let bt=ts,ba=null,bh=false;const bx=lastBox;
   for(const a of A){if(a===src||!a.alive||a.phase!='ground')continue;
     const lx=a.x-ox,lz=a.z-oz,tc=lx*dx+lz*dz;if(tc<-1||tc>bt+1)continue;
     const h=hitbox(a);let t=raySph(ox,oy,oz,dx,dy,dz,h[0],h[1],h[2],h[3]);if(t>=0&&t<bt){bt=t;ba=a;bh=true;}
-    t=raySph(ox,oy,oz,dx,dy,dz,h[4],h[5],h[6],h[7]);if(t>=0&&t<bt){bt=t;ba=a;bh=false;}}
+    t=raySph(ox,oy,oz,dx,dy,dz,h[4],h[5],h[6],h[7]);if(t>=0&&t<bt){bt=t;ba=a;bh=false;}
+    // 人が撃った弾だけ: 見えている耳にも当たる（胴と同じあつかい）。頭の球にも届く線は頭のまま
+    if(src.isP&&a.g&&a.g.visible){const th=raySph(ox,oy,oz,dx,dy,dz,h[0],h[1],h[2],h[3]);if(!(th>=0&&th<ts)){t=rayEars(a,ox,oy,oz,dx,dy,dz);if(t>=0&&t<bt){bt=t;ba=a;bh=false;}}}}
   return{t:bt,a:ba,head:bh,box:ba?null:bx,ground:!ba&&!bx&&bt<range};
 }
 function soundAt(k,x,z,big=1){
@@ -1365,7 +1373,7 @@ function soundAt(k,x,z,big=1){
 function fireShot(a,dirs,g){
   const w=WP[g.t],ox0=a.isP?cam.position.x:a.x,oy0=a.isP?cam.position.y:eyeY(a),oz0=a.isP?cam.position.z:a.z;
   let mx,my,mz;
-  if(a.isP&&TPK>.5&&P.model){P.model.hand.getWorldPosition(_v);mx=_v.x-Math.sin(P.yaw)*.35;my=_v.y+.05;mz=_v.z-Math.cos(P.yaw)*.35;flash(mx,my,mz,.7);}
+  if(a.isP&&TPK>.5&&P.model){P.model.hand.getWorldPosition(_v);mx=_v.x-Math.sin(P.yaw)*.35;my=_v.y+.05;mz=_v.z-Math.cos(P.yaw)*.35;flash(mx,my,mz,adsOn?.25:.7);}
   else if(a.isP){vmMuzzle(_v);mx=_v.x;my=_v.y;mz=_v.z;}else{mx=a.x+Math.sin(a.yaw)*.7;my=a.y+.95-.3*a.cr;mz=a.z+Math.cos(a.yaw)*.7;flash(mx,my,mz,.7);}
   let anyHit=false,head=false,dealt=0,victim=null;
   for(const d0 of dirs){let ox=ox0,oy=oy0,oz=oz0,d=d0;
@@ -1626,6 +1634,17 @@ const vm=new THREE.Group();cam.add(vm);vm.visible=false;
 const vmat=c=>{const m=gm(c,.95);m.depthTest=false;m.transparent=true;return m;};
 const VMS={};for(const t of ['fist',...GUNS]){VMS[t]=gunModel(t,vmat);VMS[t].visible=false;vm.add(VMS[t]);}
 const vmFlash=new THREE.Sprite(new THREE.SpriteMaterial({map:flashTex,transparent:true,depthTest:false,depthWrite:false,blending:THREE.AdditiveBlending}));vmFlash.renderOrder=11;vmFlash.visible=false;vm.add(vmFlash);
+// のぞき中の銃口の光: 大きな白い光（flash .35）は目の前0.5mで画面をおおうので使わず、銃口に小さなオレンジの星だけを出す（重ね塗り。加算だと明るい地面で白くなる）
+const adsTex=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.translate(32,32);
+  const star=(r,q,col)=>{x.fillStyle=col;x.beginPath();for(let i=0;i<16;i++){const a=i*Math.PI/8,d=i%2?q:i%4?r*.72:r;x.lineTo(Math.cos(a)*d,Math.sin(a)*d);}x.closePath();x.fill();};
+  star(31,13,'rgba(255,110,60,.75)');star(23,10,'rgba(255,176,32,.95)');star(13,6,'#fff0a0');return new THREE.CanvasTexture(c);})();
+function adsFlash(t){
+  const f=vmFlash,m=f.material,sc=t=='sniper'&&K.ads.x>.85,z=VMS[t].userData.mz||-.3;f.userData.ads=1;f.visible=true;f.userData.t=.045;
+  m.map=adsTex;m.blending=THREE.NormalBlending;m.opacity=.85;m.rotation=Math.random()*6;
+  if(sc){const h=Math.tan(cam.fov*Math.PI/360)*.5*Math.min(1,cam.aspect);cam.add(f);f.position.set(0,-h*.66,-.5);f.scale.setScalar(h*(.42+Math.random()*.1));}   // スコープの中は銃が見えないので、円の下のふちに出す
+  else{vm.add(f);f.position.set(0,-.02,z-.04);f.scale.setScalar((t=='shotgun'?.3:.24)+Math.random()*.05);}
+}
+function adsFlashOff(){const f=vmFlash,m=f.material;f.userData.ads=0;vm.add(f);m.map=flashTex;m.blending=THREE.AdditiveBlending;m.opacity=1;}
 const K={kz:new Spr(0),kr:new Spr(0),ky:new Spr(0),sx:new Spr(0),sy:new Spr(0),land:new Spr(0),swap:new Spr(0),ads:new Spr(0),cr:new Spr(0,v=>P.cr=Math.max(0,Math.min(1.08,v))),rec:new Spr(0),hmk:new Spr(0),fov:new Spr(0),roll:new Spr(0)};
 const vmT=()=>P.cur>0&&P.guns[P.cur-1]?P.guns[P.cur-1].t:'fist';
 function vmMuzzle(out){const m=VMS[vmT()];out.set(0,.02,m.userData.mz||-.3);m.localToWorld(out);return out;}
@@ -1644,7 +1663,6 @@ function vmUpdate(dt,speed){
   vm.rotation.set(K.kr.x+relK*.5-K.sy.x*2,K.sx.x*-1.5,K.roll.x*.6+relK*.6+(t=='fist'?0:0));
   vm.scale.setScalar(.34+.06*na);
   if(t=='fist'){const k=atk>0?Math.sin(Math.PI*(1-atk/.25)):0;VMS.fist.position.set(-k*.16,k*.05,-k*.4);VMS.fist.scale.set(1+k*.3,1-k*.12,1-k*.2);}
-  if(vmFlash.visible){vmFlash.userData.t-=dt;if(vmFlash.userData.t<=0)vmFlash.visible=false;}
   vm.visible=!(t=='sniper'&&ads>.85)&&state!='dead';
 }
 
@@ -1693,8 +1711,10 @@ function playerFire(){
   K.rec.kick(kick*14);K.kz.kick(w.kick*5);K.kr.kick(w.kick*24);K.sy.kick(w.kick*1.5);
   K.fov.kick(w.t=='sniper'||w.t=='shotgun'?-50:-12);
   shake=Math.max(shake,w.t=='shotgun'?.09:w.t=='sniper'?.07:.025);
+  if(adsOn||K.ads.x>.3)adsFlash(g.t);else{
+  if(vmFlash.userData.ads)adsFlashOff();
   vmFlash.visible=true;vmFlash.userData.t=.045;const mz=VMS[g.t].userData.mz||-.3;vmFlash.position.set(VMS[g.t].position.x,.02,mz-.04);vmFlash.scale.setScalar(.18+Math.random()*.08);vmFlash.material.rotation=Math.random()*6;
-  vmMuzzle(_v);flash(_v.x,_v.y,_v.z,.35);
+  vmMuzzle(_v);flash(_v.x,_v.y,_v.z,.35);}
   {const s=new THREE.Vector3(.08,.02,-.2);VMS[g.t].localToWorld(s);const m=new THREE.Mesh(geoSL,mat(0xffe14d));m.scale.set(.025,.025,.05);m.position.copy(s);S.add(m);
     parts.push({m,s:.03,t:.6,v:rt.clone().multiplyScalar(2.5+Math.random()).add(up.clone().multiplyScalar(2+Math.random())),sp:20});}
   vib(w.t=='sniper'||w.t=='shotgun'?22:8);
@@ -2120,6 +2140,7 @@ function update(dt){
     o.m.rotation.x+=o.sp*dt;if(o.t<.25)o.m.scale.setScalar(o.s*Math.max(.01,o.t/.25));if(o.t<=0){S.remove(o.m);parts.splice(i,1);}}
   for(const o of tracers){if(o.t<=0)continue;o.t-=dt;o.m.material.opacity=Math.max(0,o.t/.1)*.9;if(o.t<=0)o.m.visible=false;}
   for(const f of flashes){if(f.t<=0)continue;f.t-=dt;if(f.t<=0)f.s.visible=false;}
+  if(vmFlash.visible&&(vmFlash.userData.t-=dt)<=0)vmFlash.visible=false;   // 勝ち・負けの後も消えるように、銃の動きでなくここで数える
   for(const p of PINGS)p.t-=dt;
   killStreakT-=dt;
   dnumUpdate(dt);
@@ -2422,7 +2443,7 @@ function tpCam(dt,speed){
   // 一人称の位置（cam.position に入っている）から混ぜる
   const f=Math.min(1,TPK);cam.position.set(cam.position.x+(camx-cam.position.x)*f,cam.position.y+(camy-cam.position.y)*f,cam.position.z+(camz-cam.position.z)*f);
   // カメラがベアに近すぎるときは透かす
-  if(dd<.9)m.g.visible=false;
+  if(dd*f<.9)m.g.visible=false;   // f: のぞき始めは一人称の位置へ寄るので、混ぜた後の近さで見る
 }
 // 設定
 function viewSet(v){set.view=v;saveSet();syncSet();sfx('tap');vib(10);}

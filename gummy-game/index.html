@@ -905,8 +905,12 @@ function clueShow(r){$('clue').classList.toggle('on',!!r);if(!r)return;phr($('cl
  x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,88,88);x.save();x.scale(2,2);
  if(k[0]==='@')drawEnemy({x:22,y:24,r:15,hp:5,max:5,ph:0,hit:0,bl:50,k:k[1]},x);
  else{/* 電球 */x.fillStyle='#ffc23d';x.beginPath();x.arc(22,18,12,0,7);x.fill();x.fillRect(16,26,12,6);x.fillStyle='rgba(255,255,255,.7)';x.beginPath();x.ellipse(17.5,13.5,3,4.5,.6,0,7);x.fill();x.fillStyle='#8b7280';x.beginPath();x.roundRect(16,32,12,3,1.5);x.roundRect(18,36.5,8,3,1.5);x.fill()}x.restore()}
-function retry(){const g=ghostNx;load(st);if(!g)return;ghost=g;hint(`点線は 前回の ${g.n}発目（${GU[g.k].n}）`,2600);setTimeout(()=>{if(ghost===g&&state==='aim')hint(ST[st].hint)},2700)}
-function drawGhost(){const t=ghost.tr,al=drag?.6:.9;ctx.save();ctx.lineCap=ctx.lineJoin='round';ctx.setLineDash([1,11]);let pen=0;ctx.beginPath();for(const [x,y] of t){if(!(x===x)){pen=0;continue}pen?ctx.lineTo(x,y):ctx.moveTo(x,y);pen=1}ctx.globalAlpha=al;ctx.strokeStyle='#fff';ctx.lineWidth=9;ctx.stroke();ctx.strokeStyle=GU[ghost.k].c;ctx.lineWidth=5;ctx.stroke();ctx.restore()}
+function retry(){const g=ghostNx;load(st);if(!g)return;ghost=g;hint(`細い線は 前回の ${g.n}発目（${GU[g.k].n}）`,2600);setTimeout(()=>{if(ghost===g&&state==='aim')hint(ST[st].hint)},2700)}
+// 前回の線は「細くて切れない線」、今のねらいは「点」。色が見分けにくくても形で分かる。ぱちんこのそばの出だしは描かない（今の線の始まりと重なるため）
+const INK2='#5a3a52';
+function drawGhost(){const t=ghost.tr,near=q=>Math.hypot(q[0]-SX,q[1]-SY)<75,out=t.findIndex(q=>q[0]>SX&&!near(q)),k=Math.max(0,out);
+ ctx.save();ctx.lineCap=ctx.lineJoin='round';let pen=0;ctx.beginPath();for(const [x,y] of t.slice(k)){if(!(x===x)||out>=0&&near([x,y])){pen=0;continue}pen?ctx.lineTo(x,y):ctx.moveTo(x,y);pen=1}
+ ctx.globalAlpha=drag?.5:.75;ctx.strokeStyle='#fff';ctx.lineWidth=6;ctx.stroke();ctx.strokeStyle=INK2;ctx.lineWidth=2.2;ctx.stroke();ctx.restore()}
 let ht;function hint(m,ms=3000){const h=$('hint');h.textContent=m;/* ことばを 空白で 区切った文は 空白だけで折る（「ス／イッチ」を ふせぐ） */h.style.wordBreak=/ /.test(m)&&m.split(' ').every(w=>w.length<15)?'keep-all':'';h.classList.add('on');clearTimeout(ht);ht=setTimeout(()=>h.classList.remove('on'),ms)}
 function updHud(){if(VS)vsLive();const n=E.filter(e=>!e.dead).length;$('foeN').textContent=n;$('gFoe').classList.toggle('done',!n);$('gumN').textContent=ST[st].free?'∞':used.filter(u=>!u).length}
 
@@ -1124,6 +1128,33 @@ function aimLine(k,dx,dy){
   if((room-=Math.hypot(vx,vy))<0)return o;
   if(i%4===0)o.pts.push([x,y,i]);o.x=x;o.y=y;o.t=i}
  return o}
+// 点の色：白っぽいグミ（マロッシュ・シゲキックス・ラムネなど）は、白いふちと3:1の差がつくまで暗くする
+const DOTC={};
+function dotC(k){if(DOTC[k])return DOTC[k];let c=[1,3,5].map(i=>parseInt(GU[k].c.slice(i,i+2),16));const lum=()=>c.reduce((a,v,i)=>{v/=255;return a+[.2126,.7152,.0722][i]*(v<=.03928?v/12.92:((v+.055)/1.055)**2.4)},0);while(1.05/(lum()+.05)<3)c=c.map(v=>v*.95);return DOTC[k]='rgb('+c.map(Math.round)+')'}
+const segD=(x,y,a,b,c,d)=>{const e=c-a,f=d-b,t=Math.max(0,Math.min(1,((x-a)*e+(y-b)*f)/(e*e+f*f)));return Math.hypot(x-a-e*t,y-b-f*t)};
+const onFork=(x,y,R)=>segD(x,y,SX,G,SX,SY+44)<R||segD(x,y,SX,SY+44,SX-24,SY-4)<R||segD(x,y,SX,SY+44,SX+24,SY-4)<R;
+// 引く間の字：「84%」と「もどすと キャンセル」を1つにまとめ、グミ・ぱちんこ・線・指・お知らせの どれにも重ならない所へ置く。今の所が空いている間は動かさない
+let lab=null;
+function pullLabel(px,py,gr,cz,A){
+ const p=pw(drag.dx,drag.dy),full=p>=1,on=drag.out&&cz,f=Math.max(15,11/sc),R=gr+CANCEL/DRG*VIS+4,u=1/sc,L=-ox*u+8*u,Q=(cw-ox)*u-8*u;
+ ctx.save();ctx.textAlign='center';ctx.lineJoin='round';ctx.lineWidth=f*.34;ctx.strokeStyle='#fff';ctx.font=f+'px "Mochiy Pop One",sans-serif';
+ const w=ctx.measureText('もどすと キャンセル').width+f*.4,h=f*2.7;
+ const C=[],O=[],H=[[px,py,gr+12],[SX,SY,R]],S=[];
+ if(A){let a=[px,py];for(const q of [...A.pts,[A.x,A.y]]){for(let i=1;i<=4;i++)C.push([a[0]+(q[0]-a[0])*i/4,a[1]+(q[1]-a[1])*i/4,9]);a=q}if(A.hit)H.push([A.x,A.y,gr+3])}
+ for(const e of E)if(!e.dead)S.push([e.x,e.y,e.r+4,15]);if(ghost)for(let i=1;i<ghost.tr.length;i++){const a=ghost.tr[i-1],q=ghost.tr[i];if(q[0]===q[0]&&a[0]===a[0])for(let k=0;k<2;k++)O.push([a[0]+(q[0]-a[0])*k/2,a[1]+(q[1]-a[1])*k/2,3])};
+ const hn=$('hint'),hy=hn.classList.contains('on')?hn.offsetTop+hn.offsetHeight+4:98,top=(hy-oy)*u;
+ const circ=(x,y,[a,b,r],m=0)=>Math.hypot(Math.max(0,Math.abs(a-x)-w/2),Math.max(0,Math.abs(b-y)-h/2))<r+m,box=(x,y,a,b,c,d)=>x+w/2>a&&x-w/2<c&&y+h/2>b&&y-h/2<d;
+ const bad=(x,y,m=0)=>{let n=0;for(const c of H)if(circ(x,y,c,m))n+=circ(x,y,c)?100:45;let q=0;for(const c of C)if(circ(x,y,c,m)){q=45;if(circ(x,y,c)){q=100;break}}n+=q;if(box(x,y,SX-34,SY-12,SX+34,G)||y-h/2<top||y+h/2>G)n+=100;
+  if(drag.fx!=null&&box(x,y,drag.fx-26*u,drag.fy-26*u,drag.fx+26*u,drag.fy+70*u))n+=60;/* 指とその下 */for(const c of S)if(circ(x,y,c))n+=c[3];for(const c of O)if(circ(x,y,c)){n+=30;break}for(const b of B)if(!b.dead&&box(x,y,b.x,b.y,b.x+b.w,b.y+b.h))n+=2;return n};
+ const at=([i,j])=>[Math.max(L+w/2,Math.min(Q-w/2,SX+i*(R+w/2+8)*.5)),SY+(j<0?-(R+h/2+6)+(j+1)*h*.8:j*h*.6)];
+ let q=lab&&at(lab.c),n=q?bad(...q):1e9;
+ if(n>=60){let b=null;if(lab)(drag.lf=drag.lf||{})[lab.c]=1;/* 1回の引きで、どいた所へは なるべく戻らない（行ったり来たりしない） */for(const i of [0,2,3,4,-2,-3,-4,-5,-6])for(const j of [-1,-2,-3,-4,-5,-6,0,1,2,3]){const z=at([i,j]),v=bad(...z,14)+Math.hypot(z[0]-SX,z[1]-SY)*.02+(drag.lf&&drag.lf[[i,j]]?35:0);if(!b||v<b.v)b={v,c:[i,j]}}
+  if(!lab||b.v<Math.max(60,n-20)){lab={c:b.c,t:frame};q=at(b.c)}}
+ ctx.globalAlpha=Math.min(1,.4+(frame-lab.t)/8);
+ const put=(t,y,c,z)=>{ctx.font=z+'px "Mochiy Pop One",sans-serif';ctx.strokeText(t,q[0],y);ctx.fillStyle=c;ctx.fillText(t,q[0],y)};
+ if(on)put('はなすと キャンセル',q[1]+f*.95,'#c22a6e',f);
+ else{put(full?'MAX!':Math.round(p*100)+'%',q[1]-f*.2,full?GOLD:'#c22a6e',f*1.2);if(drag.out)put('もどすと キャンセル',q[1]+f*.95,'#7a3a5a',f)}
+ ctx.restore()}
 function sling(){
  fork(SX,G,SX,SY+44);fork(SX,SY+44,SX-24,SY-4);
  let px=SX,py=SY;
@@ -1132,23 +1163,23 @@ function sling(){
  const pull=Math.min(1.2,Math.hypot(px-SX,py-SY)/VIS);
  ctx.strokeStyle='#c22a6e';ctx.lineWidth=Math.max(3,7-pull*4);ctx.beginPath();ctx.moveTo(SX-24,SY-4);ctx.lineTo(px,py);ctx.stroke();
  const cz=inCancel(drag);
- if(drag&&state==='aim'){const R=gr+CANCEL/DRG*VIS,on=drag.out&&cz;ctx.save();ctx.lineWidth=on?6:4;ctx.setLineDash(on?[]:[9,8]);ctx.lineDashOffset=-frame*.6;ctx.fillStyle=on?'rgba(255,255,255,.55)':'rgba(255,255,255,.22)';ctx.strokeStyle=on?'#ff3d6e':'rgba(255,255,255,.95)';ctx.beginPath();ctx.arc(SX,SY,R,0,7);ctx.fill();ctx.stroke();ctx.setLineDash([]);
-  if(drag.out){ctx.font='14px "Mochiy Pop One",sans-serif';ctx.textAlign='center';ctx.lineJoin='round';ctx.lineWidth=5;ctx.strokeStyle='#fff';const t=on?'はなすと キャンセル':'ここに もどすと キャンセル';const ty=SY-R-14;ctx.strokeText(t,SX,ty);ctx.fillStyle=on?'#c22a6e':'#7a3a5a';ctx.fillText(t,SX,ty)}ctx.restore()}
+ if(drag&&state==='aim'){const R=gr+CANCEL/DRG*VIS,on=drag.out&&cz;ctx.save();ctx.lineWidth=on?6:4;ctx.setLineDash(on?[]:[9,8]);ctx.lineDashOffset=-frame*.6;ctx.fillStyle=on?'rgba(255,255,255,.55)':'rgba(255,255,255,.22)';ctx.strokeStyle=on?'#ff3d6e':'rgba(255,255,255,.95)';ctx.beginPath();ctx.arc(SX,SY,R,0,7);ctx.fill();ctx.stroke();ctx.setLineDash([]);ctx.restore()}
  if(state==='aim'&&cur>=0&&!used[cur]){const g=GU[bag[cur]];if(cz&&drag.out)ctx.globalAlpha=.55;drawG(ctx,{k:bag[cur],x:px,y:py,r:g.r,a:-.2,t:0,vx:drag?-drag.dx*.25:0,vy:drag?-drag.dy*.25:0,sq:drag?0:(RM?0:Math.max(0,Math.sin(beat()*Math.PI*2))*.05)});
   ctx.globalAlpha=1;
   if(drag&&cz&&drag.out){ctx.lineCap='round';ctx.lineWidth=6;ctx.strokeStyle='#ff3d6e';const k=10;ctx.beginPath();ctx.moveTo(px-k,py-k);ctx.lineTo(px+k,py+k);ctx.moveTo(px+k,py-k);ctx.lineTo(px-k,py+k);ctx.stroke()}
-  else if(drag){const p=pw(drag.dx,drag.dy),full=p>=1;ctx.lineCap='round';ctx.lineWidth=7;ctx.strokeStyle='rgba(255,255,255,.75)';ctx.beginPath();ctx.arc(px,py,g.r+12,0,7);ctx.stroke();ctx.strokeStyle=full?GOLD:'#ff3d6e';ctx.beginPath();ctx.arc(px,py,g.r+12,-Math.PI/2,-Math.PI/2+Math.PI*2*p);ctx.stroke();
-   ctx.font='15px "Mochiy Pop One",sans-serif';ctx.textAlign='center';ctx.lineJoin='round';ctx.lineWidth=5;ctx.strokeStyle='#fff';const tx=full?'MAX!':Math.round(p*100)+'%';ctx.strokeText(tx,px,py-g.r-24);ctx.fillStyle=full?GOLD:'#c22a6e';ctx.fillText(tx,px,py-g.r-24)}}
+  else if(drag){const p=pw(drag.dx,drag.dy),full=p>=1;/* 輪は左はし（x=62）で切れない太さ */ctx.lineCap='round';ctx.lineWidth=6;ctx.strokeStyle='rgba(255,255,255,.75)';ctx.beginPath();ctx.arc(px,py,g.r+6.5,0,7);ctx.stroke();ctx.strokeStyle=full?GOLD:'#ff3d6e';ctx.beginPath();ctx.arc(px,py,g.r+6.5,-Math.PI/2,-Math.PI/2+Math.PI*2*p);ctx.stroke();}}
  ctx.strokeStyle='#e0367f';ctx.lineWidth=Math.max(3,7-pull*4);ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(SX+24,SY-4);ctx.stroke();
  fork(SX,SY+44,SX+24,SY-4);
+ let A=null;
  if(drag&&!cz&&Math.hypot(drag.dx,drag.dy)>12){
-  const c=GU[bag[cur]].c,A=aimLine(bag[cur],drag.dx,drag.dy);
-  for(const [x,y,i] of A.pts){ctx.globalAlpha=Math.max(0,1-i/135);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,Math.max(1.5,6-i/30),0,7);ctx.fill();ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,Math.max(1,4-i/40),0,7);ctx.fill()}
+  const c=GU[bag[cur]].c,cd=dotC(bag[cur]);A=aimLine(bag[cur],drag.dx,drag.dy);
+  for(const [x,y,i] of A.pts){if(Math.hypot(x-px,y-py)<gr+16||onFork(x,y,12))continue;/* グミ・ぱちんこに重なる点は描かない */ctx.globalAlpha=Math.max(0,1-i/135);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,Math.max(1.5,6-i/30),0,7);ctx.fill();ctx.fillStyle=cd;ctx.beginPath();ctx.arc(x,y,Math.max(1,4-i/40),0,7);ctx.fill()}
   ctx.lineCap='round';
   for(const [x,y] of A.cut){/* ひもが切れる所：ひもを横切る短い線 */ctx.globalAlpha=.95;ctx.beginPath();ctx.moveTo(x-10,y+5);ctx.lineTo(x+10,y-5);ctx.strokeStyle='#fff';ctx.lineWidth=8;ctx.stroke();ctx.strokeStyle=c;ctx.lineWidth=3.5;ctx.stroke()}
   if(A.hit&&!A.via&&!A.hit.mv&&A.hit.k!=='w'&&A.hit.k!=='p'){/* 最初にぶつかる所：グミと同じ大きさの輪。しかけを通る時・動く相手には出さない */ctx.beginPath();ctx.arc(A.x,A.y,gr-1,0,7);ctx.globalAlpha=.22;ctx.fillStyle='#fff';ctx.fill();ctx.globalAlpha=.75;ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.stroke();ctx.globalAlpha=.85;ctx.strokeStyle=c;ctx.lineWidth=2.5;ctx.stroke()}
   ctx.globalAlpha=1;
  }
+ if(drag&&state==='aim')pullLabel(px,py,gr,cz,A);else lab=null;
 }
 function drawHand(){
  const T=(frame%120)/120,e=T<.15?0:T>.75?1:(T-.15)/.6,ease=1-(1-e)**3;
@@ -1720,14 +1751,14 @@ const wpos=ev=>({x:(ev.clientX-ox)/sc,y:(ev.clientY-oy)/sc});
 let bandAnim=null,lastStretch=0;
 cv.addEventListener('pointerdown',ev=>{
  ac();
- if(state==='aim'&&cur>=0&&!used[cur]){const q=wpos(ev);bandAnim&&bandAnim.stop();band=0;drag={sx:q.x,sy:q.y,dx:0,dy:0};cv.setPointerCapture(ev.pointerId)}
+ if(state==='aim'&&cur>=0&&!used[cur]){const q=wpos(ev);bandAnim&&bandAnim.stop();band=0;drag={sx:q.x,sy:q.y,dx:0,dy:0,fx:q.x,fy:q.y};cv.setPointerCapture(ev.pointerId)}
  else if(state==='fly'&&!(VS&&VS.remote)){if(flyTap()){if(VS&&VS.mode==='coop'){const me=vsMe();const sh=me&&me.presence.shot;if(sh)VS.R.presence({shot:Object.assign({},sh,{tap:frame-VS.f0})}).catch(()=>{})}}}
  else if(state==='watch')hint('あいての番です。見ていてね',1200);
 });
 cv.addEventListener('pointermove',ev=>{
  if(!drag)return;const q=wpos(ev);let dx=drag.sx-q.x,dy=drag.sy-q.y;
  const l=Math.hypot(dx,dy);if(l>DRG){const L=DRG+rubber(l-DRG,140);dx*=L/l;dy*=L/l}
- drag.dx=dx;drag.dy=dy;
+ drag.dx=dx;drag.dy=dy;drag.fx=q.x;drag.fy=q.y;
  const cz=l<CANCEL;if(!cz&&!drag.out)drag.out=1;if(drag.out&&cz!==!!drag.cz){drag.cz=cz;sfx('tap');if(cz)hint('はなすと キャンセル。グミを えらびなおせるよ',1400)}
  const pp=pw(dx,dy),s8=Math.floor(pp*8);if(s8!==lastStretch){if(s8===8)sfx('max');else if(s8)sfx('stretch',pp);lastStretch=s8}
 });

@@ -129,6 +129,7 @@ input[type=range]{width:55%;accent-color:var(--pink);height:32px}
 @keyframes kp{0%{opacity:0;transform:translateX(-50%) scale(.8)}10%{opacity:1;transform:translateX(-50%) scale(1.08)}20%{transform:translateX(-50%) scale(1)}80%{opacity:1}100%{opacity:0}}
 #dirs{position:absolute;left:50%;top:50%;width:0;height:0}
 .dir{position:absolute;left:-95px;top:-95px;width:190px;height:190px;border-radius:50%;border:12px solid transparent;border-top-color:#ff1f4f;filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 10px rgba(255,0,60,.95));transition:opacity .7s linear .55s}.dir::after{content:'';position:absolute;left:50%;top:-34px;margin-left:-13px;border:13px solid transparent;border-bottom:16px solid #ff1f4f;filter:drop-shadow(0 0 2px #fff)}
+.dir.nw{left:-112px;top:-112px;width:224px;height:224px;border-width:22px;border-top-color:#ff1f4f;transition:none;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 2px #fff) drop-shadow(0 0 12px rgba(255,0,60,.95))}.dir.nw::after{top:-50px;margin-left:-20px;border-width:20px;border-bottom-width:26px}
 #dmg{position:absolute;inset:0;overflow:hidden}
 .dn{position:absolute;left:0;top:0;font-family:'Mochiy Pop One',sans-serif;font-size:20px;-webkit-text-stroke:2px var(--dd);paint-order:stroke fill;will-change:transform;white-space:nowrap}
 .dn.h{color:var(--lemon);font-size:28px}
@@ -3757,6 +3758,44 @@ const _up22=update;update=function(dt){const h=P.heal;_up22(dt);
   }
   const on=P.heal>0&&P.alive&&state=='play';if(on)hlDraw();hlShow(on);};
 const _st22=start;start=function(...a){hlRel=hlQ=null;hlShow(false);hlB.classList.remove('hstop');hlB.style.setProperty('--hp',0);return _st22(...a);};
+/* ================= 23: 撃たれ始めの「気づく時間」（周036） =================
+   見えない相手に撃たれ始めて2〜3秒で終わり、ふり向くことも隠れることもできなかった。ひとりの試合で、6秒ぶりにベアの弾が当たった時だけ、
+   最初の2.5秒はベアの弾の被害を3割にし、その間は体力1をのこす（体力が少ない時の1発目で、気づく前に終わらない）。動く・大きく向きを変える・撃つ、の どれもない間は 0.7秒で終わり、被害もへらさない・合図だけ（立つだけの人が得をしない）。
+   自分から先に撃った・当てた相手の弾、着地の猶予の間、嵐・パンチ・カート・協力・チーム・チャレンジは今までどおり */
+const NW={gap:6,len:2.5,still:.7,k:.3,ks:1,mvT:-99,px:0,pz:0,pt:-99,mine:8,f0:-99,l0:-99,on:false,re:false,x:0,z:0,yaw:0,src:null,hit:new Map(),arc:new Map()};
+const nwSolo=()=>state=='play'&&!CH&&!TEAM&&!CO.live&&!P.car;
+const nwClr=()=>{NW.f0=NW.l0=NW.mvT=NW.pt=-99;NW.on=NW.re=false;NW.src=null;NW.hit.clear();for(const o of NW.arc.values())o.el.remove();NW.arc.clear();};
+const nwReact=()=>{if(!NW.re&&NW.on&&(Math.hypot(P.x-NW.x,P.z-NW.z)>.4||Math.abs(Math.atan2(Math.sin(P.yaw-NW.yaw),Math.cos(P.yaw-NW.yaw)))>.45||LN.shot>NW.f0))NW.re=true;return NW.re;};
+const nwLive=()=>NW.on&&gameT-NW.f0<(nwReact()?NW.len:NW.still);
+const nwMine=b=>gameT-(NW.hit.has(b)?NW.hit.get(b):-99)<NW.mine;   // 自分がさきに当てた・ねらって撃った相手（気づく時間の間の撃ち返しは数えない。撃ち返すと守りが消えるため）
+// 弾だけを見分ける（パンチとカートは fireShot を通らない）。自分が撃った時は、ねらいの近く（約10度）にいたベアを「自分からしかけた相手」にする
+let nwShot=null;
+const _fs23=fireShot;fireShot=function(a,dirs,...r){
+  if(a!==P){nwShot=a;try{return _fs23(a,dirs,...r);}finally{nwShot=null;}}
+  if(nwSolo()&&!nwLive()){const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);for(const b of A)if(b!==P&&b.alive&&b.phase=='ground'){const dx=b.x-P.x,dz=b.z-P.z,d=Math.hypot(dx,dz);if(d<60&&(dx*fx+dz*fz)/(d||1)>.985&&los(P.x,eyeY(P),P.z,b.x,b.y+1,b.z))NW.hit.set(b,gameT);}}
+  return _fs23(a,dirs,...r);};
+const _dm23=damage;damage=function(t,amt,src,...r){
+  if(src===P&&t&&t!==P&&!nwLive())NW.hit.set(t,gameT);
+  if(t!==P||!src||src!==nwShot||!P.alive||!nwSolo())return _dm23(t,amt,src,...r);
+  if(gameT-NW.l0>NW.gap){NW.on=!graceNow()&&!nwMine(src);NW.f0=gameT;NW.re=NW.on&&gameT-NW.mvT<.5;NW.x=P.x;NW.z=P.z;NW.yaw=P.yaw;}
+  NW.l0=gameT;
+  if(nwLive()&&!nwMine(src)){amt=nwReact()?Math.min(amt*NW.k,Math.max(0,P.hp-1)):amt*NW.ks;NW.src=src;}
+  try{return _dm23(t,amt,src,...r);}finally{NW.src=null;}};
+// 合図: いつもの赤い弧を、気づく時間の間は 太く・消さずに残す。ふり向くと弧も回り、相手（当てられた時の場所）が正面に来ると真上に来る。1体に1本
+const _hf23=hurtFx;hurtFx=function(amt,src,...r){const x=_hf23(amt,src,...r);
+  if(src&&src===NW.src){const n=$('dirs').lastElementChild,o=NW.arc.get(src);if(n)n.remove();for(const e of[...$('dirs').children])if(e.nwSrc===src&&!e.classList.contains('nw'))e.remove();   // 反応する前に出た細い弧も消す（同じ相手に2本出さない）
+   
+    if(o){o.x=src.x;o.z=src.z;o.t=gameT;}
+    else{const el=document.createElement('div');el.className='dir nw';$('dirs').appendChild(el);NW.arc.set(src,{el,x:src.x,z:src.z,t:gameT});}
+    nwArc();}else if(src){const n=$('dirs').lastElementChild;if(n&&!n.classList.contains('nw'))n.nwSrc=src;}
+  return x;};
+function nwArc(){const live=P.alive&&state=='play';
+  for(const[b,o]of NW.arc){if(!live||!b.alive||gameT-o.t>1&&!nwLive()||gameT-o.t>NW.len){o.el.remove();NW.arc.delete(b);continue;}
+    const dx=o.x-P.x,dz=o.z-P.z,fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);o.el.style.transform=`rotate(${Math.atan2(dz*fx-dx*fz,dx*fx+dz*fz)}rad)`;}}
+const _up23=update;update=function(dt){_up23(dt);if(gameT-NW.pt>=.25){if(gameT-NW.pt<.5&&P.phase=='ground'&&Math.hypot(P.x-NW.px,P.z-NW.pz)>.4)NW.mvT=gameT;NW.pt=gameT;NW.px=P.x;NW.pz=P.z;}   // 今 歩いているか
+  if(NW.on&&!NW.re)nwReact();if(NW.arc.size)nwArc();};
+const _st23=start;start=function(...a){nwClr();return _st23(...a);};
+window.__NW={NW,live:()=>nwLive()};
 }
 </script>
 </body></html>

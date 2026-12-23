@@ -117,6 +117,8 @@ body.touch .keys{display:none}
 .node .disc{width:4.6rem;height:4.6rem;border-radius:50%;display:grid;place-items:center;font-size:1.7rem;font-weight:900;color:#fff;background:linear-gradient(#5a2a55,#3b1238);box-shadow:0 .35rem 0 #1d0619,inset 0 2px 0 rgba(255,255,255,.25),0 .6rem 1.2rem rgba(0,0,0,.4)}
 .node.done .disc{background:linear-gradient(#ff86a6,#ff3d6e);box-shadow:0 .35rem 0 var(--pinkD),inset 0 2px 0 rgba(255,255,255,.45),0 .6rem 1.2rem rgba(0,0,0,.4)}
 .node.next .disc{background:#fff;color:var(--pinkD);box-shadow:0 .35rem 0 #d9c4cf,0 0 0 .3rem var(--pink),0 .6rem 1.2rem rgba(0,0,0,.4)}
+/* いまいる面（一時停止から）／最後に遊んだ面（全クリア後のホームから）。グミが乗って白い輪がつく */
+.node.cur:not(.next) .disc{box-shadow:0 .35rem 0 var(--pinkD),0 0 0 .25rem #fff,0 .6rem 1.2rem rgba(0,0,0,.4)}
 .node .nm{font-weight:900;font-size:.95rem;line-height:1.2;text-align:center;text-shadow:0 1px 4px rgba(0,0,0,.6)}
 .node .cap{color:var(--sub);max-width:9.5em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stars{display:flex;gap:.15rem}
@@ -146,6 +148,8 @@ body.touch .keys{display:none}
 body.touch.playing #pad{display:flex}
 /* 一時停止・マップなどが開いている間は隠し、タップも取らない。display を消すとカメラの位置の計算（#btns の高さ）が変わるので visibility で隠す */
 body.away #pad{visibility:hidden}
+/* ホームの丸いボタン（ご意見・他のグミゲーム）も、マップなどのシートの上には出さない */
+body.away .ggmo-fab,body.away .ggfb-fab{visibility:hidden}
 #dpad{position:relative;flex:1;max-width:12rem;height:7rem;display:flex;gap:.6rem;align-items:flex-end;padding-right:.5rem}
 #dpad span{flex:1;height:6rem;border-radius:999px;display:grid;place-items:center;transition:transform 100ms ease-out,background 100ms ease-out}
 #dpad span.on{transform:scale(.95);background:rgba(255,255,255,.3)}
@@ -173,6 +177,11 @@ body.gw #sClear .mb,body.gw #sClear .rkChip,body.gw #pop .mb{opacity:.45;transfo
  .logo{margin-top:0}.logo h1{font-size:2.8rem}
  #home .bottom{flex-direction:row;flex-wrap:wrap;max-width:40rem}
  #home .cta{flex:1 1 16rem;min-height:4rem}#home .duo{flex:1 1 16rem}
+ /* 一時停止は2列×3段（高さ320pxでも全部見える）。max-height は文字を大きくした時の保険 */
+ #pop{width:min(28rem,calc(100% - 1.25rem - env(safe-area-inset-left) - env(safe-area-inset-right)));padding:.75rem 1rem 1rem;max-height:calc(100% - 4rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto}
+ #pop h2{margin-bottom:.5rem;font-size:1.2rem}
+ #pop .col{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
+ #pop .mb{min-height:3rem}
 }
 @media (max-width:370px){html{font-size:93%}}
 @media (prefers-reduced-motion:reduce){.tap,.cta,.ab,#dpad span{transition:none}body.gw #sClear .mb,body.gw #sClear .rkChip,body.gw #pop .mb{transform:none}#banner.show{animation-name:bnf}@keyframes bnf{0%,100%{opacity:0}15%,80%{opacity:1}}}
@@ -1332,15 +1341,16 @@ function mkSheet(id,dismiss){const el=$(id),s={id,el,dismiss,open:false,h:600,sp
 function openSheet(id){for(const k in sheets)if(k!==id&&sheets[k].open)closeSheet(k);const s=sheets[id];if(!s.open)guardArm();
  s.el.style.visibility='visible';s.h=s.el.offsetHeight+30;if(!s.open&&s.sp.rest&&s.sp.x>s.h)s.sp.x=s.h;
  s.open=true;s.sp.t=0;s.sp.cfg(1,.35);hideToast();if(RM.matches){s.sp.x=0;s.sp.v=0}}
-function closeSheet(id,flick){const s=sheets[id];if(!s||!s.open)return;s.open=false;s.sp.t=s.h;if(!flick)s.sp.cfg(1,.28);if(RM.matches){s.sp.x=s.h;s.sp.v=0}
+function closeSheet(id,flick){const s=sheets[id];if(!s||!s.open)return;s.open=false;s.drag=null;/* なぞっている途中で閉じても、指を離した時に開き直さない */s.sp.t=s.h;if(!flick)s.sp.cfg(1,.28);if(RM.matches){s.sp.x=s.h;s.sp.v=0}
  if(id==='#sMap'&&state==='pause')openPop()}
 const anySheet=()=>Object.values(sheets).find(s=>s.open);
 mkSheet('#sMap',true);mkSheet('#sFlavor',true);mkSheet("#sClear",false);mkSheet("#sRank",true);mkSheet("#sMulti",true);
 
 /* 一時停止ポップ：押したボタンから広がり、同じ道で戻る */
 const popS=new Spring(0);let popOpen=false;
-function openPop(){if(!popOpen)guardArm(POP_MS);popOpen=true;popS.t=1;popS.cfg(1,.35);$('#pop').style.visibility='visible';if(RM.matches)popS.x=1}
-function closePop(){popOpen=false;popS.t=0;popS.cfg(1,.22);if(RM.matches)popS.x=0}
+function openPop(){if(!popOpen)guardArm(POP_MS);popOpen=true;popS.t=1;popS.cfg(1,.35);$('#pop').style.visibility='visible';$('#pop').style.pointerEvents='';if(RM.matches)popS.x=1}
+// 消えていく途中の札は押せない（遊びが動いたままマップが開くのを防ぐ）
+function closePop(){popOpen=false;$('#pop').style.pointerEvents='none';popS.t=0;popS.cfg(1,.22);if(RM.matches)popS.x=0}
 /* トースト */
 const toastS=new Spring(0);let toastT=0;
 function toast(msg,ms=2200){const t=$('#toast');t.textContent=msg;toastS.t=1;clearTimeout(toastT);toastT=setTimeout(hideToast,ms)}
@@ -1395,7 +1405,7 @@ function abilityUI(){
  if(!has('s'))setStick(false)}
 function seen(a){if(L&&L.nw===a&&!save.seen[a]){save.seen[a]=1;persist()}$(a==='q'?'#kSquash':'#kStick').classList.remove('new')}
 
-function start(i){ac();for(const k in sheets)closeSheet(k);closePop();state='play';load(i);setPlaying(true);abilityUI();
+function start(i){ac();state='play';for(const k in sheets)closeSheet(k);closePop();load(i);if(i<LEVELS.length&&save.last!==i){save.last=i;persist()}setPlaying(true);abilityUI();
  kL=kR=tL=tR=0;In.jump=In.sq=false;syncLR();
  const b=$('#banner');$('#bnK').textContent=i>=100?`きょうりょく ${i-99}　${L.sub}`:`STAGE ${i+1}　${L.sub}`;$('#bnT').textContent=L.name;b.classList.remove('show');void b.offsetWidth;b.classList.add('show');bnR=null;requestAnimationFrame(()=>{placeBanner();const r=$('#bnT').getBoundingClientRect(),q=$('#bnK').getBoundingClientRect(),c=cv.getBoundingClientRect(),w=Math.max(r.width,q.width);bnR={X:r.left+r.width/2-c.left,Y:(q.top+r.bottom)/2-c.top-6,wd:w,ht:r.bottom-q.top+12,t:performance.now()+1700}});
  const nw=L.nw&&!save.seen[L.nw]?L.nw:null;
@@ -1403,6 +1413,8 @@ function start(i){ac();for(const k in sheets)closeSheet(k);closePop();state='pla
  netStart(i)}
 
 function nextStage(){for(let i=0;i<LEVELS.length;i++)if(!save.cleared[i])return i;return LEVELS.length-1}
+// マップでグミが乗る面：一時停止中はいまの面。それ以外は次に遊ぶ面（全クリアなら最後に遊んだ面）。協力面はマップに無いので次に遊ぶ面
+function mapAt(){if(state==='pause'&&li<LEVELS.length)return li;const nx=nextStage();return save.cleared[nx]&&LEVELS[save.last]?save.last:nx}
 function toTitle(openMap){state='title';guardArm();dropHeld();hideToast();closePop();for(const k in sheets)closeSheet(k);load(0);P.x=L.start[0]+3.5;setPlaying(false);renderHome();jellyLogo();if(typeof netLeave==='function'&&!MP.mode){netLeave();lobbyPresence()}if(openMap)setTimeout(showMap,60)}
 const totalStars=()=>Object.entries(save.cleared).reduce((a,[i,c])=>a+starsOf(+i,c.sugar),0);
 const unlocked=i=>i===0||!!save.cleared[i-1];
@@ -1438,14 +1450,14 @@ function drawPreview(){const pc=$('#prevCv');if(!pc||!sheets['#sFlavor'].open||!
  const sv={cx,T,cam:{...cam}};cx=g;T=54;cam={x:P.x-240/54/2,y:P.y+P.h/2-160/54+.35};g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,240,160);
  g.fillStyle='rgba(255,255,255,.08)';g.beginPath();g.ellipse(120,150,70,10,0,0,TAU);g.fill();
  const oy=P.onG;P.onG=true;try{drawPlayer()}catch(e){}P.onG=oy;cx=sv.cx;T=sv.T;cam=sv.cam}
-function renderMap(nx){
+function renderMap(nx){const at=mapAt();
  const n=LEVELS.length,step=124,H=n*step+60,xs=[28,72,30,70,28,72,30,70,32,50];
  const pts=LEVELS.map((_,i)=>[xs[i%xs.length],H-60-i*step]);
  let d=`M ${pts[0][0]} ${pts[0][1]}`;for(let i=1;i<n;i++){const a=pts[i-1],b=pts[i],my=(a[1]+b[1])/2;d+=` C ${a[0]} ${my} ${b[0]} ${my} ${b[0]} ${b[1]}`}
  $('#map').style.height=H+'px';
  $('#map').innerHTML=`<svg class="path" viewBox="0 0 100 ${H}" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="14" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="${d}" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="3" stroke-dasharray="2 12" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`+
  LEVELS.map((l,i)=>{const c=save.cleared[i],st=c?starsOf(i,c.sugar):0,[x,y]=pts[i],lk=!unlocked(i),m=c&&c.time<NO_T?medalOf(i,c.time):'';
-  return `<button class="node tap ${c?'done':''} ${i===nx&&!c?'next':''} ${lk?'locked':''}" data-i="${i}" style="left:${x}%;top:${y}px" ${lk?'aria-disabled="true"':''}>${i===nx&&!lk?`<span class="me" style="background:${FLAVORS[save.flavor].c}"></span>`:''}<span class="disc">${lk?LOCK.replace(/12/g,'26'):i+1}</span><span class="stars">${[0,1,2].map(k=>STAR(k<st)).join('')}</span><span class="nm">${l.name}</span><span class="cap">${c&&c.time<NO_T?`<i class="medal md ${m==='g'?'':m}"></i>${fmt1(c.time)}`:lk?'まだ遊べません':l.sub}</span></button>`}).join('')}
+  return `<button class="node tap ${c?'done':''} ${i===nx&&!c?'next':''} ${lk?'locked':''} ${i===at?'cur':''}" data-i="${i}" ${i===at?'aria-current="true"':''} style="left:${x}%;top:${y}px" ${lk?'aria-disabled="true"':''}>${i===at?`<span class="me" style="background:${FLAVORS[save.flavor].c}"></span>`:''}<span class="disc">${lk?LOCK.replace(/12/g,'26'):i+1}</span><span class="stars">${[0,1,2].map(k=>STAR(k<st)).join('')}</span><span class="nm">${l.name}</span><span class="cap">${c&&c.time<NO_T?`<i class="medal md ${m==='g'?'':m}"></i>${fmt1(c.time)}`:lk?'まだ遊べません':l.sub}</span></button>`}).join('')}
 
 function win(){if(L.coop)return coopWin();if(MP.mode==='race')MP.raceDone=1;state='clear';dropHeld();hideToast();SFX.clear();for(let i=0;i<30;i++)sparkle(P.x+(Math.random()-.5)*2,P.y+(Math.random()-.5)*2);
  const got=sug.filter(s=>s.got).length,prev=save.cleared[li],st=starsOf(li,got),starsBefore=totalStars();
@@ -1465,10 +1477,13 @@ function win(){if(L.coop)return coopWin();if(MP.mode==='race')MP.raceDone=1;stat
   starSp.forEach((s,k)=>setTimeout(()=>{if(state!=='clear')return;s.t=1;if(RM.matches)s.x=1;if(k<st){const f=mtof(pent(5+k*2));tone('triangle',f,f,.22,.14,0,{wet:.35});tone('sine',f*2,f*2,.3,.05,.03,{wet:.4});buzz(14)}},380+k*230))},650)}
 
 function pause(){if(state!=='play')return;state='pause';dropHeld();renderHome();openPop()}
-function resume(){closePop();if(sheets['#sMap'].open)closeSheet('#sMap');state='play';last=performance.now()}
+// 先に state を進める（一時停止のままマップを閉じると、closeSheet が一時停止の札を出し直す）
+function resume(){if(state==='pause'){state='play';last=performance.now()}closePop();closeSheet('#sMap')}
 
 $('#hPlay').addEventListener('click',()=>start(nextStage()));
-function showMap(){renderHome();openSheet('#sMap');const bd=$('#sMap .bd'),nd=$('#map .node.next')||$('#map .node');if(nd)bd.scrollTop=nd.offsetTop-bd.clientHeight*.55}
+// グミの頭から面の名前の下までを、見える枠のまん中へ。枠と丸の差で測るので、シートが動いている途中でもずれない
+function showMap(){renderHome();openSheet('#sMap');const bd=$('#sMap .bd'),nd=$('#map .node.cur');if(!nd)return;
+ const v=bd.getBoundingClientRect(),a=(nd.querySelector('.me')||nd).getBoundingClientRect().top,z=nd.getBoundingClientRect().bottom;bd.scrollTop+=(a+z)/2-(v.top+v.bottom)/2}
 $('#hStages').addEventListener('click',showMap);
 $('#hFlavor').addEventListener('click',()=>{save.seenItems=save.seenItems||{};for(const x of [...FLAVORS,...ACCS])if(x.need&&x.need<=totalStars())save.seenItems[x.n]=1;persist();renderHome();openSheet('#sFlavor')});
 $('#hHome').addEventListener('click',()=>{const s=anySheet();if(s&&s.dismiss)closeSheet(s.id)});

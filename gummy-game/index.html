@@ -1111,24 +1111,45 @@ function world(){
 function shadow(x,y,r){const k=Math.max(.15,1-Math.max(0,G-y)/400);ctx.fillStyle=`rgba(90,30,40,${.22*k})`;ctx.beginPath();ctx.ellipse(x,G+1,r*k,r*.28*k,0,0,7);ctx.fill()}
 function fork(x1,y1,x2,y2){ctx.lineCap='round';ctx.strokeStyle='#fff';ctx.lineWidth=12;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.strokeStyle='#ff3d6e';ctx.setLineDash([7,9]);ctx.stroke();ctx.setLineDash([])}
 // ねらいの予測線：stepP と同じ刻み（1コマを4つに分ける）で進め、最初にぶつかる所で止める。読むだけで、物も乱数も動かさない
-// 物は「いまある場所」で見る。風・水・じしゃく・ワープ・輪・ガム・シャボン玉・ななめ板・大砲・火は あつかわない（線は そのまま通る）。そこに入ったら via を立て、その先の輪と ひもの印は出さない（うその場所をささない）
+// 物は「いまある場所」で見る。動く台(mv)のある面だけは「弾がそこへ着く時の場所」で見る（下の aimFut）。風・水・じしゃく・ワープ・輪・ガム・シャボン玉・ななめ板・大砲・火は あつかわない（線は そのまま通る）。そこに入ったら via を立て、その先の輪と ひもの印は出さない（うその場所をささない）
+// 動く台の少し先：台・台にのっている物・ぴょんぴょん菌・ふうせん菌の写しを作り、go(n) で nコマ後の場所へ動かす（式は physWorld と同じ。本物は動かさない）。動く台のない面は null
+function aimFut(){
+ if(!B.some(b=>b.mv&&!b.dead))return null;
+ const M=[],H=[],cp=o=>Object.assign({},o,{o}),BB2=B.map(b=>{if(!b.mv||b.dead)return b;const c=cp(b);c.rd=[];M.push(c);return c});
+ const EE=E.map(e=>{if(e.dead)return e;const c=cp(e),m=!e.bal&&M.find(m=>Math.abs(e.y+e.r-m.y)<3&&e.x>m.x-4&&e.x<m.x+m.w+4);if(m){m.rd.push(c);c.on=m}else if(e.bal||e.k==='p'&&(e.hopping||e.y+e.r>=G-.5))H.push(c);return c});
+ BB2.forEach((b,i)=>{if(b.dead||b.mv||b.fix)return;const m=M.find(m=>Math.abs(b.y+b.h-m.y)<2&&b.x+b.w>m.x&&b.x<m.x+m.w);if(m){const c=BB2[i]=cp(b);c.on=m;m.rd.push(c)}});
+ const goM=n=>{for(const c of M){const m=c.mv,a=((mvT+n)/m.per+m.ph)*Math.PI*2;c.x=m.x0+Math.sin(a)*m.dx;c.y=m.y0+(m.c?Math.cos(a):Math.sin(a))*m.dy;for(const q of c.rd){q.x=q.o.x+c.x-c.o.x;q.y=q.o.y+c.y-c.o.y}}};
+ return{B:BB2,E:EE,M,goM,go(n){if(!n)return;goM(n);
+  for(const e of H){if(e.bal){const h=e.o.ph+.06*n;e.y=e.by+Math.sin(h*.8)*6;if(e.dx)e.x=e.bx+Math.sin(h*.35)*e.dx;continue}
+   if(!e.hopping){if(++e.hop<90)continue;e.hop=0;e.vy=-7.5;e.hopping=1}e.vy+=GR;e.y+=e.vy;if(e.y+e.r>=G){e.y=G-e.r;e.vy=0;e.hopping=0}}}}}
 function aimLine(k,dx,dy){
- const g=GU[k],r=g.r,L=launchOf(k,dx,dy),o={pts:[],cut:[],hit:null,via:0,x:L.x,y:L.y,t:0},cutB=[],N=4,gy=k==='marosh'?GR*.26:GR;let x=L.x,y=L.y,vx=L.vx,vy=L.vy,room=1e9;const q={x,y};
+ const g=GU[k],r=g.r,L=launchOf(k,dx,dy),o={pts:[],cut:[],hit:null,via:0,x:L.x,y:L.y,t:0},cutB=[],N=4,gy=k==='marosh'?GR*.26:GR;let x=L.x,y=L.y,vx=L.vx,vy=L.vy,room=1e9;const q={x,y},F=aimFut(),BS=F?F.B:B,ES=F?F.E:E;o.fu=[];
  const inB=w=>x>w.x&&x<w.x+w.w&&y>w.y&&y<w.y+w.h,near=(px,py,R)=>Math.hypot(x-px,y-py)<R;
  const via=()=>WD.some(inB)||WT.some(inB)||MG.some(m=>near(m.x,m.y,m.R))||WP.some(w=>near(w.ax,w.ay,30)||near(w.bx,w.by,30))||GM.some(a=>near(a.x,a.y,a.L))||SH.some(q=>near(q.x,q.y,28))||FI.some(c=>near(c.x,c.y-14,r+14))||BB.some(b=>near(b.x,b.y,r*.6+BR))||CN.some(c=>near(c.x,c.ey,20+r*.6))||
   DF.some(d=>{const ex=d.x2-d.x1,ey=d.y2-d.y1,t=Math.max(0,Math.min(1,((x-d.x1)*ex+(y-d.y1)*ey)/(ex*ex+ey*ey)));return near(d.x1+ex*t,d.y1+ey*t,r+6)});
+ // 影を見せる台：当たる台と、「いま」は線の上にいるが 着く時には どいている台
+ const snap=m=>({m:m.o,d:Math.hypot(m.x-m.o.x,m.y-m.o.y),x:m.x,y:m.y,rd:m.rd.filter(c=>c.r).map(c=>[c.x,c.y,c.r])}),
+  pass=()=>{for(const m of F.M)if(!o.fu.some(f=>f.m===m.o)&&(!g.ghost&&circBox(q,m.o,r)||m.rd.some(c=>c.r&&Math.hypot(x-c.o.x,y-c.o.y)<r+c.r)))o.fu.push(snap(m))};
+ /* ひもを切る線なら、荷物が台の高さまで落ちた時の 台と荷物の場所も見せる（重なれば当たる） */
+ const drop=(b,n)=>{let y=b.y,v=0;for(let j=1;j<160&&y+b.h<G;j++){v+=GR;y+=v;F.goM(n+j);const m=F.M.find(m=>b.x+b.w>m.o.mv.x0-Math.abs(m.o.mv.dx)&&b.x<m.o.mv.x0+Math.abs(m.o.mv.dx)+m.w&&b.y+b.h<m.y&&y+b.h>=Math.min(m.y,...m.rd.map(c=>c.r?c.y-c.r*.5:c.y)));if(m){o.dp={...snap(m),d:99,ld:[b.x,y,b.w,b.h]};break}}F.goM(n)};
  const at=()=>{
   if(!o.via&&via())o.via=1;
   if(!o.via)for(const b of B)if(b.rope&&!cutB.includes(b)&&ropeHit(b,x,y,r+8)){cutB.push(b);o.cut.push([b.x+b.w/2,Math.max(b.rope,Math.min(b.y,y))])}
-  for(const e of E)if(!e.dead&&Math.hypot(x-e.x,y-e.y)<r+e.r)return e;
+  for(const e of ES)if(!e.dead&&Math.hypot(x-e.x,y-e.y)<r+e.r)return e;
   for(const n of PEN){const c=penB(n);if(Math.hypot(x-c.x,y-c.y)<r+n.r)return n}
-  if(!g.ghost){q.x=x;q.y=y;for(const b of B)if(!b.dead&&!(b.t==='t'&&b.key===k)&&x+r>b.x&&x-r<b.x+b.w&&y+r>b.y&&y-r<b.y+b.h&&circBox(q,b,r))return b}
+  if(!g.ghost){q.x=x;q.y=y;for(const b of BS)if(!b.dead&&!(b.t==='t'&&b.key===k)&&x+r>b.x&&x-r<b.x+b.w&&y+r>b.y&&y-r<b.y+b.h&&circBox(q,b,r))return b}
   return y+r>G?'floor':null};
- for(let i=1;i<130;i++){vy+=gy;if(k==='marosh')vx*=.998;
-  for(let s=0;s<N;s++){x+=vx/N;y+=vy/N;if(o.hit=at()){o.x=x;o.y=y;o.t=i;return o}if(x+r>W+5&&vx>0){if(g.e>.6){/* よくはねるグミでも、壁のあとの線は前の版（はね返り0.6）より長くしない */room=0;for(let j=i,h=y,v=vy;j<130&&h<G;j++){room+=Math.hypot(vx*.6,v);v+=gy;h+=v}}vx=-vx*g.e;x=W+5-r}/* 右の壁は stepP と同じ はね方 */}
+ for(let i=1;i<130;i++){vy+=gy;if(k==='marosh')vx*=.998;if(F)F.go(i-1);/* 弾の1コマ目は、台がまだ いまの場所 */
+  for(let s=0;s<N;s++){x+=vx/N;y+=vy/N;{const c0=cutB.length;o.hit=at();if(F&&!o.dp&&cutB.length>c0)drop(cutB[c0],i-1)}if(F){if(o.hit&&o.hit.o){const m=o.hit.mv?o.hit:o.hit.on;if(m)o.fu=[snap(m),...o.fu.filter(f=>f.m!==m.o)];o.hit=o.hit.o}else if(o.hit&&cutB.includes(o.hit))o.no=1;/* ひもを切った荷物は もう落ち始めている：輪を出さない */else if(!o.hit&&!o.via){q.x=x;q.y=y;pass()}}if(o.hit){o.x=x;o.y=y;o.t=i;return o}if(x+r>W+5&&vx>0){if(g.e>.6){/* よくはねるグミでも、壁のあとの線は前の版（はね返り0.6）より長くしない */room=0;for(let j=i,h=y,v=vy;j<130&&h<G;j++){room+=Math.hypot(vx*.6,v);v+=gy;h+=v}}vx=-vx*g.e;x=W+5-r}/* 右の壁は stepP と同じ はね方 */}
   if((room-=Math.hypot(vx,vy))<0)return o;
   if(i%4===0)o.pts.push([x,y,i]);o.x=x;o.y=y;o.t=i}
  return o}
+// 弾が着く時の台の影（うすい面と点線）。いまの場所と近いほど うすい。多くて2つ
+function drawFut(fu,dp){if(dp)fu=[dp,...fu.filter(f=>f.m!==dp.m)];ctx.save();ctx.lineJoin='round';
+ for(const f of fu.slice(0,2)){const a=Math.min(1,f.d/16);if(a<.05)continue;
+  ctx.beginPath();ctx.roundRect(f.x,f.y,f.m.w,f.m.h,4);for(const [x,y,r] of f.rd){ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,7)}if(f.ld)ctx.roundRect(...f.ld,6);
+  ctx.globalAlpha=a*.14;ctx.fillStyle='#fff';ctx.fill();ctx.globalAlpha=a*.7;ctx.strokeStyle='#fff';ctx.lineWidth=4.5;ctx.stroke();ctx.globalAlpha=a*.85;ctx.setLineDash([5,5]);ctx.strokeStyle=INK2;ctx.lineWidth=2;ctx.stroke();ctx.setLineDash([])}
+ ctx.restore()}
 // 点の色：白っぽいグミ（マロッシュ・シゲキックス・ラムネなど）は、白いふちと3:1の差がつくまで暗くする
 const DOTC={};
 function dotC(k){if(DOTC[k])return DOTC[k];let c=[1,3,5].map(i=>parseInt(GU[k].c.slice(i,i+2),16));const lum=()=>c.reduce((a,v,i)=>{v/=255;return a+[.2126,.7152,.0722][i]*(v<=.03928?v/12.92:((v+.055)/1.055)**2.4)},0);while(1.05/(lum()+.05)<3)c=c.map(v=>v*.95);return DOTC[k]='rgb('+c.map(Math.round)+')'}
@@ -1177,7 +1198,8 @@ function sling(){
   for(const [x,y,i] of A.pts){if(Math.hypot(x-px,y-py)<gr+16||onFork(x,y,12))continue;/* グミ・ぱちんこに重なる点は描かない */ctx.globalAlpha=Math.max(0,1-i/135);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,Math.max(1.5,6-i/30),0,7);ctx.fill();ctx.fillStyle=cd;ctx.beginPath();ctx.arc(x,y,Math.max(1,4-i/40),0,7);ctx.fill()}
   ctx.lineCap='round';
   for(const [x,y] of A.cut){/* ひもが切れる所：ひもを横切る短い線 */ctx.globalAlpha=.95;ctx.beginPath();ctx.moveTo(x-10,y+5);ctx.lineTo(x+10,y-5);ctx.strokeStyle='#fff';ctx.lineWidth=8;ctx.stroke();ctx.strokeStyle=c;ctx.lineWidth=3.5;ctx.stroke()}
-  if(A.hit&&!A.via&&!A.hit.mv&&A.hit.k!=='w'&&A.hit.k!=='p'){/* 最初にぶつかる所：グミと同じ大きさの輪。しかけを通る時・動く相手には出さない */ctx.beginPath();ctx.arc(A.x,A.y,gr-1,0,7);ctx.globalAlpha=.22;ctx.fillStyle='#fff';ctx.fill();ctx.globalAlpha=.75;ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.stroke();ctx.globalAlpha=.85;ctx.strokeStyle=c;ctx.lineWidth=2.5;ctx.stroke()}
+  if((A.fu.length||A.dp)&&(!A.via||A.dp))drawFut(A.via?[]:A.fu,A.dp);
+  if(A.hit&&!A.via&&!A.no&&A.hit.k!=='w'&&A.hit.k!=='p'){/* 最初にぶつかる所：グミと同じ大きさの輪。しかけを通る時・歩く敵・はねる敵には出さない（動く台は 着く時の場所で見ているので出す） */ctx.beginPath();ctx.arc(A.x,A.y,gr-1,0,7);ctx.globalAlpha=.22;ctx.fillStyle='#fff';ctx.fill();ctx.globalAlpha=.75;ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.stroke();ctx.globalAlpha=.85;ctx.strokeStyle=c;ctx.lineWidth=2.5;ctx.stroke()}
   ctx.globalAlpha=1;
  }
  if(drag&&state==='aim')pullLabel(px,py,gr,cz,A);else lab=null;

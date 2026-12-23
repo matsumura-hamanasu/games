@@ -200,6 +200,10 @@ body{font-variant-numeric:tabular-nums}
 #res.brk #rp b i{display:inline-block;width:16px;height:16px;border-radius:5px;margin-right:6px;vertical-align:-2px}
 #res.brk #rp span{display:inline-block}
 /* 低い画面: 絵と余白を縮めて、紙の上の見出しと×を画面の中に残す */
+/* phone held sideways: both buttons in one row, so the sheet and its x stay on the screen */
+/* low and wide: the gummy shelf fits beside the buttons, so the board keeps its height */
+@media(max-height:430px) and (min-width:540px){#bot.many #tray{flex:1 1 auto;order:0;margin-bottom:0}}
+@media(max-height:430px){#res .cta{display:flex;flex-direction:row;gap:12px;width:min(460px,100%)}#res .cta .b3{flex:1;white-space:nowrap;margin:0;min-width:0;padding-left:8px;padding-right:8px}}
 @media(max-height:600px){#res.brk #brkC{height:84px;margin:4px auto 6px}#res.brk #rp{font-size:14px;line-height:1.35;margin-bottom:8px}}
 #intro .sw{width:96px;height:106px;margin:8px auto 12px;border-radius:30px 30px 38px 38px;box-shadow:inset -10px -12px 0 rgba(0,0,0,.16),inset 10px 10px 0 rgba(255,255,255,.4)}
 #intro p{font-weight:800;margin:0 0 16px}
@@ -803,7 +807,7 @@ function goalHtml(){const t=(mode=='stage'||mode=='daily')?tryRec():{f:0,h:0};
  return ropeGoal()?[`<em>${S.par}本</em>・1回で★3`,`<em>${S.par}本1回</em>★3`]:['<em>1回で</em>わたれば★3','<em>1回で</em>★3']}
 function startStage(i,keep){mode='stage';cur=i;begin(STAGES[i],keep)}
 function startDaily(keep){mode='daily';if(!keep)dailyOpen=Date.now();begin(getDaily(),keep)}
-function begin(stg,keep){limClear();sayKeep=null;tipWait=false;resShown=0;flashRope=null;planWait=0;planReset(stg);physWorker();tapRope=null;memo=keep&&stg===S?failMem:null;failMem=null;runPath=[];lastBrk=null;brkAll=[];brkWhy=null;lastEnd=null;if(stg!==S)fails=0;S=stg;state='build';tFail=0;tutT=0;ghost=null;closeOv();
+function begin(stg,keep){limClear();stopM=null;sayKeep=null;tipWait=false;resShown=0;flashRope=null;planWait=0;planReset(stg);physWorker();tapRope=null;memo=keep&&stg===S?failMem:null;failMem=null;runPath=[];lastBrk=null;brkAll=[];brkWhy=null;lastEnd=null;if(stg!==S)fails=0;S=stg;state='build';tFail=0;tutT=0;ghost=null;closeOv();
  if(!keep)placed=[];stock={...(S.myStock||S.stock||S.budget)};for(const p of placed)stock[p.type]-=cost(p);
  w=mkWorld(S,[]);w.blocks.forEach(b=>b.h=H);w.won=false;w.onBreak=onBreak;w.onPop=onPopC;w.onCandy=onCandy;w.onHop=c=>{c.sq=-.7;c.air=0;sfx.hop();pop(c.x,c.y-22,'ぴょん','#fff');dust(c.x,c.y+c.R,6)};failWhy='';
  for(const p of placed)w.ropes.push(mkRope(peg(p.a),peg(p.b),p.type));
@@ -821,7 +825,8 @@ function onPopC(c){hitstop=.14;sfx.snap();vib([40,30,60]);shake=RM?0:12;pop(c.x,
 function onCandy(k){const n=w.candies.filter(q=>q.got).length;sfx.candy(n);vib(12);hitstop=.05;pop(k.x,k.y-18,n==w.candies.length?'あめコンプ！':'あめ！','#ffb81c');burst(k.x,k.y,'#ffb81c',12,220);ring(k.x,k.y,'#fff3c4');sparkle(k.x,k.y,6)}
 function peg(i){return {x:S.pegs[i][0],y:S.pegs[i][1]}}
 function burst(x,y,c,n=14,sp=260){for(let i=0;i<n;i++)parts.push({x,y,vx:(Math.random()-.5)*sp,vy:-Math.random()*sp*.85,l:1,c,r:2+Math.random()*3.5})}
-function onBreak(r,x,y){if(state=='run'){hitstop=.09;if(!brkAll.some(k=>k.rope===r)){const k=brkRecord(r,x,y);k.rope=r;brkAll.push(k);if(!lastBrk)lastBrk=window.__brk=k}}sfx.snap();vib([30,30,40]);shake=RM?0:10;pop(x,y,'ぷちっ！',TYPES[r.type].col);burst(x,y,TYPES[r.type].col)}
+function onBreak(r,x,y){if(state=='win'){burst(x,y,TYPES[r.type].col);return}// already across: no fail words over ゴール！
+ if(state=='run'){hitstop=.09;if(!brkAll.some(k=>k.rope===r)){const k=brkRecord(r,x,y);k.rope=r;brkAll.push(k);if(!lastBrk)lastBrk=window.__brk=k}}sfx.snap();vib([30,30,40]);shake=RM?0:10;pop(x,y,'ぷちっ！',TYPES[r.type].col);burst(x,y,TYPES[r.type].col)}
 function pop(x,y,t,c){if(state=='build'&&view=='play')({x,y}=popFit(x,y,t));pops.push({x,y,t,c,l:1})}
 // the goal is fitted again when its room changes: a longer stage number, a turned phone, or the web font arriving late
 let fontN=0;if(document.fonts)document.fonts.addEventListener('loadingdone',()=>{fontN++;if(view=='play'&&S&&stock)ui()});
@@ -833,7 +838,7 @@ function ui(){$('hud').classList.toggle('sy',hasNote());const many=Object.keys(S
 $('tray').onclick=e=>{const b=e.target.closest('.gum');if(b&&!b.disabled){limClear();sel=b.dataset.k;sfx.tap(['soft','hard','set','melt'].indexOf(sel));vib(6);ui()}};
 $('undo').onclick=()=>{if(state!='build'||!placed.length)return;limClear();offStale();const p=placed.pop();pegHit(p.b,.8);stock[p.type]+=cost(p);const mine=w.ropes.filter(r=>!r.theirs);w.ropes.splice(w.ropes.indexOf(mine[mine.length-1]),1);sfx.boing();vib(8);ui()};
 $('reset').onclick=()=>{if(state!='build'||!placed.length)return;const keep=placed.slice();begin(S);toast('橋をぜんぶ外しました',5000,()=>{placed=keep;begin(S,true)})};
-$('go').onclick=()=>{au();if(state!='build'||lockT)return;{const nb=numBad(S,placed.concat(mode=='coop'&&mp?others().flatMap(o=>(o.presence.ropes||[]).map(r=>({a:r[0],b:r[1]}))):[]));if(nb!=null){const d=degOf(placed)[nb]||0,need=S.num[nb];pop(S.pegs[nb][0],S.pegs[nb][1]-30,d<need?'あと'+(need-d)+'本！':(d-need)+'本おおい！','#fff');pegHit(nb,1.4);sfx.deny();vib([30,40,30]);toast('数字くぎには、ちょうどその本数をつなごう',2600);return}const lb=linkBad(S,placed.concat(mode=='coop'&&mp?others().flatMap(o=>(o.presence.ropes||[]).map(r=>({a:r[0],b:r[1]}))):[]));if(lb){const A=S.pegs[lb[0]],B=S.pegs[lb[1]];pop((A[0]+B[0])/2,(A[1]+B[1])/2-24,'つないでね！','#fff');pegHit(lb[0],1.4);pegHit(lb[1],1.4);linkFlash=1;sfx.deny();vib([30,40,30]);toast('ハートのくぎどうしは、1本の橋で 直接つなごう',2600);return}}if(mode=='coop'&&mp){mp.r.presence({goAt:Date.now()+900});toast('GO！みんなの橋でスタート',1500);return}state='run';w.go=true;w.live=true;startRun();ghost=null;sfx.go();vib(15);w.px=null;w.pt=0;for(const c of chars(w)){c.sq=-.6;c.jv=-300;c.dist=0;c.air=0}pop(w.ch.x,w.ch.y-34,'いくよ！','#fff');hideToast();ui()};
+$('go').onclick=()=>{au();if(state!='build'||lockT)return;if(goStop())return;if(mode=='coop'&&mp){mp.r.presence({goAt:Date.now()+900});toast('GO！みんなの橋でスタート',1500);return}state='run';w.go=true;w.live=true;startRun();ghost=null;sfx.go();vib(15);w.px=null;w.pt=0;for(const c of chars(w)){c.sq=-.6;c.jv=-300;c.dist=0;c.air=0}pop(w.ch.x,w.ch.y-34,'いくよ！','#fff');hideToast();ui()};
 // hint: shows the next rope of a known answer as a dashed outline
 function useHint(){if(state!='build')return false;if(best.h<=0){toast('ヒントがありません。デイリーをクリアすると1つ増えます');return false}
  const sol=S.sol||[];const nxt=sol.find(([a,b,t])=>!placed.some(p=>(p.a==a&&p.b==b)||(p.a==b&&p.b==a)));
@@ -916,7 +921,7 @@ addEventListener('click',e=>{if(!e.isTrusted||!e.detail||e.pointerType=='mouse')
 // ---- layout ----
 let VW=0,VH=0,resShown=0,failWhy='',runPath=[],lastBrk=null,lastEnd=null,failMem=null,memo=null;
 function fit(){const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,3);VW=r.width;VH=r.height;cv.width=VW*d;cv.height=VH*d;cx.setTransform(d,0,0,d,0,0);
- const topH=72,botH=view=='play'?($('bot').classList.contains('many')?200:122):96,av=VH-topH-botH;const hv=view=='play'&&S&&S.heavy?28:0;sc=Math.min(VW/(W+hv),av/400);ox=(VW-W*sc)/2+hv/2*sc;oy=topH+(av-400*sc)/2-(view=='play'?190:150)*sc;window.__xf=[sc,ox,oy]}
+ const topH=72,botH=view=='play'?($('bot').classList.contains('many')&&!(innerHeight<=430&&innerWidth>=540)?200:122):96,av=VH-topH-botH;const hv=view=='play'&&S&&S.heavy?28:0;sc=Math.min(VW/(W+hv),av/400);ox=(VW-W*sc)/2+hv/2*sc;oy=topH+(av-400*sc)/2-(view=='play'?190:150)*sc;window.__xf=[sc,ox,oy]}
 new ResizeObserver(fit).observe(cv);
 // ---- loop ----
 let last=performance.now(),acc=0,TS=1;const RUN_TS=1.7;
@@ -930,13 +935,22 @@ function tick(){const c=w.ch;for(const q of chars(w)){q.rot+=q.vx*DT/q.R;q.sq*=.
   const sq=CS.find(q=>q.slipT>SM.slip);if(o<0&&sq){state='fail';tFail=0;sfx.fail();vib([30,40,30]);failWhy='steep';losEnd(sq);steepFail(sq);failMem=losMemo(sq)}
   else if(o<0){state='fail';tFail=0;sfx.fail();vib(80);shake=RM?0:6;failWhy=CS.some(q=>q.dead)?'spike':'fall';if(fell){failWhy=fell.big?'heavy':'fall';splash(fell.x);sfx.splash()}
    const dq=CS.find(q=>q.dead)||fell||CS[0];losEnd(dq);failMem=losMemo(dq)}
-  else if(o>0){state='win';w.won=true;tFail=0;hitstop=.12;sfx.win();vib([20,50,20,50,40]);celebrate();pop(w.goal+10,S.blocks[S.blocks.length-1].y-96,'ゴール！','#ffb81c')}
-  else if(CS.every(q=>q.home)){state='fail';tFail=0;sfx.fail();failWhy='candy';losEnd(CS[0]);failMem=losMemo(CS[0])}
+  else if(o>0){goalStand();state='win';w.won=true;tFail=0;hitstop=.12;sfx.win();vib([20,50,20,50,40]);celebrate();pop(w.goal+10,S.blocks[S.blocks.length-1].y-96,'ゴール！','#ffb81c')}
+  else if(CS.every(q=>q.home)){state='fail';tFail=0;sfx.fail();failWhy='candy';goalStand();losEnd(CS[0]);failMem=losMemo(CS[0])}
   else{const sx=CS.reduce((a,q)=>a+q.x,0);w.pt+=DT;if(w.px==null||sx>w.px+6){w.px=sx;w.pt=0}if(w.pt>6){state='fail';tFail=0;sfx.fail();failWhy='stuck';const q=CS.filter(q=>!q.home).sort((a,b)=>b.x-a.x)[0]||CS[0];losEnd(q);failMem=losMemo(q)}}}
  if(state=='fail'){tFail+=DT;if(tFail>.9&&!resShown){resShown=1;result(false)}}
- if(state=='win'){tFail+=DT;if(c.gr&&tFail<1.3&&Math.random()<.08){c.vy=-280;c.sq=1}if(tFail>1.2&&!resShown){resShown=1;result(true)}}
+ if(state=='win'){tFail+=DT;goalJoy();if(tFail>1.2&&!resShown){resShown=1;result(true)}}
  for(const p of parts){if(p.ring){p.rr+=(p.rmax-p.rr)*DT*9;p.l-=DT*2.4;continue}p.vy+=G*(p.du?-.04:p.sp?.12:.6)*DT;if(p.dr){p.vx*=.975;p.vy=Math.min(p.vy,150)}if(p.va)p.a+=p.va*DT;if(p.du){p.vx*=.9;p.vy*=.9;p.r+=DT*9}p.x+=p.vx*DT;p.y+=p.vy*DT;p.l-=DT*(p.du?1.6:p.sp?1.4:1.2)}parts=parts.filter(p=>p.l>0);
  for(const p of pops){p.y-=34*DT;p.l-=DT*.9}pops=pops.filter(p=>p.l>0)}
+// ---- after the goal: looks only. The run is already judged here (outcome() is not asked again), so nothing below can change a result ----
+// The last block of the world ends a little right of the flag while the picture goes on to the edge of the screen, so a gummy that kept
+// rolling dropped through the painted chocolate. From the judgement on, the floor reaches as far as the picture.
+function goalStand(){const b=w.blocks[w.blocks.length-1];b.w=Math.max(b.w,2000);
+ for(const c of chars(w)){if(!c.home||c.dead)continue;c.joy=0;c.joyT=0;const Y=b.y-c.R;if(c.x>b.x&&c.y>Y+4){c.from=[0,c.y-Y];c.fromT=time;c.y=Y;c.vy=0}}}
+// touch down with a squash, then two happy hops (the big one a beat later). Rolling on is braked, so it stays by the flag
+function goalJoy(){for(const c of chars(w)){c.vx*=.9;if(!c.gr)continue;if(!c.joy){if(c.vy<0)c.vy*=.3;c.joy=1;c.joyT=0;c.joyAt=0;c.sq=Math.max(c.sq,.9);dust(c.x,c.y+c.R,5);continue}
+ if(c.vy<0&&time-c.joyAt>.1)c.vy*=.3;// lands soft: the block itself throws it back almost as high
+ c.joyT+=DT;if(c.joy<3&&c.joyT>(c.joy>1?.1:c.big?.24:.14)){c.joy++;c.joyT=0;c.joyAt=time;c.vy=c.big?-190:-240;c.sq=-.6}}}
 function splash(x){burst(x,POOL,'#c9f6ff',26,380);ring(x,POOL,'#c9f6ff',1.6)}
 function celebrate(){const gb=S.blocks[S.blocks.length-1],x=gb.x+Math.min(gb.w-12,46),y=gb.y-70;ring(x,y,'#fff3c4',2);sparkle(x,y,10);if(RM)return;const cols=['#ff4f6d','#ffb81c','#36c5f0','#86e05c','#fff'];for(let i=0;i<46;i++){const a=-Math.PI/2+(Math.random()-.5)*2.2,v=260+Math.random()*320;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1.6+Math.random()*.6,c:cols[i%5],r:3,cf:1,a:Math.random()*6,va:(Math.random()-.5)*14,dr:1})}}
 const STAR='<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z" fill="FILL" stroke="#2b1710" stroke-width="1.4" stroke-linejoin="round"/></svg>';
@@ -958,8 +972,9 @@ function result(ok){const used=placed.length;if(mode=='vs'||mode=='coop')return 
   $('rp').textContent=failWhy=='steep'?'この坂はグミンにはのぼれないよ。坂をゆるくするか、たるまない橋にしよう':failWhy=='spike'?'グミンがトゲにさわったよ。トゲから離れた道を通ろう':failWhy=='candy'?'あめを全部取らないとゴールできないよ。グミンが通る道を考えよう':'橋のかけ方を変えてみよう';if(le)losSheet(le);else brkSheet(bk);
   $('rb1').textContent='橋をなおす';$('rb1').onclick=()=>daily?startDaily(true):startStage(cur,true);$('rb2').textContent='もう一回';$('rb2').onclick=()=>daily?startDaily():startStage(cur);
   if(fails>=2&&S.sol&&best.h>0){$('rh').hidden=false;$('rh').textContent='ヒントを使う（のこり'+best.h+'）';$('rh').onclick=()=>{placed=[];daily?startDaily():startStage(cur);useHint()}}}
- openOv('res');if(!ok){if(brkShown())brkDraw(brkShown());else if(lastEnd)losDraw(lastEnd)}}
-$('rx').onclick=()=>{closeOv('res');if((mode=='vs'||mode=='coop')&&mp){view='mp';openMp()}else setTab(mode=='daily'?'daily':'map')};
+ $('rx').setAttribute('aria-label',ok?'とじる':'とじて橋をなおす');openOv('res');if(!ok){if(brkShown())brkDraw(brkShown());else if(lastEnd)losDraw(lastEnd)}}
+// closing the sheet of a lost run = 橋をなおす (same button, so daily, vs and co-op do their own thing). The way out is the back button of the board
+$('rx').onclick=()=>{if(state=='fail')return $('rb1').onclick();closeOv('res');if((mode=='vs'||mode=='coop')&&mp){view='mp';openMp()}else setTab(mode=='daily'?'daily':'map')};
 function resultMp(ok,st){brkSheet(null);const vs=mode=='vs';$('rr').textContent=vs?'対戦':'協力';$('rh').hidden=true;$('mpRank').innerHTML='';
  if(ok){const ms=Date.now()-mp.startAt;if(vs)mp.r.presence({st:'win',ms,n:placed.length}).catch(()=>{});
   $('stars').innerHTML=[0,1,2].map(i=>STAR.replace('FILL',i<st?'#ffb81c':'#e6d5c2')).join('');[...$('stars').children].forEach((el,i)=>{el.style.opacity=1;el.style.transform=''});
@@ -967,7 +982,7 @@ function resultMp(ok,st){brkSheet(null);const vs=mode=='vs';$('rr').textContent=
   $('rb1').textContent='ロビーにもどる';$('rb1').onclick=()=>{closeOv('res');view='mp';openMp()};$('rb2').textContent='もう一度ながめる';$('rb2').onclick=()=>closeOv('res')}
  else{$('stars').innerHTML='';$('rt').textContent=w.ch.y>POOL?'ぽちゃん…':'とまっちゃった…';$('rp').textContent=vs?'急いで橋をなおそう。時間は進んでいるよ':'みんなで橋をなおして、もう一度GO';
   if(vs)mp.r.presence({st:'fail'}).catch(()=>{});$('rb1').textContent='橋をなおす';$('rb1').onclick=()=>{begin(S,true);if(!vs){stock={...S.myStock};for(const p of placed)stock[p.type]--;mp.lastTheirs=null;syncCoop();ui()}};$('rb2').textContent='ロビーにもどる';$('rb2').onclick=()=>{closeOv('res');view='mp';openMp()}}
- openOv('res');renderRank()}
+ $('rx').setAttribute('aria-label',ok?'とじる':'とじて橋をなおす');openOv('res');renderRank()}
 // ---- strength meter: what the bubble says while a bridge is being pulled ----
 // It only reads the stage and this one bridge, never the rest of the bridges, so it cannot promise more than "OK by itself".
 // The limits are measured, not guessed: design/pdca/cycle-003/bridge-scripts (collect.js, judge.js) run every stage and compare.
@@ -1114,7 +1129,7 @@ function draw(){if(!VW||view=='daily'||view=='dex'||view=='opt')return;
   cx.fillStyle='#ff4f6d';cx.beginPath();cx.arc(x,y,10,0,7);cx.fill();cx.fillStyle='#d22a4b';cx.beginPath();cx.arc(x,y,10,.2,Math.PI-.2);cx.fill();cx.fillStyle='#ff4f6d';cx.beginPath();cx.arc(x,y-1.5,8.5,0,7);cx.fill();cx.fillStyle='#fff';cx.beginPath();cx.arc(x-3,y-4,2.8,0,7);cx.fill();cx.restore();if(S.num&&S.num[i]!=null)drawNum(i,x,y);if(S.link)drawHeartBadge(i,x,y)});
  if(lim)drawLimX(lim,1);else if(la)drawLimX(limFx,la);
  for(const c of chars(w).slice().reverse())drawChar(c);
- drawCuts();if(drag&&!tapRope)drawMeter(lim);
+ drawCuts();drawStop();if(drag&&!tapRope)drawMeter(lim);
  if(state=='build'&&!placed.length&&S===STAGES[0]&&tutT>=0&&!drag&&!over)drawTut();
  for(const p of parts){cx.globalAlpha=Math.max(0,Math.min(1,p.l*1.5));cx.fillStyle=p.c;if(p.ring){cx.globalAlpha=Math.max(0,p.l);cx.strokeStyle=p.c;cx.lineWidth=4*p.l+1;cx.beginPath();cx.arc(p.x,p.y,p.rr,0,7);cx.stroke()}else if(p.sp){cx.save();cx.translate(p.x,p.y);cx.rotate(p.a);const r=p.r*Math.min(1,p.l*1.4);cx.beginPath();for(let k=0;k<8;k++){const rr2=k%2?r*.35:r;cx.lineTo(Math.cos(k*Math.PI/4)*rr2,Math.sin(k*Math.PI/4)*rr2)}cx.closePath();cx.fill();cx.restore()}else if(p.cf){cx.save();cx.translate(p.x,p.y);cx.rotate(p.a);rr(-5,-2.5,10,5,2);cx.fill();cx.restore()}else{cx.beginPath();cx.arc(p.x,p.y,p.r,0,7);cx.fill()}}cx.globalAlpha=1;
  for(const p of pops){const a=Math.max(0,Math.min(1,p.l*2)),s=1+Math.max(0,(p.l-.8))*2;cx.globalAlpha=a;cx.save();cx.translate(p.x,p.y);cx.scale(s,s);cx.font='19px "Mochiy Pop One"';cx.textAlign='center';cx.lineJoin='round';cx.lineWidth=6;cx.strokeStyle='#2b1710';cx.strokeText(p.t,0,0);cx.fillStyle=p.c;cx.fillText(p.t,0,0);cx.restore()}cx.globalAlpha=1;
@@ -1191,8 +1206,36 @@ function drawChar(c){if(c.dead&&state!='build')return;const pal=c.big?['#e8782a'
  if(c.fear){cx.fillStyle='#7a2b2b';cx.ellipse(1,7,2.6,3.4,0,0,7);cx.fill()}else if(state=='fail'||c.sweat){cx.arc(1+lx*.5,8,3,3.6,5.8);cx.stroke()}else if(state=='win'){cx.fillStyle='#7a2b2b';cx.arc(1+lx*.5,3,3.6,0,Math.PI);cx.fill()}else{cx.arc(1+lx*.5,3,3,.3,2.8);cx.stroke()}
  if(c.sweat){const k=(time*2)%1;cx.fillStyle='#bff0ff';cx.globalAlpha=1-k;cx.beginPath();cx.moveTo(13,-10+k*8);cx.quadraticCurveTo(17,-4+k*8,13,-2+k*8);cx.quadraticCurveTo(9,-4+k*8,13,-10+k*8);cx.fill();cx.globalAlpha=1}
  cx.restore()}
+// ---- GO did not start: the pegs themselves say what is missing ----
+// stopM: what was wrong when GO was pressed. Each mark goes away as soon as its own peg (or pair) is right; the words count along.
+let stopM=null;
+function allRopes(){return placed.concat(mode=='coop'&&mp?others().flatMap(o=>(o.presence.ropes||[]).map(r=>({a:r[0],b:r[1]}))):[])}
+function numLeft(){const d=degOf(allRopes());return Object.keys(S.num||{}).map(i=>({i:+i,d:S.num[i]-(d[i]||0)})).filter(q=>q.d)}
+function linkLeft(){const l=allRopes();return (S.link||[]).map((q,k)=>({k,a:q[0],b:q[1]})).filter(q=>linkBad({link:[[q.a,q.b]]},l))}
+function goStop(){stopM=null;const n=numLeft(),l=n.length?[]:linkLeft();if(!n.length&&!l.length)return false;
+ stopM={S,t:time,num:n.map(q=>q.i),link:l.map(q=>q.k),at:{}};for(const q of n)pegHit(q.i,1.4);for(const q of l){pegHit(q.a,1.4);pegHit(q.b,1.4)}if(l.length)linkFlash=1;
+ sfx.deny();vib([30,40,30]);toast(n.length?'数字くぎには、ちょうどその本数をつなごう':'ハートのくぎどうしは、1本の橋で 直接つなごう',2600);
+ // on a low screen the box could cover the very peg it talks about: then the marks speak alone
+ const r=$('toast').getBoundingClientRect(),c=cv.getBoundingClientRect(),m=24;if([...n.map(q=>q.i),...l.flatMap(q=>[q.a,q.b])].some(i=>{const q=toS(peg(i)),x=c.left+q.x,y=c.top+q.y;return x>r.left-m&&x<r.right+m&&y>r.top-m&&y<r.bottom+m}))hideToast();
+ return true}
+function drawStop(){if(!stopM)return;if(stopM.S!==S||state!='build'){stopM=null;return}if(view!='play'||over)return;
+ const M=numLeft().filter(q=>stopM.num.includes(q.i)).map(q=>({key:'n'+q.i,p:[q.i],t:q.d>0?'あと'+q.d+'本':-q.d+'本おおい'})).concat(linkLeft().filter(q=>stopM.link.includes(q.k)).map(q=>({key:'l'+q.k,p:[q.a,q.b],t:'1本でつなぐ'})));
+ if(!M.length){stopM=null;return}
+ const age=time-stopM.t,p=RM||age>4?0:.5+.5*Math.sin(age*9),pull=drag&&!tapRope,z=sc*cam.z,d=cv.width/VW;cx.save();cx.setTransform(d,0,0,d,0,0);cx.lineJoin='round';cx.lineCap='round';
+ cx.globalAlpha=pull?.5:1;for(const i of new Set(M.flatMap(q=>q.p))){const q=toS(peg(i));for(const [c,lw] of [['#fff',7],['#ff2d4f',3.5]]){cx.strokeStyle=c;cx.lineWidth=lw;cx.beginPath();cx.arc(q.x,q.y,18*z+p*4,0,7);cx.stroke()}}
+ if(!pull){const B=freeBox(),bh=26;cx.font='900 14px "M PLUS Rounded 1c",sans-serif';
+  // the place is looked for once and kept until the board, the screen or the box above changes it
+  const key=[w.ropes.length,VW,VH,M.map(q=>q.key+q.t).join()].join(),bad=M.some(q=>{const a=stopM.at[q.key];return !a||a.y-bh/2<B.t-1});
+  if(stopM.key!=key||bad){stopM.key=key;stopM.at={};const av=S.pegs.map(q=>{const s=toS({x:q[0],y:q[1]});return [s.x,s.y,14*z,14*z,300]}).concat(memoBadges(13).map(q=>{const s=toS({x:q[0],y:q[1]});return [s.x,s.y,13*z,13*z,600]}),w.ropes.filter(r=>!r.theirs).map(r=>{const c=cutAt(r),s=toS({x:c[0],y:c[1]});return [s.x,s.y,12*z,12*z,300]}),(w.spikes||[]).map(q=>{const s=toS(q);return [s.x,s.y,q.r*z,q.r*z,120]}),(w.candies||[]).map(q=>{const s=toS(q);return [s.x,s.y,15*z,12*z,250]}),chars(w).map(q=>{const s=toS(q);return [s.x,s.y,q.R*z,q.R*z,250]}),(S.jelly||[]).map(j=>{const s=toS({x:j[0],y:j[1]-18});return [s.x,s.y,36*z,10*z,200]}));
+   for(const q of M){const bw=cx.measureText(q.t).width+20,P=q.p.map(i=>toS(peg(i))),X=P.reduce((a,b)=>a+b.x,0)/P.length,Y=P.reduce((a,b)=>a+b.y,0)/P.length,o=18*z+8+bh/2,s=o-bh/2+bw/2;
+    const g=spot(bw,bh,[[X,Y-o-6*z],[X,Y+o],[X+s,Y],[X-s,Y],[X+s*.8,Y-o-8],[X-s*.8,Y-o-8],[X+s*.8,Y+o],[X-s*.8,Y+o],[X,Y-o-34],[X,Y+o+28]],av);stopM.at[q.key]={x:g.x,y:g.y,bw};av.push([g.x,g.y,bw/2+3,bh/2+3,1500])}}
+  const a0=RM?1:Math.min(1,age/.12),k=.9+.1*a0;for(const q of M){const a=stopM.at[q.key];for(const i of q.p){const s=toS(peg(i)),ex=Math.max(a.x-a.bw/2+12,Math.min(a.x+a.bw/2-12,s.x)),ey=Math.max(a.y-bh/2,Math.min(a.y+bh/2,s.y)),D=Math.hypot(s.x-ex,s.y-ey),r=18*z+4;if(q.p.length<2&&D>r+3)for(const [c,lw] of [['#fff',6],['#d9203f',3]]){cx.strokeStyle=c;cx.lineWidth=lw;cx.beginPath();cx.moveTo(ex,ey);cx.lineTo(s.x+(ex-s.x)*r/D,s.y+(ey-s.y)*r/D);cx.stroke()}}
+   cx.save();cx.translate(a.x,a.y);cx.scale(k,k);cx.globalAlpha=a0;cx.fillStyle='#d9203f';rr(-a.bw/2,-bh/2,a.bw,bh,13);cx.fill();cx.strokeStyle='#fff';cx.lineWidth=2.5;cx.stroke();cx.fillStyle='#fff';cx.textAlign='center';cx.fillText(q.t,0,5);cx.restore()}}
+ cx.restore();
+ // the number (or heart) of the peg stays readable on top of its ring
+ for(const i of new Set(M.flatMap(q=>q.p))){const [x,y]=S.pegs[i];if(S.num&&S.num[i]!=null)drawNum(i,x,y);if(S.link)drawHeartBadge(i,x,y)}}
 // numbered peg badge: grey until right, green when exact, red when too many
-function drawNum(i,x,y){const need=S.num[i],have=degOf(placed)[i]||0,ok=have==need,over=have>need,bx=x+12,by=y-14,ps=pegScale(i);
+function drawNum(i,x,y){const need=S.num[i],have=degOf(allRopes())[i]||0,ok=have==need,over=have>need,bx=x+12,by=y-14,ps=pegScale(i);
  cx.save();cx.translate(bx,by);cx.scale(ps,ps);cx.fillStyle='rgba(43,23,16,.25)';cx.beginPath();cx.arc(1,2,12,0,7);cx.fill();
  cx.fillStyle=ok?'#3dbb5a':over?'#ff2d4f':'#fff6e6';cx.beginPath();cx.arc(0,0,12,0,7);cx.fill();cx.strokeStyle='#2b1710';cx.lineWidth=2.5;cx.stroke();
  cx.fillStyle=ok||over?'#fff':'#2b1710';cx.font='400 15px "Mochiy Pop One"';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(need,0,1);cx.textBaseline='alphabetic';
@@ -1320,7 +1363,7 @@ function losEnd(c){try{brkWhy=brkCause(c)}catch(e){brkWhy=null}try{lastEnd=windo
 function losMake(c){const m=losM.get(c)||{},why=failWhy,o={why,big:!!c.big,x:c.x,y:c.y,r:m.r||null,off:!!m.off,amb:!!m.amb,rode:!!m.rode,up:false,left:0,snap:null,tr:null};
  if(why=='fall'||why=='heavy'){if(m.off){o.x=m.x;o.y=m.y;o.snap=m.snap;o.tr=m.tr}if(o.r){const n=o.r.nodes,e=n[n.length-1],a=Math.min(n[0].x,e.x),b=Math.max(n[0].x,e.x);o.side=m.x>b?1:m.x<a?-1:0}}
  else if(why=='steep'){o.r=m.sr||c.steepR||null;if(m.ss){o.x=m.sx;o.y=m.sy;o.up=!!m.up;o.snap=m.ss}}
- else if(why=='candy'){const k=w.candies.filter(q=>!q.got);o.left=k.length;o.x=k[0].x;o.y=k[0].y;o.r=null;o.tr=runPath.slice()}
+ else if(why=='candy'){const k=w.candies.filter(q=>!q.got);o.left=k.length;o.all=k.map(q=>({x:q.x,y:q.y}));o.x=k[0].x;o.y=k[0].y;o.r=null;o.tr=runPath.slice()}
  else if(why=='stuck')o.many=chars(w).filter(q=>!q.home).length>1;
  if(!(Math.abs(o.x)<2000&&Math.abs(o.y)<2000))return null;
  o.snap=o.snap||picSnap(o.r);for(const q of o.snap.chars)if(why=='spike'&&q.dead)q.dead=0;if(o.amb&&(why=='spike'||why=='fall'||why=='heavy')){o.r=null;o.snap.me=-1}o.type=o.r&&o.r.type;return o}
@@ -1335,21 +1378,22 @@ function losText(k){const who=k.many?'グミンたち':k.big?'大きなグミン
 function losTip(k){if(k.why=='steep')return k.up?(oneType()?'坂が もっとゆるくなる道に、変えてみよう':'坂をゆるくするか、たるまない橋にしよう'):'この先へ進める道に、橋を変えてみよう';if(k.why=='candy')return '残ったあめを通る道に、橋を変えてみよう';
  if(k.why=='spike')return k.type&&!k.off?'この橋の高さか、かける場所を変えてみよう':'赤い丸を通らない道に、橋を変えてみよう';if(k.why=='stuck')return 'この先へ進める道に、橋を変えてみよう';return '赤い丸の先にも、足場がつづくようにしよう'}
 function losSheet(k){$('res').classList.add('brk');const t=losText(k),tip=losTip(k);$('rp').innerHTML=`<b>${k.type?`<i style="background:${TYPES[k.type].col}"></i>`:''}${t[0]}</b><span>${t[1]}</span><span>${t[2]}</span>${tip?`<span class="tip">${tip}</span>`:''}`;$('brkC').setAttribute('aria-label',t.join(' '))}
-function losDraw(k){const o=k.snap,me=o.ropes[o.me],near=q=>Math.hypot(q.x-k.x,q.y-k.y)<170,fell=k.why=='fall'||k.why=='heavy',tr=(k.tr||[]).filter(p=>k.why=='candy'?near({x:p[0],y:p[1]}):p[1]<Math.min(POOL+10,k.y+95));
- const pts=[{x:k.x-60,y:k.y-46},{x:k.x+60,y:k.y+46}].concat(me?me.nodes.filter(near):[],tr.map(p=>({x:p[0],y:p[1]})));
+function losDraw(k){const o=k.snap,me=o.ropes[o.me],near=q=>Math.hypot(q.x-k.x,q.y-k.y)<170,fell=k.why=='fall'||k.why=='heavy',all=k.all||[k],tr=(k.tr||[]).filter(p=>k.why=='candy'?all.some(q=>Math.hypot(p[0]-q.x,p[1]-q.y)<(all.length>1?90:170)):p[1]<Math.min(POOL+10,k.y+95));
+ const pad=all.length>1?[34,30]:[60,46],pts=all.flatMap(q=>[{x:q.x-pad[0],y:q.y-pad[1]},{x:q.x+pad[0],y:q.y+pad[1]}]).concat(me?me.nodes.filter(near):[],tr.map(p=>({x:p[0],y:p[1]})));
  try{picDraw(o,pts,i=>!!me&&[me.nodes[0],me.nodes[me.nodes.length-1]].some(n=>Math.hypot(n.x-S.pegs[i][0],n.y-S.pegs[i][1])<1),()=>{if(me)drawRope({...me,k0:0})},z=>{
   if(tr.length>1){const e=tr[tr.length-1];cx.save();cx.lineCap='round';cx.lineJoin='round';const go=()=>{cx.beginPath();tr.forEach(([x,y],i)=>i?cx.lineTo(x,y):cx.moveTo(x,y));cx.stroke()};
    if(fell){cx.strokeStyle='#fff';cx.lineWidth=8/z;go();cx.strokeStyle='#ff2d4f';cx.lineWidth=3.5/z;go();
     const b=tr[Math.max(0,tr.length-5)],a=Math.atan2(e[1]-b[1],e[0]-b[0]);cx.translate(e[0],e[1]);cx.rotate(a);cx.scale(1/z,1/z);cx.beginPath();cx.moveTo(9,0);cx.lineTo(-5,-9);cx.lineTo(-5,9);cx.closePath();cx.strokeStyle='#fff';cx.lineWidth=5;cx.stroke();cx.fillStyle='#ff2d4f';cx.fill()}
    else{cx.strokeStyle='#fff';cx.lineWidth=4/z;cx.setLineDash([.1,9/z]);go()}cx.restore()}
-  const R=k.why=='candy'?17:(k.big?19:14)+7;for(const [s,g] of [['#fff',7],['#ff2d4f',3.5]]){cx.strokeStyle=s;cx.lineWidth=g/z;cx.beginPath();cx.arc(k.x,k.y,R,0,7);cx.stroke()}})}catch(e){$('res').classList.remove('brk')}}
+  const R=k.why=='candy'?17:(k.big?19:14)+7;for(const q of all)for(const [s,g] of [['#fff',7],['#ff2d4f',3.5]]){cx.strokeStyle=s;cx.lineWidth=g/z;cx.beginPath();cx.arc(q.x,q.y,R,0,7);cx.stroke()}})}catch(e){$('res').classList.remove('brk')}}
 // back on the board: a badge where it ended, with words that say what happened. Both stay off the pegs
-function losMemo(c){const k=lastEnd,b=brkShown();return b?{path:runPath.slice(),x:b.x,y:b.y,brk:b}:{path:runPath.slice(),x:k?k.x:c.x,y:k?k.y:Math.min(c.y,POOL-12),brk:null,t:'前回ここで'+({fall:'落ちた',heavy:'落ちた',spike:'トゲにさわった',steep:k&&k.up?'すべった':'止まった',stuck:'止まった'}[failWhy]||''),...(failWhy=='candy'?{t:'前回このあめが残った'}:{})}}
+function losMemo(c){const k=lastEnd,b=brkShown();return b?{path:runPath.slice(),x:b.x,y:b.y,brk:b}:{path:runPath.slice(),x:k?k.x:c.x,y:k?k.y:Math.min(c.y,POOL-12),brk:null,t:'前回ここで'+({fall:'落ちた',heavy:'落ちた',spike:'トゲにさわった',steep:k&&k.up?'すべった':'止まった',stuck:'止まった'}[failWhy]||''),...(failWhy=='candy'?{t:k&&k.left>1?'前回この'+k.left+'つが残った':'前回このあめが残った',all:k&&k.all}:{})}}
 // the number and heart badges that hang beside the pegs: a mark must not cover them either
 function memoBadges(R){return Object.keys(S.num||{}).map(i=>[S.pegs[i][0]+12,S.pegs[i][1]-14,R]).concat((S.link||[]).flat().map(i=>[S.pegs[i][0]-13,S.pegs[i][1]-14,R-2]))}
 function drawMemoEnd(){if(!memo.t)return;
  if(!memo.at||memo.atN!=w.ropes.length){const ob=S.pegs.map(q=>[q[0],q[1],27]).concat(w.ropes.filter(q=>!q.theirs).map(q=>[...cutAt(q),25]),(w.spikes||[]).map(q=>[q.x,q.y,q.r+13]),memoBadges(27),(w.candies||[]).map(q=>[q.x,q.y,25])),X=Math.max(16,Math.min(W-16,memo.x)),Y=Math.min(memo.y,POOL-12);let bs=1e9;
   for(let R=0;R<=60;R+=6)for(let i=0;i<(R?16:1);i++){const x=Math.max(16,Math.min(W-16,X+Math.cos(i*Math.PI/8)*R)),y=Y+Math.sin(i*Math.PI/8)*R;let s=R;for(const [a,b,d] of ob)s+=Math.max(0,d-Math.hypot(a-x,b-y))*12;if(s<bs){bs=s;memo.at={x,y}}}memo.atN=w.ropes.length;memo.lab=null}
+ if(memo.all)for(const q of memo.all)for(const [c,lw] of [['#fff',6],['#ff2d4f',3]]){cx.strokeStyle=c;cx.lineWidth=lw;cx.beginPath();cx.arc(q.x,q.y,19,0,7);cx.stroke()}
  const {x,y}=memo.at,far=Math.hypot(memo.x-x,memo.y-y);cx.save();cx.lineCap='round';cx.lineJoin='round';
  if(far>8){cx.strokeStyle='#fff';cx.lineWidth=5;cx.beginPath();cx.moveTo(x,y);cx.lineTo(memo.x,memo.y);cx.stroke();cx.strokeStyle='#ff2d4f';cx.lineWidth=2.5;cx.stroke()}
  if(!RM){const p=.5+.5*Math.sin(time*5);cx.globalAlpha=.5;cx.strokeStyle='#ff2d4f';cx.lineWidth=2;cx.beginPath();cx.arc(x,y,13+p*4,0,7);cx.stroke();cx.globalAlpha=1}
@@ -1375,7 +1419,7 @@ function feel(q){if(q.dead)return;
   if(state=='run'&&!q.home&&Math.abs(q.vx)>15){q.dist=(q.dist||0)+Math.abs(q.vx)*DT;if(q.dist>(q.big?30:21)){q.dist=0;q.sq=Math.max(q.sq,.32);q.stepK=(q.stepK||0)+1;sfx.step(progOf(q),q.big);if(q.stepK%2==0)dust(q.x-q.R*.5,q.y+q.R,1)}}}
  else{q.air=(q.air||0)+DT;q.lastVy=q.vy}
  if(state=='run'&&q.steep&&!q.slipShown){q.slipShown=1;q.sq=-.5;sfx.slip();pop(Math.max(30,q.x+16),q.y-30,'つるっ','#bfe9ff');dust(q.x,q.y+q.R,5);vib(25)}if(q.slipT==0)q.slipShown=0;
- q.fear=(!q.gr&&q.vy>260&&q.air>.25)||(state!='win'&&q.slipT>.12);
+ q.fear=state!='win'&&!(state=='fail'&&q.home)&&(!q.gr&&q.vy>260&&q.air>.25||q.slipT>.12);
  let m=0;if(state=='run')for(const r of w.ropes){if(r.broken)continue;const s=curStrain(r);if(s>m)m=s}q.sweat=m>.22;if(q.sweat&&q===w.ch&&Math.random()<.06&&ac)nz(.04,.05+Math.min(.1,(m-.22)*.8),700+Math.random()*500,5)}
 // camera: frames the bridge while building, leans in on Gumin while it runs, punches in at the goal
 const cam={z:1,fx:200,fy:390};const CAMC={x:200,y:390};

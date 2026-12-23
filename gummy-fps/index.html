@@ -877,7 +877,7 @@ function extStair(R,s,RT,dir,off0=.05){
   const at=(a,o)=>s==0?{x:cx+a,z:z0-o}:s==2?{x:cx+a,z:z1+o}:s==1?{x:x1+o,z:cz+a}:{x:x0-o,z:cz+a};const om=(off0+off1)/2;
   for(let k=0;k<N;k++){const dd=k==N-1?LD:D,a=a0+dir*k*D,b=a+dir*dd,lo=Math.min(a,b),hi=Math.max(a,b),top=(k+1)*Rr,c=k%2?0xffd1e0:0xfff3c4;
     box(lo,hi,off0,off1,Math.max(0,top-1.2),top,c);box(lo,hi,off1-.12,off1,top,top+.95,0xff9ec2,'rail');
-    const m=at((lo+hi)/2,om);addGeo(NI.box,m.x,top+.02,m.z,s%2==0?dd+.04:1.72,.05,s%2==0?1.72:dd+.04,0xffffff);}
+    const m=at((lo+hi)/2,om);addGeo(NI.box,m.x,top+.02,m.z,s%2==0?dd+.04:1.72,.05,s%2==0?1.72:dd+.04,k%2?0xffffff:0xffdbe7);}
   // 段の下の柱
   for(let k=4;k<N;k+=5){const a=a0+dir*(k*D+D/2),m=at(a,om);addGeo(NI.box,m.x,(k*Rr-1.2)/2,m.z,.3,Math.max(.1,k*Rr-1.2),.3,0xd9c7f0);}
   {const e=a0+dir*run;box(Math.min(e,e+dir*.12),Math.max(e,e+dir*.12),off0,off1,RT,RT+.95,0xff9ec2,'rail');}
@@ -1127,15 +1127,19 @@ function addBox(x0,x1,y0,y1,z0,z1,col,kind){
   return b;
 }
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
-const SG={p:[],n:[],c:[]};
+const SG={p:[],n:[],c:[],u:[]};
 const _m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_e=new THREE.Euler(),_v=new THREE.Vector3(),_s=new THREE.Vector3(),_p=new THREE.Vector3(),_col=new THREE.Color(),_nm=new THREE.Matrix3();
 const NI={box:geoB.toNonIndexed(),sph:new THREE.IcosahedronGeometry(1,1),cyl:new THREE.CylinderGeometry(1,1,1,10).toNonIndexed(),cone:new THREE.ConeGeometry(1,1,4).toNonIndexed()};
 function addGeo(g,x,y,z,sx,sy,sz,col,ry=0,rx=0){
   _m.compose(_p.set(x,y,z),_q.setFromEuler(_e.set(rx,ry,0,'YXZ')),_s.set(sx,sy,sz));_nm.getNormalMatrix(_m);
   const p=g.attributes.position.array,n=g.attributes.normal.array;_col.setHex(col);
+  // うすい色は光の合計（上向きで約1.4倍）で白く飛ぶので、上の面を明るさ .98 までに抑え、日の当たる横の面も少し下げて上と見分ける
+  const mx=Math.max(_col.r,_col.g,_col.b),pale=Math.min(_col.r,_col.g,_col.b)>.6,wafer=g===NI.box&&!rx&&!ry&&Math.min(sx,sz)>=(pale?.5:2.2);
   for(let i=0;i<p.length;i+=3){_v.set(p[i],p[i+1],p[i+2]).applyMatrix4(_m);SG.p.push(_v.x,_v.y,_v.z);
     _v.set(n[i],n[i+1],n[i+2]).applyMatrix3(_nm).normalize();SG.n.push(_v.x,_v.y,_v.z);
-    const k=_v.y>.5?1.05:_v.y<-.5?.78:(.9+_v.x*.05);SG.c.push(_col.r*k,_col.g*k,_col.b*k);}
+    const up=_v.y>.5,k=up?(pale?.7/mx:1.05):_v.y<-.5?.78:pale?.9-Math.max(0,_v.x)*.03:(.9+_v.x*.05);SG.c.push(_col.r*k,_col.g*k,_col.b*k);
+    // 台・屋根など広い上の面だけ、1m ごとのウエハース目地。ほかの面はもようの白い1点を指す（色は変わらない）
+    if(up&&wafer){const l=SG.p.length;SG.u.push(SG.p[l-3]/2,SG.p[l-1]/2);}else SG.u.push(.25,.25);}
 }
 function solid(x0,x1,y0,y1,z0,z1,col,kind){addGeo(NI.box,(x0+x1)/2,(y0+y1)/2,(z0+z1)/2,x1-x0,y1-y0,z1-z0,col);return addBox(x0,x1,y0,y1,z0,z1,col,kind);}
 const rnd=mulberry(181226);
@@ -1170,7 +1174,7 @@ function house(cx,cz,w,d,door,o){
         H.doors.push({ox:wx+nx*1.4,oz:wz+nz*1.4,ix:wx-nx*1.3,iz:wz-nz*1.3});
         addGeo(NI.box,wx+nx*.02,2.42,wz+nz*.02,s%2==0?o.w+.3:TW+.1,.22,s%2==0?TW+.1:o.w+.3,rc);
       }else{seg(o.p-o.w/2,o.p+o.w/2,0,1.2,);seg(o.p-o.w/2,o.p+o.w/2,2.2,HH);
-        addGeo(NI.box,s%2==0?cx+o.p:(s==1?x1-TW/2:x0+TW/2),1.15,s%2==0?(s==0?z0+TW/2:z1-TW/2):cz+o.p,s%2==0?o.w+.2:TW+.25,.1,s%2==0?TW+.25:o.w+.2,0xffffff);}
+        addGeo(NI.box,s%2==0?cx+o.p:(s==1?x1-TW/2:x0+TW/2),1.16,s%2==0?(s==0?z0+TW/2:z1-TW/2):cz+o.p,s%2==0?o.w+.2:TW+.25,.1,s%2==0?TW+.25:o.w+.2,0xffffff);}
       cur=o.p+o.w/2;}
     seg(cur,len/2,0,HH);
   }
@@ -1189,7 +1193,7 @@ function house(cx,cz,w,d,door,o){
         box(lo,hi,off0,off1,0,top,c);
         // 外側の手すり（落ちない）
         box(lo,hi,off1-.12,off1,top,top+.85,0xff9ec2,'rail');
-        const m=at((lo+hi)/2,om);addGeo(NI.box,m.x,top+.02,m.z,s%2==0?dd+.04:1.72,.05,s%2==0?1.72:dd+.04,0xffffff);}
+        const m=at((lo+hi)/2,om);addGeo(NI.box,m.x,top+.02,m.z,s%2==0?dd+.04:1.72,.05,s%2==0?1.72:dd+.04,k%2?0xffffff:0xffdbe7);}
       // 踊り場の先の手すり
       {const e=a0+dir*((N-1)*D+LD);box(Math.min(e,e+dir*.12),Math.max(e,e+dir*.12),off0,off1,RT,RT+.85,0xff9ec2,'rail');}
       const aT=a0+dir*((N-1)*D+LD*.5);
@@ -1237,24 +1241,48 @@ for(let k=0;k<(BIG?180:60);k++){const a=rnd()*Math.PI*2,r=Math.sqrt(rnd())*(ISL-
 // decorative flowers/candy on ground (no collision)
 for(let k=0;k<(BIG?460:160);k++){const a=rnd()*Math.PI*2,r=Math.sqrt(rnd())*(ISL-4),x=Math.cos(a)*r,z=Math.sin(a)*r;addGeo(NI.sph,x,.05,z,.25,.15,.25,COLS[rnd()*COLS.length|0]);}
 }
+/* ---------- 床の素材（どれも canvas で作る。マップの rnd も Math.random も使わない専用の乱数） ---------- */
+const TEXR=mulberry(39);
+const ANI=Math.min(4,R.capabilities.getMaxAnisotropy());
+function floorTex(w,draw,rep){const c=document.createElement('canvas');c.width=c.height=w;draw(c.getContext('2d'),w);
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=ANI;if(rep)t.repeat.set(rep,rep);return t;}
+// 端をまたぐ丸も反対側に描いて、つなぎ目を出さない
+function dot(x,w,px,py,r,col,ry=r){x.fillStyle=col;for(const ox of[-w,0,w])for(const oy of[-w,0,w]){if(px+ox+r<0||px+ox-r>w||py+oy+ry<0||py+oy-ry>w)continue;x.beginPath();x.ellipse(px+ox,py+oy,r,ry,0,0,7);x.fill();}}
+function rrect(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath();}
+// 広場のふち: ピンクと白のマシュマロの輪（見た目だけ。当たりなし）
+if(STAGE!='mall'&&STAGE!='city')for(let i=0;i<36;i++){const a=i/36*Math.PI*2;addGeo(NI.box,Math.cos(a)*9,.02,Math.sin(a)*9,.42,.1,1.5,i%2?0xffffff:0xffa9c6,-a);}
 {
   const g=new THREE.BufferGeometry();
-  g.setAttribute('position',new THREE.Float32BufferAttribute(SG.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(SG.n,3));g.setAttribute('color',new THREE.Float32BufferAttribute(SG.c,3));
-  S.add(new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true})));SG.p=SG.n=SG.c=null;
+  g.setAttribute('position',new THREE.Float32BufferAttribute(SG.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(SG.n,3));g.setAttribute('color',new THREE.Float32BufferAttribute(SG.c,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(SG.u,2));
+  const wt=floorTex(128,(x,w)=>{x.fillStyle='#fff';x.fillRect(0,0,w,w);for(let i=0;i<2;i++)for(let j=0;j<2;j++){const a=i*64,b=j*64;
+    x.strokeStyle='#d3b3bd';x.lineWidth=3;x.strokeRect(a,b,64,64);for(const[p,q]of[[16,16],[48,16],[16,48],[48,48]])dot(x,w,a+p,b+q,3,'#e6cfd4');}});
+  S.add(new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,map:wt})));SG.p=SG.n=SG.c=SG.u=null;
 }
 // ground, beach, sea
 {
-  const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');let rep=BIG?70:40;
-  if(STAGE=='mall'){for(let i=0;i<4;i++)for(let j=0;j<4;j++){x.fillStyle=(i+j)%2?'#fff4f8':'#ffe3ee';x.fillRect(i*32,j*32,32,32);}x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=2;for(let i=0;i<=4;i++){x.beginPath();x.moveTo(i*32,0);x.lineTo(i*32,128);x.stroke();x.beginPath();x.moveTo(0,i*32);x.lineTo(128,i*32);x.stroke();}rep=ISL/2.2;}
-  else if(STAGE=='city'){x.fillStyle='#ecd9e4';x.fillRect(0,0,128,128);x.strokeStyle='#dfc8d6';x.lineWidth=2;for(let i=0;i<=4;i++){x.beginPath();x.moveTo(i*32,0);x.lineTo(i*32,128);x.stroke();x.beginPath();x.moveTo(0,i*32);x.lineTo(128,i*32);x.stroke();}rep=ISL/3;}
-  else{x.fillStyle='#bfeaa6';x.fillRect(0,0,128,128);
-  for(let i=0;i<220;i++){x.fillStyle=['#a9df8e','#cdf2b6','#b4e69a'][i%3];x.beginPath();x.arc(Math.random()*128,Math.random()*128,1+Math.random()*3,0,7);x.fill();}}
-  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep,rep);
-  const gr=new THREE.Mesh(new THREE.CircleGeometry(ISL,72),new THREE.MeshLambertMaterial({map:t}));gr.rotation.x=-Math.PI/2;S.add(gr);
-  const sd=new THREE.Mesh(new THREE.RingGeometry(ISL-.5,ISL+16,72),new THREE.MeshLambertMaterial({color:0xfff0c8}));sd.rotation.x=-Math.PI/2;sd.position.y=-.02;S.add(sd);
+  // 上向きの面に当たる光は合計で約1.4倍。color でその分を引いて、255 で頭打ちにしない
+  let rep=BIG?70:40,gc=0xc0c0c0;
+  const gt=floorTex(128,x=>{
+  if(STAGE=='mall'){gc=0xaeaeae;for(let i=0;i<4;i++)for(let j=0;j<4;j++){x.fillStyle=(i+j)%2?'#fff4f8':'#ffdbe8';x.fillRect(i*32,j*32,32,32);}x.strokeStyle='#eec9d8';x.lineWidth=2;for(let i=0;i<=4;i++){x.beginPath();x.moveTo(i*32,0);x.lineTo(i*32,128);x.stroke();x.beginPath();x.moveTo(0,i*32);x.lineTo(128,i*32);x.stroke();}rep=ISL/2.2;}
+  else if(STAGE=='city'){gc=0xb8b8b8;x.fillStyle='#ecd9e4';x.fillRect(0,0,128,128);x.strokeStyle='#d3b8c8';x.lineWidth=2;for(let i=0;i<=4;i++){x.beginPath();x.moveTo(i*32,0);x.lineTo(i*32,128);x.stroke();x.beginPath();x.moveTo(0,i*32);x.lineTo(128,i*32);x.stroke();}rep=ISL/3;}
+  else{x.fillStyle='#c6ecab';x.fillRect(0,0,128,128);
+  for(let i=0;i<190;i++)dot(x,128,TEXR()*128,TEXR()*128,1+TEXR()*3,['#b2e298','#d6f4c0','#bce8a2'][i%3]);}});
+  gt.repeat.set(rep,rep);
+  const gr=new THREE.Mesh(new THREE.CircleGeometry(ISL,72),new THREE.MeshLambertMaterial({map:gt,color:gc}));gr.rotation.x=-Math.PI/2;S.add(gr);
+  // 砂: ゆるい濃淡＋細かい粒（1枚で約6m）
+  const st=floorTex(256,(x,w)=>{x.fillStyle='#f7dfae';x.fillRect(0,0,w,w);
+    for(let i=0;i<16;i++)dot(x,w,TEXR()*w,TEXR()*w,22+TEXR()*26,i%2?'rgba(255,238,200,.35)':'rgba(222,184,128,.22)',9+TEXR()*10);
+    for(let i=0;i<620;i++)dot(x,w,TEXR()*w,TEXR()*w,.7+TEXR()*1.1,['#e0b980','#fff3d2','#ecca95','#f3b9b4'][i%4]);},(ISL+16)*2/6);
+  const sd=new THREE.Mesh(new THREE.RingGeometry(ISL-.5,ISL+16,72),new THREE.MeshLambertMaterial({map:st,color:0xb8b8b8}));sd.rotation.x=-Math.PI/2;sd.position.y=-.02;S.add(sd);
   const sea=new THREE.Mesh(new THREE.PlaneGeometry(900,900),new THREE.MeshLambertMaterial({color:0x5fd0ff}));sea.rotation.x=-Math.PI/2;sea.position.y=-.35;S.add(sea);
-  // plaza tiles
-  if(STAGE!='mall'&&STAGE!='city'){const pl=new THREE.Mesh(new THREE.CircleGeometry(9,40),new THREE.MeshLambertMaterial({color:0xffe1ec}));pl.rotation.x=-Math.PI/2;pl.position.y=.01;S.add(pl);}
+  // 広場: 1枚1.5m のビスケットとマシュマロのタイル（目地で距離が分かる）
+  if(STAGE!='mall'&&STAGE!='city'){
+    const pt=floorTex(256,(x,w)=>{x.fillStyle='#d6b0a6';x.fillRect(0,0,w,w);const q=w/2;
+      for(let i=0;i<2;i++)for(let j=0;j<2;j++){const a=i*q,b=j*q,bis=(i+j)%2;
+        x.fillStyle=bis?'#e3c094':'#eebccb';rrect(x,a+4,b+4,q-8,q-8,16);x.fill();x.fillStyle=bis?'#f9e4c6':'#fde6ec';rrect(x,a+7,b+6,q-14,q-16,14);x.fill();
+        if(bis)for(let m=0;m<3;m++)for(let n=0;n<3;n++)dot(x,w,a+32+m*32,b+32+n*32,4,'#dcb88c');
+        else dot(x,w,a+q*.36,b+q*.34,17,'rgba(255,255,255,.75)',9);}},6);
+    const pl=new THREE.Mesh(new THREE.CircleGeometry(9,40),new THREE.MeshLambertMaterial({map:pt,color:0xb4b4b4}));pl.rotation.x=-Math.PI/2;pl.position.y=.01;S.add(pl);}
 }
 const BOUND=ISL+12;
 
@@ -1366,14 +1394,15 @@ const curGun=a=>a.cur>0?a.guns[a.cur-1]:null;
 
 /* ================= items ================= */
 const IT=[];
-const ringG=new THREE.TorusGeometry(.55,.05,6,24);
+// 武器の輪: 上は武器の色、下と両わきは同じ色のこい影。明るい床の上でも形が読める（描く回数は同じ）
+const ringG=new THREE.TorusGeometry(.55,.075,8,28);{const n=ringG.attributes.normal,c=[];for(let i=0;i<n.count;i++){const z=n.getZ(i),k=z>.5?1.1:z>-.1?.72:.42;c.push(k,k,k);}ringG.setAttribute('color',new THREE.Float32BufferAttribute(c,3));}
 function itemMesh(k){
   const g=new THREE.Group();
   if(GUNS.includes(k)){const m=gunModel(k,mat);m.scale.setScalar(2.1);m.rotation.y=Math.PI/2;m.position.y=.1;g.add(m);}
   else if(k=='ammo'){const b=new THREE.Mesh(geoB,mat(0xffd23f));b.scale.set(.5,.36,.36);g.add(b);const s=new THREE.Mesh(geoB,mat(0xffffff));s.scale.set(.52,.08,.38);g.add(s);}
   else{const b=new THREE.Mesh(new THREE.TorusGeometry(.2,.09,10,20),gm(0x2fd35a,.9));g.add(b);const c=new THREE.Mesh(geoS,gm(0xffffff,.9));c.scale.setScalar(.08);g.add(c);}
   const col=GUNS.includes(k)?WP[k].col:k=='ammo'?0xffd23f:0x2fd35a;
-  const r=new THREE.Mesh(ringG,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.7}));r.rotation.x=-Math.PI/2;r.position.y=-.5;g.add(r);
+  const r=new THREE.Mesh(ringG,new THREE.MeshBasicMaterial({color:col,vertexColors:true,transparent:true,opacity:.92}));r.rotation.x=-Math.PI/2;r.position.y=-.5;g.add(r);
   return g;
 }
 function addItem(k,x,z,y=0,extra){
@@ -2566,16 +2595,24 @@ function killCam(dt){
   const m=P.model;m.g.visible=true;m.g.position.set(P.x,P.y,P.z);m.g.rotation.y=P.yaw+Math.PI;
   const fall=Math.min(1,t/.45);m.inner.rotation.x=-fall*1.35;m.inner.position.y=0;m.inner.scale.set(1,1,1);m.umb.visible=false;
   vm.visible=false;
-  // 最初の一瞬は自分の場所から相手のほうへ、そのあと相手のうしろから自分を見る
+  // 最初の一瞬は自分の場所から、そのあと相手の4.6m後ろ・頭の上へ。相手の後ろ姿の向こうに自分のいた場所が見える
   const ex=k.x,ez=k.z,ey=eyeY(k);let dx=P.x-ex,dz=P.z-ez;const dl=Math.hypot(dx,dz)||1;dx/=dl;dz/=dl;
   const a=Math.min(1,Math.max(0,(t-.12)/.38)),e=a*a*(3-2*a);
-  let ux=-dx*2.3+dz*.6,uy=.8,uz=-dz*2.3-dx*.6;{const ul=Math.hypot(ux,uy,uz),tt=rayStatic(ex,ey,ez,ux/ul,uy/ul,uz/ul,ul+.3);if(tt<ul+.3){const f=Math.max(.15,(tt-.3)/ul);ux*=f;uy*=f;uz*=f;}}
-  const bx=ex+ux,by=ey+uy,bz=ez+uz;
-
-  const sx=P.x,sy=P.y+2.2,sz=P.z;
-  cam.position.set(sx+(bx-sx)*e,sy+(by-sy)*e,sz+(bz-sz)*e);
-  _tv.set(ex+(P.x-ex)*e,ey+(P.y+.7-ey)*e,ez+(P.z-ez)*e);cam.lookAt(_tv);
-  cam.fov=baseFov*(1-.25*e);cam.updateProjectionMatrix();
+  // 横持ちは中央の札に相手がかくれないよう、横へ大きくずらす
+  const port=VH()>VW(),sd=port?.85:3.2,vy=P.y+1;
+  // 候補: 相手の後ろ（右肩・左肩・低め）。どれも壁でつかえる時は、自分の後ろから相手を見る
+  const C=[[0,-4.6,sd,1.7],[0,-4.6,-sd,1.7],[0,-4,sd,.6],[0,-4,-sd,.6],[1,3.4,sd,1.5],[1,3.4,-sd,1.5]];
+  const place=c=>{const[me,b,o,u]=c,ox=me?P.x:ex,oy=me?vy:ey,oz=me?P.z:ez;const ux=dx*b+dz*o,uz=dz*b-dx*o,ul=Math.hypot(ux,u,uz);
+    const tt=rayStatic(ox,oy,oz,ux/ul,u/ul,uz/ul,ul+.3),f=Math.min(ul,Math.max(.1,tt-.3))/ul;return{x:ox+ux*f,y:oy+u*f,z:oz+uz*f,l:ul*f};};
+  if(!KC.c){let bs=-1;C.forEach((c,i)=>{const q=place(c);const sc=Math.min(q.l,3.6)*1.5+(los(q.x,q.y,q.z,P.x,vy,P.z)?1:0)+(los(q.x,q.y,q.z,ex,ey,ez)?1:0)-i*.05-(c[0]?.6:0);if(sc>bs){bs=sc;KC.c=c;}});}
+  const q=place(KC.c),sx=P.x,sy=P.y+2.2,sz=P.z;
+  cam.position.set(sx+(q.x-sx)*e,sy+(q.y-sy)*e,sz+(q.z-sz)*e);
+  // 目線: 相手と自分のあいだ（角度で混ぜるので、遠くても近くても両方が画面に入る）
+  const c=cam.position,ax=ex-c.x,ay=ey-.4-c.y,az=ez-c.z,al=Math.hypot(ax,ay,az)||1,wx=P.x-c.x,wy=vy-.5-c.y,wz=P.z-c.z,wl=Math.hypot(wx,wy,wz)||1,w=.5*e;
+  _tv.set(c.x+ax/al*(1-w)+wx/wl*w,c.y+ay/al*(1-w)+wy/wl*w,c.z+az/al*(1-w)+wz/wl*w);cam.lookAt(_tv);
+  cam.fov=baseFov*(1-.1*e);cam.updateProjectionMatrix();
+  // 自分のいた場所の赤い輪
+  kcRing.visible=e>.5&&state=='dead';kcRing.position.set(P.x,P.y+.08,P.z);kcRing.scale.setScalar(Math.max(1,dl/14));
   if(!KC.shown&&t>.12){KC.shown=true;const g=curGun(k);const el=$('kcam');
     $('kcnm').textContent=k.name;$('kcd').textContent=Math.round(dl)+'m';$('kcw').textContent=inKart(k)?'グミカート':g?WP[g.t].n:'グミパンチ';
     document.body.classList.add('kcm');el.hidden=false;el.classList.remove('in');void el.offsetWidth;el.classList.add('in');sfx('crouch');}

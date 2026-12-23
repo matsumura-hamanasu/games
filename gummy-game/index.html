@@ -1368,6 +1368,26 @@ function gumOn(p,a){const L=Math.max(p.r+12,Math.hypot(p.x-a.x,p.y-a.y));p.gum={
 const lifeOf=p=>p.k==='tough'?480:420;// 1発が飛べるコマ数
 const outL=()=>Math.min(0,-ox/sc)-10;// これより左へ出た弾は終わり
 const gumV=p=>{const sp=Math.hypot(p.vx,p.vy),k=sp>.5?Math.max(1.15,13/sp):1;return{x:p.x,y:p.y,vx:p.vx*k,vy:p.vy*k}};// はなした時の速さ（線と 本物で 同じ式）
+// ガムで回る間、線の先が ねらう物（敵・こわせる板・ボム・ななめ板・燃えている時の板チョコ）に当たる向きの所だけ、回りをゆっくりにする。向きが続く間を GUMN コマほどに のばす。
+// 物理の1コマ（base）は前と同じ道のまま、進む速さ ts だけを変えて 間を補う（f＝次の1コマまでの割合）。だから タップしない時の道と 離れる角度は 変わらない。乱数と画面の大きさは使わない（協力の2台で同じになる）
+const GUMN=22,GUMMIN=.075;
+function gumGoal(p){const A=aimLine(p.k,0,0,p),h=A.hit;if(!h||h==='floor')return 0;if(h==='way')return DF.some(d=>Math.hypot(A.x-(d.x1+d.x2)/2,A.y-(d.y1+d.y2)/2)<75)?1:0;if(E.includes(h))return DF.length||B.some(b=>!b.dead&&'sxk'.includes(b.t))?0:1;/* こわす板などが残っている間は、そちらを先に（160面：王さまの床） */return h.t==='x'||(h.t==='s'||h.t==='k'&&(p.fire>0||A.fire))&&!B.some(o=>o!==h&&!o.dead&&o.y<h.y+h.h&&o.y+o.h>h.y&&A.x+p.r>o.x&&A.x-p.r<o.x+o.w)/* となりの かたい床にも かかる はしは、抜けないので数えない */?1:0}
+// 回りの次の1コマ（stepP と同じ式。ぶつかる物は見ない）
+function gumNext(q,p){const g=p.gum,mr=p.k==='marosh'&&!p.used;let{x,y,vx,vy}=q;vx*=.998;vy*=.998;vy+=mr?GR*.26:GR;if(mr)vx*=.998;for(let s=0;s<4;s++){x+=vx/4;y+=vy/4;const dx=x-g.a.x,dy=y-g.a.y,d=Math.hypot(dx,dy)||1;x=g.a.x+dx/d*g.L;y=g.a.y+dy/d*g.L;const vr=(vx*dx+vy*dy)/d;vx-=vr*dx/d;vy-=vr*dy/d}return{x,y,vx,vy}}
+// 1コマ進んだあと：この先 GUMN コマの向きを調べておく（q[0]＝いま）。読みと ちがった時（ぶつかった・物がこわれた・大きさが変わった）だけ 調べ直す
+function gumLook(p){const g=p.gum,key=[E.filter(e=>!e.dead).length,B.length,p.r,p.fire>0].join();let q=g.q;if(q){q.shift();const h=q[0];if(g.key!==key||!h||Math.abs(h.x-p.x)+Math.abs(h.y-p.y)+Math.abs(h.vx-p.vx)+Math.abs(h.vy-p.vy)>1e-6)q=null}
+ if(!q){q=[{x:p.x,y:p.y,vx:p.vx,vy:p.vy}];g.key=key}
+ while(q.length<=GUMN)q.push(gumNext(q[q.length-1],p));
+ q.forEach((s,i)=>{if(s.ok==null)s.ok=gumGoal(Object.assign(Object.create(p),{x:s.x,y:s.y,vx:s.vx,vy:s.vy,t:p.t+i}))});g.q=q;
+ if(q[0].ok)g.run=(g.run||0)+1;else g.run=0;
+ let i=0;while(i<4&&!q[i].ok)i++;/* 3コマ手前から ゆるめ始める */let w=0;if(i<4){w=i?0:g.run-1;while(i<q.length&&q[i].ok){w++;i++}}
+ g.tt=w?Math.max(GUMMIN,Math.min(1,w/GUMN)):1}
+// 回りの時計を進める。まだ次の1コマに届かなければ 間の場所に置いて 1 を返す
+function gumTick(p){const g=p.gum;if(won||p.dash>0||p.pull>0||p.bub){if(g.b)Object.assign(p,g.b);g.b=null;g.q=null;g.f=0;g.ts=1;return 0}if(!g.q)gumLook(p);
+ g.ts=g.ts||1;g.ts+=(g.tt-g.ts)*(g.tt<g.ts?.28:.14);if(g.ts>.98&&g.tt===1)g.ts=1;g.f=(g.f||0)+g.ts;if(g.b){Object.assign(p,g.b);g.b=null}if(g.f<1-1e-9){gumMid(p);return 1}g.f=Math.max(0,g.f-1);if(g.f<1e-9)g.f=0;return 0}
+function gumMid(p){const g=p.gum,n=g.q[1],a=g.a,L=g.L,f=g.f;if(!f)return;g.b={x:p.x,y:p.y,vx:p.vx,vy:p.vy,a:p.a};
+ const t0=Math.atan2(p.y-a.y,p.x-a.x),t1=Math.atan2(n.y-a.y,n.x-a.x),t=t0+Math.atan2(Math.sin(t1-t0),Math.cos(t1-t0))*f,w=(x,y,vx,vy)=>((x-a.x)*vy-(y-a.y)*vx)/L,v0=w(p.x,p.y,p.vx,p.vy),v=v0+(w(n.x,n.y,n.vx,n.vy)-v0)*f;
+ p.a+=p.vx*.02*f;p.x=a.x+Math.cos(t)*L;p.y=a.y+Math.sin(t)*L;p.vx=-Math.sin(t)*v;p.vy=Math.cos(t)*v}
 function gumOff(p){const a=p.gum.a,v=gumV(p);a.on=null;p.gum=null;a.snap=12;p.vx=v.vx;p.vy=v.vy;p.sq=.3;FX.push({ring:1,x:p.x,y:p.y,R:p.r+22,l:12,c:'#ff8fc4'});for(let i=-2;i<3;i++)FX.push({puff:1,x:p.x,y:p.y,vx:-v.vx*.22-v.vy*i*.06,vy:-v.vy*.22+v.vx*i*.06,l:18,c:'#ffc4e0',s:9,rot:0});sfx('woosh',.4);callout(p.x,p.y-30,'びよーん','#e0559a');if(p.main){if(!p.used&&GU[p.k].tap){$('tapcue').textContent=`タップで${GU[p.k].sk}！`;$('tapcue').classList.add('on')}else cueOff()}}
 function drawGM(a){ctx.save();if(!a.on){ctx.strokeStyle='rgba(224,85,154,.35)';ctx.lineWidth=2;ctx.setLineDash([4,8]);ctx.lineDashOffset=frame*.3;ctx.beginPath();ctx.arc(a.x,a.y,a.L,0,7);ctx.stroke();ctx.setLineDash([])}
  if(a.on&&a.on.alive){const p=a.on,mx=(a.x+p.x)/2,my=(a.y+p.y)/2+6;ctx.strokeStyle='#ff8fc4';ctx.lineWidth=5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.quadraticCurveTo(mx,my,p.x,p.y);ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=1.5;ctx.stroke()}
@@ -1411,6 +1431,8 @@ function drawDoorOpen(b){ctx.save();ctx.globalAlpha=.55;ctx.strokeStyle='#d9304f
 function goneL(p){if(VS||!(p.vx<0)||p.main&&!p.used&&GU[p.k].tap||P.some(q=>q!==p)||WD.length||MG.length||WP.length||BB.length||CN.length||PEN.length||BOOM.length)return 0;const x=p.x+p.r+20;
  return[...B,...OFF,...DOORS].every(b=>b.dead||!b.mv&&!b.vx&&!b.vy&&b.t!=='v'&&b.x>x)&&E.every(e=>e.dead||!e.vx&&!e.vy&&!e.bal&&e.k!=='w'&&e.k!=='p'&&!(e.sour>0)&&!(e.weak>0)&&e.x-e.r>x)&&[...GM.map(a=>a.x-a.L),...SH.map(q=>q.x-30),...WT.map(w=>w.x),...DF.map(d=>Math.min(d.x1,d.x2)-10)].every(v=>v>x)}
 function stepP(p){
+ if(p.gum&&gumTick(p))return;stepP1(p);if(p.gum&&p.alive&&p.gum.q){gumLook(p);gumMid(p)}}
+function stepP1(p){
  const g=GU[p.k];p.t++;if(p.sq>0)p.sq=Math.max(0,p.sq-.03);
  if(p.stuck){p.st--;if(p.st<=0){blast(p.x,p.y,145,7,1.3,'#ffc27a');p.alive=0;callout(p.x,p.y-30,'果汁はじける！',g.c)}return}
  if(p.grow&&p.r<GU.bear.r*2.6)p.r+=2.4;
@@ -1630,7 +1652,7 @@ function step(){
  {/* 飛んでいるグミが敵の近くへ来たら、右下（敵がいる所）へ寄って大きく見せる */const m=state==='fly'&&!RM&&P.find(p=>p.main&&p.alive),t=m&&m.x>260&&m.y>G-520?1:0;fz+=(t-fz)*(t?.05:.12);if(fz<.002)fz=0}
  if(slow>0)slow--;if(zp>0&&!zhold){zp*=.92;if(zp<.002)zp=0}
  if(won&&state==='fly'){won+=slow>0?1/.35:1;if(won>=wonT){still=0;result(true)}}
- if(hs>0){hs--;if(shake>0)shake--;return}
+ if(hs>0){hs--;shake=Math.max(0,shake-1);return}
  const q0=won&&state==='result',k0=shake;hush=q0;/* 結果のうしろで動き続ける物は、音とゆれを出さない */
  if(wonS){slow=wonS;wonS=0}
  coopStep();clueIn();P.forEach(stepP);const PP=P;P=P.filter(p=>p.alive);
@@ -1638,7 +1660,7 @@ function step(){
  if(zhold>0){zhold--;zp+=(zt-zp)*.12}
  FX.forEach(f=>{f.l--;if(f.heal){f.y-=.8}else if(!f.ring&&!f.die){if(f.puff){f.vx*=.88;f.vy*=.88;f.s*=1.04}else if(!f.ng)f.vy+=.22;f.x+=f.vx;f.y+=f.vy;f.rot+=.2}});FX=FX.filter(f=>f.l>0);
  TX.forEach(t=>{t.l--;const a=-300*(t.s-1)-20*t.v;t.v+=a/60;t.s+=t.v/60;t.y-=.4});TX=TX.filter(t=>t.l>0);
- if(shake>0)shake--;
+ shake=Math.max(0,shake-1);/* 小数でも ちょうど0で止まる */
  if(state==='fly'&&!won){if(!P.length&&!mv){if(++still>16)settle()}else still=0}
 }
 function rbTag(){if(VS)return;const el=$('stTag');const base=el.textContent.replace(/　[🔴🔵].*$/,'');el.textContent=(OFF.length||B.some(b=>b.t==='o'))?base+(TG?'　🔵 いまは青':'　🔴 いまは赤'):base}

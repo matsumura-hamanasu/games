@@ -151,6 +151,8 @@ body{font-variant-numeric:tabular-nums}
 .bars{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;font-size:12px;font-weight:900;color:#8a6a58}
 .bar{height:8px;border-radius:999px;background:#ead7bf;overflow:hidden}.bar b{display:block;height:100%;background:var(--pink);border-radius:999px}
 .gum.len em{font-size:12px;min-width:40px}.gum em u{text-decoration:none;font-size:9px;margin-left:1px}
+.gum.lack{box-shadow:inset 0 0 0 3px var(--pink),0 0 0 3px #fff,0 0 0 6px var(--pink)}.gum.lack em{background:var(--pinkd);transform:scale(1.25);transform-origin:70% 60%;z-index:1}
+@media (prefers-reduced-motion:no-preference){.gum.lack{animation:lack .5s ease-out}}@keyframes lack{20%{transform:translateX(-4px)}45%{transform:translateX(4px)}70%{transform:translateX(-2px)}}
 .sw.gim{background:#fff6e6!important;display:grid;place-items:center;box-shadow:inset 0 0 0 2px rgba(43,23,16,.08)!important}#intro .sw.gim svg{width:64px;height:auto}
 .dexh{margin:18px 4px 8px;font-size:13px;font-weight:900;letter-spacing:.08em;opacity:.6}.dexh:first-child{margin-top:0}
 .locked .sw{background:#d8c7b3!important;display:grid;place-items:center}
@@ -825,7 +827,7 @@ let offT=0;// the 元に戻す toast above is up; any other change of the bridge
 function offStale(){if(offT){offT=0;if(toastUndo){toastUndo=null;hideToast()}}}
 cv.addEventListener('pointerdown',e=>{au();if(state!='build'||view!='play'||over||lockT)return;const p=toW(e);const pi=nearPeg(p),r=ropeAt(p);
  if(r&&!drag){tapRope={r,x:p.x,y:p.y,sx:e.clientX,sy:e.clientY,id:e.pointerId,dry:pi>=0&&!hasStock(sel)};cv.setPointerCapture(e.pointerId)}
- if(pi>=0){if(!hasStock(sel)){if(!r)pop(p.x,p.y-24,'グミがないよ','#fff');return}retract=null;drag={a:pi,rx:p.x,ry:p.y,x:p.x,y:p.y,id:e.pointerId,snapP:-1,t0:performance.now(),hist:[[p.x,p.y,performance.now()]]};cv.setPointerCapture(e.pointerId);stretchOn();sfx.grab();vib(10);tutT=-1;pegHit(pi,1);lookAt=p}
+ if(pi>=0){if(!hasStock(sel)){if(!r)pop(p.x,p.y-24,'グミがないよ','#fff');return}retract=null;limClear();drag={a:pi,rx:p.x,ry:p.y,x:p.x,y:p.y,id:e.pointerId,snapP:-1,t0:performance.now(),hist:[[p.x,p.y,performance.now()]]};cv.setPointerCapture(e.pointerId);stretchOn();sfx.grab();vib(10);tutT=-1;pegHit(pi,1);lookAt=p}
 });
 // gummy resists like rubber past 85% of its reach, tears when pulled through
 function reach(raw,lmax){const soft=lmax*.85;if(raw<=soft)return raw;return soft+rb(raw-soft,lmax*.35)}
@@ -835,7 +837,9 @@ cv.addEventListener('pointermove',e=>{if(tapRope&&e.pointerId==tapRope.id&&Math.
  const now=performance.now();drag.hist.push([drag.x,drag.y,now]);while(drag.hist.length>2&&now-drag.hist[0][2]>90)drag.hist.shift();
  stretchSet(L,L/lmaxOf(sel));lookAt={x:drag.x,y:drag.y};
  const sp=nearPeg(drag,drag.a);if(sp!=drag.snapP){drag.snapP=sp;if(sp>=0){vib(6);pegHit(sp,.5);if(ac)mallet(chordTone(1,79),.07,.08)}}
- if(L>lmaxOf(sel)*.995){const lm=lmaxOf(sel),ang=Math.atan2(p.y-a.y,p.x-a.x);onBreak({type:sel},a.x+Math.cos(ang)*lm*.6,a.y+Math.sin(ang)*lm*.6);pop(a.x,a.y-34,S.budget&&lm<t.lmax?'長さがたりない！':'のばしすぎ！','#fff');stretchOff();drag=null}});
+ if(L>lmaxOf(sel)*.995){const l=limNow({...drag,snapP:-1}),lm=lmaxOf(sel),ang=Math.atan2(p.y-a.y,p.x-a.x);onBreak({type:sel},a.x+Math.cos(ang)*lm*.6,a.y+Math.sin(ang)*lm*.6);stretchOff();limBack(l,a.x,a.y-60);drag=null}});
+// out of reach: the gummy swings home like a rubber band, and the wall it hit stays for a moment with a short reason. It never blocks the next pull
+function limBack(l,x,y,vx,vy){const a=peg(drag.a),R={a:drag.a,type:sel,x:Spring(drag.x,()=>{}),y:Spring(drag.y,()=>{})};retract=R;go(R.x,a.x,.38,.34,vx);go(R.y,a.y,.38,.34,vy);setTimeout(()=>{if(retract===R)retract=null},700);l.type=sel;limLet(l,x,y);pegHit(drag.a,1)}
 function setCheck(){if(!drag||tapRope||sel!='set')return;if((performance.now()-drag.t0)/1000>TYPES.set.setT){const a=peg(drag.a);pop(drag.x,drag.y-26,'固まった！','#fff');sfx.snap();vib(20);
  retract={a:drag.a,type:sel,x:Spring(drag.x,()=>{}),y:Spring(drag.y,()=>{})};go(retract.x,a.x,.8,.3);go(retract.y,a.y,.8,.3,0,()=>{retract=null});stretchOff();drag=null}}
 function up(e){setCheck();
@@ -849,8 +853,10 @@ function up(e){setCheck();
   else if(cb){pop(S.pegs[b][0],S.pegs[b][1]-26,'からまっちゃう！','#fff');flashRope=[cb[0],cb[1],1];sfx.deny();vib([20,30,20])}
   else if(L<=lmaxOf(sel)){offStale();placed.push({a:drag.a,b,type:sel});const r=mkRope(peg(drag.a),peg(b),sel);r.nodes.forEach((n,i)=>{if(!n.pin)n.vy=120*Math.sin(Math.PI*i/(r.nodes.length-1))});w.ropes.splice(w.ropes.filter(q=>!q.theirs).length,0,r);{const q=placed[placed.length-1];q.c=Math.min(cost(q),stock[sel]);stock[sel]-=q.c}sfx.place(placed.length-1);vib(14);pegHit(b,1);pegHit(drag.a,.6);ring(S.pegs[b][0],S.pegs[b][1],TYPES[sel].hi);cheer();
    burst(S.pegs[b][0],S.pegs[b][1],TYPES[sel].hi,6,120);if(!hasStock(sel)){const o=Object.keys(stock).find(hasStock);if(o)sel=o}ui();drag=null;if(placed.length==2)tapTip();return}}
+ const lim=limNow({...drag,snapP:b});
  // snap back to the peg, carrying the finger's release velocity
  const h=drag.hist,h0=h[0],h1=h[h.length-1],dt=Math.max(.016,(h1[2]-h0[2])/1000),a=peg(drag.a);
+ if(lim){limBack(lim,p.x,p.y-44,(h1[0]-h0[0])/dt,(h1[1]-h0[1])/dt);sfx.boing();vib(20);drag=null;return}
  retract={a:drag.a,type:sel,x:Spring(drag.x,()=>{}),y:Spring(drag.y,()=>{})};go(retract.x,a.x,.8,.3,(h1[0]-h0[0])/dt);go(retract.y,a.y,.8,.3,(h1[1]-h0[1])/dt,()=>{retract=null});sfx.boing();drag=null}
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 // a tap that comes right after a drag may get pointerdown and pointerup but no click from the browser (it takes it for a scroll stop).
@@ -946,11 +952,43 @@ function ropeRisk(S,A,B,t){const p0=pgP(S,0),first=[A,B].some(p=>p.x==p0.x&&p.y=
  if(near)return R(1,'トゲに注意','大きくたるむとトゲに当たる');
  return R(0,'OK','')}
 // the bubble for the drag: what the finger would hang right now. On a peg it judges the real peg-to-peg bridge, not the finger's spot
-function dragMeter(S,d,t,lmax,list,spikes){const a=pgP(S,d.a),on=d.snapP>=0,b=on?pgP(S,d.snapP):{x:d.x,y:d.y},L=Math.hypot(a.x-b.x,a.y-b.y),short=!!S.budget&&lmax<TYPES[t].lmax,no=(lbl,why)=>({lv:3,lbl,why:why||''});
+function dragMeter(S,d,t,lmax,list,spikes){const a=pgP(S,d.a),on=d.snapP>=0,b=on?pgP(S,d.snapP):{x:d.x,y:d.y},L=Math.hypot(a.x-b.x,a.y-b.y),short=!!S.budget&&lmax<TYPES[t].lmax,no=(lbl,why)=>({lv:3,lbl,why:why||''}),left=S.budget?Math.round(lmax-1.5):0,
+  // two different walls: 'rest' = the gummy left in the tray runs out first, 'one' = this kind never stretches further in one piece
+  far=()=>short?{...no('グミがたりない',on&&L<=TYPES[t].lmax?`残り${left}cm。あと${Math.ceil(L-left)}cm いる`:`残りは${left}cmだけ`),lim:'rest',part:Math.min(1,left/L)}
+   :{...no('1本の限界',S.budget?`残りはあっても、1本は${lmax}cmまで`:'1本でのびるのは ここまで'),lim:'one'};
  if(on){if(lineBlocked(a,b,{spikes}))return no('トゲにふれる');const j=jellyBad(S,d.a,d.snapP,t);if(j)return {...no('ゼリーが通さない'),jelly:j};
-  if(crossBad(S,d.a,d.snapP,list))return no('からまる');if(L>lmax)return no(short?'長さがたりない':'とどかない')}
- else{if(L>lmax*.9)return no(short?'長さがたりない':'のばしすぎ');if(L<58)return {lv:0,lbl:'OK',why:''}}
+  if(crossBad(S,d.a,d.snapP,list))return no('からまる');if(L>lmax)return far()}
+ else{if(L>lmax*.9)return far();if(L<58)return {lv:0,lbl:'OK',why:''}}
  return ropeRisk(S,a,b,t)}
+// ---- the wall you run into while pulling ----
+// limFx: the last wall that was hit; it stays for a moment after the finger lifts, so the gummy that springs back has a visible reason
+let limFx=null,lackOn=false;
+const LIM_SAY={one:'1本じゃ とどかない！',rest:'グミの残りが たりない！'};
+function limNow(d){const m=dragMeter(S,d,sel,lmaxOf(sel),placed.map(q=>[q.a,q.b]),w.spikes);if(!m.lim)return null;const a=peg(d.a),b=d.snapP>=0?peg(d.snapP):{x:d.rx,y:d.ry};
+ return {k:m.lim,S,a,b,on:d.snapP>=0,lm:lmaxOf(sel),ang:Math.atan2(b.y-a.y,b.x-a.x)}}
+// a short reason that never leaves the screen, whatever the camera does
+function popIn(x,y,t){const F=camF(),X=p=>F.x+((p-ox)/sc-CAMC.x)/cam.z,Y=p=>F.y+((p-oy)/sc-CAMC.y)/cam.z;cx.save();cx.font='19px "Mochiy Pop One"';const h=cx.measureText(t).width*.7+6;cx.restore();
+ pop(Math.max(X(0)+h,Math.min(X(VW)-h,x)),Math.max(Y(150),y),t,'#fff');pops[pops.length-1].lim=1}
+// the next pull (or GO) wipes the old reason at once
+function limClear(){if(limFx){limFx=null;pops=pops.filter(p=>!p.lim)}}
+function limLet(l,x,y){limFx={...l,on2:time};popIn(x,y,LIM_SAY[l.k])}
+function drawLimit(l,al){const {a,b,lm,ang}=l,D=Math.hypot(b.x-a.x,b.y-a.y),ux=Math.cos(ang),uy=Math.sin(ang),half=Math.min(.5,85/lm),one=l.k=='one',ex=a.x+ux*lm,ey=a.y+uy*lm;cx.save();cx.globalAlpha=al;cx.lineCap='round';
+ // how far it goes: a piece of the circle around the peg. Long dashes = the most one piece can stretch, dots = what is left in the tray
+ for(const [c,lw] of [['rgba(43,23,16,.6)',7],[one?'#fff':'#ffd36b',3.5]]){cx.strokeStyle=c;cx.lineWidth=one?lw:lw+1;cx.setLineDash(one?[13,10]:[.1,10]);for(const s of [1,-1]){cx.beginPath();cx.arc(a.x,a.y,lm,ang,ang+s*half,s<0);cx.stroke()}}
+ // the part that is missing, and the peg it does not get to
+ if(D>lm+6){const e=l.on?13:0;cx.setLineDash([.1,8]);for(const [c,lw] of [['rgba(43,23,16,.6)',7],['#fff',3.5]]){cx.strokeStyle=c;cx.lineWidth=lw;cx.beginPath();cx.moveTo(ex,ey);cx.lineTo(b.x-ux*e,b.y-uy*e);cx.stroke()}}
+ cx.setLineDash([]);
+ // the end: a stopper bar for the stretch limit, a cut-off end for the empty tray
+ cx.translate(ex,ey);cx.rotate(ang);cx.lineJoin='round';cx.beginPath();if(one){cx.moveTo(0,-13);cx.lineTo(0,13)}else{cx.moveTo(-3,-12);cx.lineTo(3,-6);cx.lineTo(-3,0);cx.lineTo(3,6);cx.lineTo(-3,12)}
+ cx.strokeStyle='#2b1710';cx.lineWidth=one?11:8;cx.stroke();cx.strokeStyle=one?'#ff2d4f':'#ffb81c';cx.lineWidth=one?6:4;cx.stroke();cx.restore()}
+// the peg out of reach gets a small x (drawn over the pegs)
+function drawLimX(l,al){if(!l.on)return;const {x,y}=l.b;cx.save();cx.globalAlpha=al;cx.fillStyle='#2b1710';cx.beginPath();cx.arc(x,y,12,0,7);cx.fill();cx.strokeStyle='#fff';cx.lineWidth=2;cx.stroke();cx.lineWidth=3.4;cx.lineCap='round';cx.beginPath();cx.moveTo(x-4.5,y-4.5);cx.lineTo(x+4.5,y+4.5);cx.moveTo(x+4.5,y-4.5);cx.lineTo(x-4.5,y+4.5);cx.stroke();cx.restore()}
+function limAlpha(){if(limFx&&state!='build')limClear();if(!limFx||limFx.S!==S||drag||state!='build')return 0;return Math.max(0,Math.min(1,(.9-(time-limFx.on2))*2.5))}
+// the gummy button in the tray answers when the tray is the reason
+function lackUI(on){if(!on&&!lackOn)return;lackOn=on;for(const b of $('tray').children)b.classList.toggle('lack',on&&b.dataset.k==(drag?sel:limFx&&limFx.type))}
+// the bar in the bubble: a full bar against its stopper, or blocks of gummy with the missing ones left empty
+function limBar(m,x,y,bw){if(m.lim=='one'){const f=bw*.8;cx.fillStyle='#ff6b81';rr(x,y,f,8,4);cx.fill();cx.strokeStyle='#fff';cx.lineCap='round';cx.lineWidth=3.5;cx.beginPath();cx.moveTo(x+f+2,y-3);cx.lineTo(x+f+2,y+11);cx.stroke();cx.lineWidth=2.5;cx.setLineDash([.1,6]);cx.beginPath();cx.moveTo(x+f+10,y+4);cx.lineTo(x+bw,y+4);cx.stroke();cx.setLineDash([]);return}
+ const n=10,g=3,s=(bw-g*(n-1))/n,k=Math.min(n-1,Math.max(1,Math.floor(m.part*n)));for(let i=0;i<n;i++){const X=x+i*(s+g);if(i<k){cx.fillStyle=TYPES[sel].col;rr(X,y-1,s,10,3);cx.fill()}else{cx.strokeStyle='#fff';cx.lineWidth=1.5;cx.setLineDash([2.5,2]);rr(X+.7,y-.3,s-1.4,8.6,3);cx.stroke();cx.setLineDash([])}}}
 // ---- draw ----
 function rr(x,y,w_,h_,r){cx.beginPath();cx.roundRect?cx.roundRect(x,y,w_,h_,r):cx.rect(x,y,w_,h_)}
 let skyG=null,skyH=0;
@@ -990,7 +1028,8 @@ function draw(){if(!VW||view=='daily'||view=='dex'||view=='opt')return;
  if(flashRope&&S.pegs[flashRope[0]]&&S.pegs[flashRope[1]]){const a=S.pegs[flashRope[0]],b=S.pegs[flashRope[1]];cx.save();cx.globalAlpha=Math.min(1,flashRope[2])*(.5+.5*Math.sin(time*30));cx.strokeStyle='#ff2d4f';cx.lineWidth=14;cx.lineCap='round';cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);cx.stroke();cx.restore()}
  drawJelly();drawMemo();
  if(ghost&&state=='build'){const a=peg(ghost.a),b=peg(ghost.b),t=TYPES[ghost.type];cx.save();cx.globalAlpha=.55+.3*Math.sin(time*5);cx.setLineDash([10,10]);cx.lineDashOffset=-time*30;cx.strokeStyle=t.col;cx.lineCap='round';cx.lineWidth=7;cx.beginPath();cx.moveTo(a.x,a.y);cx.quadraticCurveTo((a.x+b.x)/2,(a.y+b.y)/2+14,b.x,b.y);cx.stroke();cx.restore()}
- if(drag&&!tapRope)drawDrag();
+ const lim=drag&&!tapRope&&state=='build'?limNow(drag):null,la=limAlpha();if(lim)drawLimit(lim,1);else if(la)drawLimit(limFx,la);lackUI(!!lim&&lim.k=='rest'||la>0&&limFx.k=='rest');
+ if(drag&&!tapRope)drawDrag(lim);
  if(retract){const a=peg(retract.a),x=retract.x.v,y=retract.y.v,L=Math.hypot(x-a.x,y-a.y),t=TYPES[retract.type];if(L>2){gummy([a,{x,y}],t.col,t.hi,thick(retract.type,Math.max(L,40)));cx.fillStyle=t.col;cx.beginPath();cx.arc(x,y,thick(retract.type,Math.max(L,40))*.7,0,7);cx.fill()}}
  drawSpikes();drawCandies();drawLinks();
  // pegs
@@ -998,6 +1037,7 @@ function draw(){if(!VW||view=='daily'||view=='dex'||view=='opt')return;
  S.pegs.forEach(([x,y],i)=>{const ps=pegScale(i);cx.save();cx.translate(x,y);cx.scale(ps,2-ps);cx.translate(-x,-y);if(canPlay&&!drag){const ph=(time*1.2+i*.3)%1;cx.strokeStyle=`rgba(255,255,255,${.7*(1-ph)})`;cx.lineWidth=2.5;cx.beginPath();cx.arc(x,y,10+ph*16,0,7);cx.stroke()}
   cx.fillStyle='rgba(43,23,16,.25)';cx.beginPath();cx.ellipse(x,y+8,9,3,0,0,7);cx.fill();
   cx.fillStyle='#ff4f6d';cx.beginPath();cx.arc(x,y,10,0,7);cx.fill();cx.fillStyle='#d22a4b';cx.beginPath();cx.arc(x,y,10,.2,Math.PI-.2);cx.fill();cx.fillStyle='#ff4f6d';cx.beginPath();cx.arc(x,y-1.5,8.5,0,7);cx.fill();cx.fillStyle='#fff';cx.beginPath();cx.arc(x-3,y-4,2.8,0,7);cx.fill();cx.restore();if(S.num&&S.num[i]!=null)drawNum(i,x,y);if(S.link)drawHeartBadge(i,x,y)});
+ if(lim)drawLimX(lim,1);else if(la)drawLimX(limFx,la);
  for(const c of chars(w).slice().reverse())drawChar(c);
  drawCuts();if(drag&&!tapRope)drawMeter();
  if(state=='build'&&!placed.length&&S===STAGES[0]&&tutT>=0&&!drag&&!over)drawTut();
@@ -1022,10 +1062,13 @@ function drawRope(rp){const t=TYPES[rp.type],runs=[],k=glide(rp),N=k>0?rp.nodes.
  if(tapRope&&tapRope.r===rp&&!tapRope.off){cx.lineCap='round';cx.lineJoin='round';cx.strokeStyle='#fff';cx.lineWidth=rp.th+9;tubePath(N,0);cx.stroke();cx.strokeStyle='#ff2d4f';cx.lineWidth=rp.th+4;tubePath(N,0);cx.stroke()}
  const danger=state=='run'?Math.min(1,Math.max(0,(curStrain(rp)-.22)/.1)):0;
  if(rp.melt)cx.globalAlpha=1-rp.melt*.35;for(const pts of runs)if(pts.length>1)gummy(pts,danger>.5&&Math.sin(time*30)>0?'#ff8a9e':t.col,t.hi,rp.th*(1-danger*.25));cx.globalAlpha=1}
-function drawDrag(){const a=peg(drag.a),L=Math.hypot(drag.x-a.x,drag.y-a.y),t=TYPES[sel],th=thick(sel,L);
- const wob=Math.sin(time*28)*Math.min(4,L/70),n=12,pts=[];for(let i=0;i<=n;i++){const f=i/n;pts.push({x:a.x+(drag.x-a.x)*f-wob*Math.sin(Math.PI*f)*.5,y:a.y+(drag.y-a.y)*f+wob*Math.sin(Math.PI*f)})}
- if(drag.snapP>=0){const [px,py]=S.pegs[drag.snapP];cx.fillStyle='rgba(255,255,255,.35)';cx.beginPath();cx.arc(px,py,22+Math.sin(time*12)*2,0,7);cx.fill();cx.strokeStyle='#fff';cx.lineWidth=3;cx.beginPath();cx.arc(px,py,22+Math.sin(time*12)*2,0,7);cx.stroke()}
- gummy(pts,t.col,t.hi,th);cx.fillStyle=t.col;cx.beginPath();cx.arc(drag.x,drag.y,th*.7,0,7);cx.fill();
+function drawDrag(lim){const a=peg(drag.a),L=Math.hypot(drag.x-a.x,drag.y-a.y),t=TYPES[sel],one=lim&&lim.k=='one',th=thick(sel,L)*(one?.8:1);
+ const wob=one?RM?0:Math.sin(time*70)*1.3:Math.sin(time*28)*Math.min(4,L/70),n=12,pts=[];for(let i=0;i<=n;i++){const f=i/n;pts.push({x:a.x+(drag.x-a.x)*f-wob*Math.sin(Math.PI*f)*.5,y:a.y+(drag.y-a.y)*f+wob*Math.sin(Math.PI*f)})}
+ if(drag.snapP>=0&&!lim){const [px,py]=S.pegs[drag.snapP];cx.fillStyle='rgba(255,255,255,.35)';cx.beginPath();cx.arc(px,py,22+Math.sin(time*12)*2,0,7);cx.fill();cx.strokeStyle='#fff';cx.lineWidth=3;cx.beginPath();cx.arc(px,py,22+Math.sin(time*12)*2,0,7);cx.stroke()}
+ gummy(pts,t.col,t.hi,th);
+ // pulled tight: small stretch marks across the gummy
+ if(one){const ux=(drag.x-a.x)/L,uy=(drag.y-a.y)/L;cx.save();cx.strokeStyle='#fff';cx.lineWidth=2;cx.lineCap='round';cx.beginPath();for(let d=26;d<L-14;d+=20){const f=d/L,x=a.x+(drag.x-a.x)*f,y=a.y+(drag.y-a.y)*f,h=th*.5+3;cx.moveTo(x-uy*h,y+ux*h);cx.lineTo(x+uy*h,y-ux*h)}cx.stroke();cx.restore()}
+ cx.fillStyle=t.col;cx.beginPath();cx.arc(drag.x,drag.y,th*.7,0,7);cx.fill();
  if(sel=='set'){const e=Math.min(1,(performance.now()-drag.t0)/1000/t.setT);cx.strokeStyle='rgba(43,23,16,.35)';cx.lineWidth=5;cx.beginPath();cx.arc(drag.x,drag.y,22,0,7);cx.stroke();cx.strokeStyle=e>.7?'#ff2d4f':'#fff';cx.lineCap='round';cx.beginPath();cx.arc(drag.x,drag.y,22,-Math.PI/2,-Math.PI/2+Math.PI*2*(1-e));cx.stroke()}}
 // the bubble goes on top of pegs and hearts, a little see-through so the pegs behind it can still be aimed at
 function drawMeter(){const th=thick(sel,Math.hypot(drag.x-peg(drag.a).x,drag.y-peg(drag.a).y));
@@ -1033,8 +1076,8 @@ function drawMeter(){const th=thick(sel,Math.hypot(drag.x-peg(drag.a).x,drag.y-p
  // label on top, bar = thickness (never long when the bridge is in doubt), and one line of why
  const F='px "M PLUS Rounded 1c"';cx.font='700 12'+F;const bw=Math.max(156,m.why?cx.measureText(m.why).width+24:0),bh=m.why?62:44,bx=Math.min(W-bw-4,Math.max(4,drag.x-bw/2)),by=Math.max(170,drag.y-42-bh);
  cx.fillStyle='rgba(43,23,16,.84)';rr(bx,by,bw,bh,14);cx.fill();cx.beginPath();cx.moveTo(drag.x-7,by+bh);cx.lineTo(drag.x,by+bh+8);cx.lineTo(drag.x+7,by+bh);if(drag.x>bx+12&&drag.x<bx+bw-12)cx.fill();
- cx.fillStyle='#fff';cx.font='900 12'+F;cx.textAlign='left';cx.fillText('太さ',bx+12,by+19);cx.fillStyle=col;cx.textAlign='right';cx.font='900 13'+F;cx.fillText(m.lbl,bx+bw-12,by+19);
- cx.fillStyle='rgba(255,255,255,.18)';rr(bx+12,by+27,bw-24,8,4);cx.fill();cx.fillStyle=col;rr(bx+12,by+27,(bw-24)*Math.min(th/17,[1,.45,.2,.06][m.lv]),8,4);cx.fill();
+ cx.fillStyle='#fff';cx.font='900 12'+F;cx.textAlign='left';cx.fillText(m.lim?m.lim=='one'?'長さ':'残り':'太さ',bx+12,by+19);cx.fillStyle=col;cx.textAlign='right';cx.font='900 13'+F;cx.fillText(m.lbl,bx+bw-12,by+19);
+ if(m.lim)limBar(m,bx+12,by+27,bw-24);else{cx.fillStyle='rgba(255,255,255,.18)';rr(bx+12,by+27,bw-24,8,4);cx.fill();cx.fillStyle=col;rr(bx+12,by+27,(bw-24)*Math.min(th/17,[1,.45,.2,.06][m.lv]),8,4);cx.fill()}
  if(m.why){cx.fillStyle='#fff';cx.textAlign='left';cx.font='700 12'+F;cx.fillText(m.why,bx+12,by+52)}}
 function drawTut(){const a=peg(0),b=peg(1),T=(tutT%2.6)/2.6,e=T<.15?0:T>.8?1:(T-.15)/.65,k=e<.5?2*e*e:1-(-2*e+2)**2/2;const x=a.x+(b.x-a.x)*k,y=a.y+(b.y-a.y)*k;
  cx.globalAlpha=T<.85?.55:Math.max(0,(1-T)*3);if(k>0)gummy([a,{x,y}],'#ff4f6d','#ff9fb0',thick('soft',Math.max(20,Math.hypot(x-a.x,y-a.y))));

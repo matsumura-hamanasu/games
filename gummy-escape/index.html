@@ -144,6 +144,8 @@ body.touch .keys{display:none}
 /* ---- 操作パッド（ゲーム画面の上に浮くガラス層） ---- */
 #pad{position:absolute;left:0;right:0;bottom:0;display:none;align-items:flex-end;justify-content:space-between;gap:.6rem;padding:2.2rem calc(env(safe-area-inset-right) + .9rem) calc(env(safe-area-inset-bottom) + .9rem) calc(env(safe-area-inset-left) + .9rem);background:linear-gradient(rgba(18,3,15,0),rgba(18,3,15,.55) 45%,rgba(18,3,15,.75));touch-action:none}
 body.touch.playing #pad{display:flex}
+/* 一時停止・マップなどが開いている間は隠し、タップも取らない。display を消すとカメラの位置の計算（#btns の高さ）が変わるので visibility で隠す */
+body.away #pad{visibility:hidden}
 #dpad{position:relative;flex:1;max-width:12rem;height:7rem;display:flex;gap:.6rem;align-items:flex-end;padding-right:.5rem}
 #dpad span{flex:1;height:6rem;border-radius:999px;display:grid;place-items:center;transition:transform 100ms ease-out,background 100ms ease-out}
 #dpad span.on{transform:scale(.95);background:rgba(255,255,255,.3)}
@@ -1350,6 +1352,8 @@ function jellyLogo(){if(RM.matches)return;logoS.x=.82;logoS.v=0}
 let starSp=[];
 
 function uiFrame(dt){
+ // 操作ボタンは遊んでいる間だけ。#pad は HTML でシートより後ろにあり、いちばん上に重なるため
+ document.body.classList.toggle('away',state==='pause'||popOpen||!!anySheet());
  let p=0;
  for(const k in sheets){const s=sheets[k];if(!s.drag)s.sp.step(dt);
   const y=s.sp.x;s.el.style.transform=`translateY(${Math.max(-60,y).toFixed(1)}px)`;

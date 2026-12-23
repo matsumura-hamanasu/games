@@ -33,6 +33,17 @@
     'gummy-escape': function () { return sel('body.playing'); }
   };
   var Q = new URLSearchParams(location.search);
+  /* ポータルの「今日の問題」から ?daily=1 で来た時、ホームが見えたらそのゲームのデイリーのボタンを1回だけ押す。
+     ボタンが見つからない時や、10秒たってもホームが出ない時は何もしない（ふつうにホームから遊べる） */
+  var DAILY = { 'gumi-bridge': '#dPlay', 'gummy-stick': '#home [data-a="daily"]' };
+  var wantDaily = Q.get('daily') === '1' && !!DAILY[APP], dailyBy = Date.now() + 10000;
+  function goDaily() {
+    wantDaily = false;
+    /* 読みこみ直しや「戻る」で、また始まらないように印を消す */
+    try { Q.delete('daily'); var q = Q.toString(); history.replaceState(history.state, '', location.pathname + (q ? '?' + q : '') + location.hash); } catch (e) {}
+    var b = Date.now() < dailyBy && document.querySelector(DAILY[APP]);
+    if (b) b.click();
+  }
   var FONT = '"M PLUS Rounded 1c",system-ui,"Hiragino Sans",sans-serif';
 
   var css = '' +
@@ -183,6 +194,7 @@
     if (fab.hidden === on) fab.hidden = !on;
     if (on) place();
     if (!on && isOpen) close();
+    if (on && wantDaily) goDaily();
   }
   function place() {
     var pos = POS[APP]; if (!pos || !pos.below) return;

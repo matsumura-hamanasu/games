@@ -69,9 +69,27 @@ footer{color:var(--sub);font-size:13px;text-align:center;margin-top:20px}
 #st{font-weight:800}
 /* ご意見ボタンはヘッダー右上に置き、スクロールでカードに重ならないようにする（ポータルだけ） */
 .ggfb-fab{position:absolute!important;top:calc(env(safe-area-inset-top,0px) + 12px)!important;bottom:auto!important}
+/* 今日の問題（橋・くっつき）。1つでもクリアしたことがあるゲームのぶんだけ出す。見出しの文を引っこめた分の高さに入れて、カードを下げない */
+.day{margin:0 0 14px}
+.day h2{margin:0 4px 6px;font-size:15px;line-height:1.3;font-weight:800}
+.day h2 span{margin-left:8px;color:var(--sub);font-weight:500;font-size:14px}
+.day .row{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px}
+.day .d{display:flex;align-items:center;gap:6px;min-height:56px;padding:6px 8px 6px 12px;border-radius:18px;color:inherit;text-decoration:none;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.day a.d{background:#fff;box-shadow:inset 0 0 0 2px var(--line),0 3px 0 var(--line);transition:transform .12s cubic-bezier(.23,1,.32,1)}
+.day a.d:active{transform:scale(.97)}
+.day .d.ok{background:#ffe6ef}
+.day .d>span:first-child{flex:1}
+.day b{display:block;font-size:14px;line-height:1.3;font-weight:800;white-space:nowrap}
+.day small{display:block;font-size:13px;line-height:1.35;color:var(--sub);white-space:nowrap}
+.day .i{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#ffe6ef;color:var(--ac-d)}
+.day .ok .i{background:#fff;color:#1c7c4a}
+.day .i svg{width:20px;height:20px}
+.hasday header{padding:16px 20px 87px;text-align:left}.hasday h1{font-size:32px;text-shadow:0 3px 0 #d93a6c}.hasday .lead{display:none}
+@media (max-width:350px){.day .row{grid-auto-flow:row}}
 /* 横にしたスマホでは、前回のゲームのボタンが最初の画面に入るように見出しを低くする */
-@media (orientation:landscape) and (max-height:500px){.back header{padding:12px 20px 40px}.back h1{font-size:28px;text-shadow:0 3px 0 #d93a6c}.back .lead,.back .bears{display:none}.back main{padding-top:14px}}
-@media (prefers-reduced-motion:reduce){.bears svg{animation:none}.g,.me button,.box>summary .chev{transition:none}}
+@media (orientation:landscape) and (max-height:500px){.back header{padding:12px 20px 40px}.back h1{font-size:28px;text-shadow:0 3px 0 #d93a6c}.back .lead,.back .bears{display:none}.back main{padding-top:14px}
+.day:not([hidden]){display:flex;align-items:center;gap:12px;margin-bottom:10px}.day h2{margin:0}.day h2 span{display:block;margin:0}.day .row{flex:1}.day .d{min-height:46px;padding-block:3px}.back.hasday header{padding:8px 20px 34px}.back.hasday h1{font-size:24px}.back.hasday main{padding-top:10px}.back.hasday .ggfb-fab{top:calc(env(safe-area-inset-top,0px) + 2px)!important}}
+@media (prefers-reduced-motion:reduce){.bears svg{animation:none}.g,.day a.d,.me button,.box>summary .chev{transition:none}}
 </style>
 <script src="net/mqtt.min.js"></script><script src="net/feedback.js" defer></script><script src="net/transfer.js" defer></script></head>
 <body>
@@ -81,6 +99,7 @@ footer{color:var(--sub);font-size:13px;text-align:center;margin-top:20px}
   <div class="bears" aria-hidden="true" id="bears"></div>
 </header>
 <main><div class="wrap">
+  <section class="day" id="day" aria-labelledby="dayh" hidden></section>
   <div class="list" id="list"></div>
   <button type="button" class="box xf" id="xfer"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg></span><span><b class="jp">データ引きつぎ</b><small class="jp">Safariと<wbr>ホーム画面のアプリ、<wbr>機種変更の時に<wbr>全ゲームの進み具合を<wbr>まとめて移せます</small></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
   <details class="box" id="nmbox">
@@ -134,6 +153,13 @@ const SIDE={
  'gumi-bridge':()=>any((J('gumi-bridge')||{}).dd),
  'gummy-stick':()=>any((J('kuttsuki-gummy-v1')||{}).daily),
  'gummy-escape':()=>any((J('purupuru-escape')||{}).coop)};
+/* 今日の問題。日付のキーは各ゲームの today() と同じ計算（端末の時計・端末の時差で0時に変わる）。
+   記録は「クリアした時」にだけ書かれる。挑戦しただけの日は残らないので「未クリア」とだけ言う。
+   ?daily=1 は net/more-games.js が受けて、ゲームのデイリーのボタンを押す（合わなければゲームのトップが開くだけ） */
+const DAY={
+ 'gumi-bridge':d=>((J('gumi-bridge')||{}).dd||{})[d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()],
+ 'gummy-stick':d=>((J('kuttsuki-gummy-v1')||{}).daily||{})[`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`]};
+const dayOk=(p,d)=>{let v;try{v=DAY[p](d)}catch(e){}return typeof v==='number'&&v>0};
 /* 最後に遊んだゲーム（net/more-games.js が書く）。知らない値やこわれた値は使わない */
 const LAST=()=>{const o=J('gg_last');return o&&typeof o==='object'&&G.some(g=>g.p===o.g)?{g:o.g,t:+o.t||0}:null};
 const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -141,9 +167,22 @@ const wb=s=>s.split('|').map(esc).join('<wbr>');
 const PLAY='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>';
 const bear=c=>`<svg viewBox="0 0 64 74"><g fill="${c}"><circle cx="16" cy="14" r="9"/><circle cx="48" cy="14" r="9"/><ellipse cx="32" cy="28" rx="20" ry="18"/><ellipse cx="32" cy="54" rx="22" ry="20"/><circle cx="10" cy="46" r="7"/><circle cx="54" cy="46" r="7"/></g><circle cx="25" cy="26" r="2.6" fill="#2a1630"/><circle cx="39" cy="26" r="2.6" fill="#2a1630"/><ellipse cx="32" cy="34" rx="5" ry="3.5" fill="#2a1630" opacity=".7"/><ellipse cx="22" cy="44" rx="6" ry="9" fill="#fff" opacity=".35"/></svg>`;
 document.getElementById('bears').innerHTML=G.map(g=>bear(g.c)).join('');
+const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 12.5l4.5 4.5 8.5-9.5"/></svg>';
+const stat=(g,last)=>{let n=0,side=false;try{n=PROG[g.p](g.all);side=!!(SIDE[g.p]&&SIDE[g.p]())}catch(e){}return{n,cleared:n>0||side,played:n>0||side||g.p===last}};
+let dayHtml='',dayT=0;
+function renderDay(){
+ const d=new Date(),L=LAST(),A=G.filter(g=>DAY[g.p]&&stat(g,L&&L.g).cleared),el=document.getElementById('day');
+ const h=A.length?`<h2 id="dayh">今日の問題<span>${d.getMonth()+1}/${d.getDate()}</span></h2><div class="row">`+A.map(g=>dayOk(g.p,d)
+  ?`<div class="d ok" data-day="${g.p}"><span><b>${esc(g.n)}</b><small>クリア済み</small></span><span class="i">${CHECK}</span></div>`
+  :`<a class="d" data-day="${g.p}" href="./${g.p}/?daily=1"><span><b>${esc(g.n)}</b><small>未クリア</small></span><span class="i">${PLAY}</span></a>`).join('')+'</div>':'';
+ if(h!==dayHtml){el.innerHTML=dayHtml=h;el.hidden=!h;document.documentElement.classList.toggle('hasday',!!h)}
+ /* 開いたまま0時をすぎたら新しい日にする */
+ clearTimeout(dayT);if(h)dayT=setTimeout(renderDay,new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)-d+500);
+}
 function render(){
+ renderDay();
  const L=LAST(),last=L&&L.g;
- const S=G.map(g=>{let n=0,side=false;try{n=PROG[g.p](g.all);side=!!(SIDE[g.p]&&SIDE[g.p]())}catch(e){}return{n,played:n>0||side||g.p===last}});
+ const S=G.map(g=>stat(g,last));
  const first=!S.some(s=>s.played);
  /* 前回のゲームだけ一番上へ。ほかの並びは変えない */
  const O=G.map((g,k)=>k).sort((a,b)=>(G[b].p===last)-(G[a].p===last)||a-b);
@@ -174,6 +213,9 @@ addEventListener('pagehide',()=>{try{history.scrollRestoration='auto'}catch(e){}
 document.getElementById('xfer').addEventListener('click',()=>{window.ggTransfer&&window.ggTransfer.open()});
 /* ゲームから戻ってきた時（bfcache）も印を最新に */
 addEventListener('pageshow',e=>{if(!e.persisted){if(toTop)up();return}const moved=seen!==lastKey();render();keep();if(moved)up()});
+/* 画面を閉じている間に日付が変わった時、別のタブでクリアした時 */
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderDay()});
+addEventListener('storage',renderDay);
 /* 押した瞬間に沈む（iOS の :active 対策も兼ねる） */
 const list=document.getElementById('list');let down=null;
 const clr=()=>{if(down){down.classList.remove('down');down=null}};

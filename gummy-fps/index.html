@@ -359,7 +359,11 @@ body.playing #fsgo{top:max(var(--st),8px);right:calc(max(var(--sr),8px) + 200px)
 @keyframes fsp{50%{scale:1.08;background:rgba(255,79,134,.85)}}
 .tbar>span:last-child{flex:none}
 @media (orientation:portrait){
-.tbar{align-items:flex-start}.tbar .chips{flex-direction:column;align-items:flex-start;gap:4px;height:60px}.tbar .chip{height:28px;font-size:13px;padding:0 11px 0 8px}.tbar .chip svg{width:18px;height:18px}
+.tbar{align-items:flex-start}}
+@media (orientation:portrait) and (max-height:759px){
+.tbar .chips{flex-direction:column;align-items:flex-start;gap:4px;height:60px}.tbar .chip{height:28px;font-size:13px;padding:0 11px 0 8px}.tbar .chip svg{width:18px;height:18px}
+}
+@media (orientation:portrait){
 body .ggmo-fab{top:calc(var(--st) + 84px)!important;left:calc(var(--sl) + 12px)!important}body .ggfb-fab{top:calc(var(--st) + 84px)!important;right:calc(var(--sr) + 12px)!important}
 .tmid{padding:52px 0}
 body:not(.playing):has(#title:not([hidden])) #fsgo{top:auto;bottom:calc(var(--sb) + 16px);left:calc(50% + 32px);right:auto;transform:none}body:has(#fsgo:not([hidden])) #rot{left:calc(50% - 60px)}
@@ -374,7 +378,7 @@ body:not(.playing):has(#title:not([hidden])) #fsgo{top:auto;bottom:calc(var(--sb
 #title{padding-top:calc(var(--st) + 8px);padding-bottom:calc(var(--sb) + 10px)}#fsgo{top:calc(var(--st) + 10px)}
 .tbar .chips{flex-wrap:nowrap;gap:6px}.tbar .chip{height:32px;font-size:13px;padding:0 9px 0 6px;white-space:nowrap}.tbar .chip svg{width:18px;height:18px}#wdb span{display:none}#wdb{padding:0;width:48px;justify-content:center}
 body .ggmo-fab{top:auto!important;bottom:calc(var(--sb) + 12px)!important;left:calc(var(--sl) + 12px)!important}body .ggfb-fab{top:auto!important;bottom:calc(var(--sb) + 12px)!important;right:calc(var(--sr) + 12px)!important}
-.tmid{justify-content:flex-start;padding-top:8px}.sublogo{font-size:18px;margin-top:0}.chalb{min-width:0;min-height:44px;font-size:17px;padding:0 16px}
+.tmid{justify-content:flex-start;padding-top:13px}.sublogo{font-size:18px;margin-top:0}.chalb{min-width:0;min-height:44px;font-size:17px;padding:0 16px}
 }
 @media (orientation:landscape) and (max-height:500px) and (max-width:640px){
 .ggmo-fab .mini{display:none!important}body .ggmo-fab{padding:0 14px!important}.tag{display:none}#start{margin-top:4px}#mapnote{font-size:11px}.trow{gap:8px}#stgb small{display:none}#stgn{max-width:96px;overflow:hidden;text-overflow:ellipsis}.tbar .chips{gap:4px}.tbar .chip{padding:0 7px 0 5px;gap:4px;font-size:12px}#stgb,#coopb{white-space:nowrap;font-size:14px;padding:4px 12px}#teamsw button{white-space:nowrap;font-size:13px;padding:4px 10px}
@@ -383,6 +387,22 @@ body .ggmo-fab{top:auto!important;bottom:calc(var(--sb) + 12px)!important;left:c
 .sl.got{animation:slgot .55s var(--ease)}@keyframes slgot{0%{transform:scale(.7)}35%{transform:scale(1.3)}65%{transform:scale(.95)}}
 .sl.got::after{content:"";position:absolute;inset:-3px;border-radius:19px;border:3px solid var(--lemon);pointer-events:none;animation:slring 1.5s ease-out both}@keyframes slring{0%,55%{opacity:1;transform:none}100%{opacity:0;transform:scale(1.25)}}
 @media (prefers-reduced-motion:reduce){.sl.got{animation:none}@keyframes slring{0%,80%{opacity:1}100%{opacity:0}}}
+/* 武器のわく（周031）: 後ろに銃の絵が来ても読めるように地を濃くし、名前を入れる。持っている方だけ白い札＋武器の色のふち */
+.sl{box-sizing:border-box;width:84px;min-width:0;padding:0 2px;border-width:3px;display:grid;grid-template-columns:auto auto;grid-template-rows:12px 17px;place-content:center;align-items:center;column-gap:4px;color:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
+.sl,.sl.empty{opacity:1;background:#571a38;border-color:rgba(255,255,255,.35)}.sl:first-child{width:44px;grid-template-columns:auto}
+.sl .nm{grid-column:1/-1;font-size:11px;font-weight:800;line-height:12px;text-align:center;white-space:nowrap}.sl svg{width:22px;height:16px;justify-self:center}
+.sl .am,.sl .am b{font-size:11px;line-height:17px;white-space:nowrap}.sl .am b{display:inline;font-size:16px;margin-right:3px}
+.sl:first-child .am{display:none}.sl.empty{grid-template-rows:auto;color:rgba(255,255,255,.7)}.sl.empty svg,.sl.empty .am{display:none}
+.sl.on{background:#fff;color:var(--ink);border:3px solid var(--wc,#fff);box-shadow:0 0 0 2px #571a38,0 4px 0 2px rgba(87,26,56,.6)}.sl.on svg{fill:var(--wc)}
+.sl .rl{left:5px;right:5px;bottom:0;height:4px}.sl.on .rl{background:var(--pink)}
+@media (orientation:portrait) and (max-height:680px){#slots{right:calc(var(--sr) + 8px);gap:4px}.sl{width:75px;column-gap:2px;border-radius:12px;letter-spacing:-.2px}.sl:first-child{width:40px}.sl svg{width:20px}}
+@media (orientation:landscape) and (max-height:500px){.sl{width:78px;column-gap:2px;border-radius:12px;letter-spacing:-.2px;grid-template-rows:12px 16px}.sl:first-child{width:42px}.sl .am,.sl .am b{line-height:16px}.sl .nm{position:relative;top:1px}}
+@media (orientation:landscape) and (max-height:350px){#hint{top:calc(var(--tt) + 67px);padding:2px 12px;font-size:12px;line-height:18px}}
+/* 余裕のある縦画面: 記録の札は元の大きさ（周031） */
+@media (orientation:portrait) and (min-height:760px){body .ggmo-fab,body .ggfb-fab{top:calc(var(--st) + 112px)!important}.tmid{padding:80px 0 52px}}
+/* iPhone の案内: 画面が低くても「わかった」は下に固定。入りきらない時は手順だけが動く（周031） */
+#fsg{grid-template-rows:minmax(0,1fr)}#fsg .card{box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden}#fsg .card>*{flex:none}#fsg ol{flex:0 1 auto!important;min-height:0;overflow:auto}
+@media (orientation:landscape) and (max-height:430px){#fsg .card{padding:12px 16px}#fsg h2{font-size:18px;margin-bottom:4px}#fsg .lead{font-size:13px;line-height:1.4;margin-bottom:8px}#fsg ol{gap:6px 12px;margin-bottom:10px}#fsg li{font-size:14px;line-height:1.35}#fsg .n{width:24px;height:24px}#fsg small{font-size:11px;line-height:1.3}#fsgx{min-height:46px;font-size:18px}}
 </style>
 <script>
 /* 横画面モード（設定「画面の向き: よこ」）。
@@ -1509,7 +1529,7 @@ function takeItem(a,it){
       const old=a.guns[slot];addItem(old.t,a.x+.3,a.z+.3,a.y,{gun:old,vy:3});}
     a.guns[slot]=g;
     // 自分: 空いたわくに入る時は手の銃を変えない（ねらい・弾こめ・回復・連射を止めない）。すぐ持つのは、素手の時・持ちかえの時・手の銃が弾ぎれで新しい銃が撃てる時だけ
-    if(a.isP){const h=curGun(a);P.pkS=slot+1;if(!h||slot==a.cur-1||(h.mag+h.res<=0&&g.mag+g.res>0))setCur(slot+1);}else a.cur=slot+1;}
+    if(a.isP){const h=curGun(a);P.pkS=slot+1;if(!h||slot==a.cur-1||(h.mag+h.res<=0&&g.mag+g.res>0))setCur(slot+1,slot==a.cur-1);}else a.cur=slot+1;}
   removeItem(it);return true;
 }
 function botPickGun(b,d){
@@ -1720,15 +1740,18 @@ function vmUpdate(dt,speed){
 const JUMP={v:8.6,gu:21,gd:32,coy:.11,buf:.15,mantle:1.05};
 function ledgeTop(x,z,y){let top=0;nearBoxes(x,z,.15,b=>{if(b.y1<=y+.45||b.y1-y>JUMP.mantle||b.y1<=top)return;if(b.kind=='house'||b.kind=='roof'||b.kind=='tree')return;if(x>b.x0-.05&&x<b.x1+.05&&z>b.z0-.05&&z<b.z1+.05)top=b.y1;});
   return top&&pointFree(x,z,.36,top)?top:0;}
-let cool=0,firing=false,jumpReq=false,adsOn=false,adsHold=false,usingTouch=false,swapT=0;
-function setCur(i){
+let cool=0,firing=false,jumpReq=false,adsOn=false,adsHold=false,usingTouch=false,swapZ=0,handT='fist';
+// 撃った後の待ち（cool）は持ちかえても消さない（2つの銃を交互に撃って強くなりすぎないように）。弾こめ（P.rel）は前の銃の分を消す
+// i=わく（0=素手）。same=同じわくの中身が別の銃に入れかわった時（両方いっぱいの持ちかえ）も、わくを替えた時と同じ始末をする
+function setCur(i,same){
   if(i>0&&!P.guns[i-1])return;
-  if(i!==P.cur){P.cur=i;K.swap.set(1);K.swap.to(0,{damp:.8,resp:.32});sfx('swap');vib(8);P.rel=0;cool=Math.max(cool,.22);slotsDirty=true;
+  if(i!==P.cur||same){const z=WP[handT].zoom||1;
+    P.cur=i;handT=vmT();if(adsOn&&!adsHold){setAds(false);swapZ=z;}K.swap.set(1);K.swap.to(0,{damp:.8,resp:.32});sfx('swap');vib(8);P.rel=0;cool=Math.max(cool,.22);slotsDirty=true;
     $('fic').setAttribute('href',WP[vmT()].ic);$('fic').parentNode.setAttribute('viewBox',vmT()=='fist'?'0 0 24 24':'0 0 32 24');
     const sl=document.querySelectorAll('.sl')[i];if(sl){sl.classList.remove('pop');void sl.offsetWidth;sl.classList.add('pop');}}
   if(i==0&&adsOn)setAds(false);
 }
-function setAds(on){if(on&&P.cur==0)on=false;if(on===adsOn)return;adsOn=on;$('ads').setAttribute('aria-pressed',on);K.ads.to(on?1:0,{damp:1,resp:.17,keep:1});sfx('ads');}
+function setAds(on){if(on&&P.cur==0)on=false;if(on===adsOn)return;adsOn=on;swapZ=0;$('ads').setAttribute('aria-pressed',on);K.ads.to(on?1:0,{damp:1,resp:.17,keep:1});sfx('ads');}
 function setCrouch(on){if(on===P.crouch)return;P.crouch=on;$('crh').setAttribute('aria-pressed',on);K.cr.to(on?1:0,{damp:.72,resp:.26,keep:1});sfx('crouch');vib(6);}
 function startReload(){const g=curGun(P);if(!g||P.rel>0||g.mag>=WP[g.t].mag||g.res<=0)return;P.rel=P.relMax=WP[g.t].rel;P.relS=0;setAds(false);slotsDirty=true;}
 function startHeal(){if(P.heals<=0||P.heal>0||P.hp>=100||P.phase!='ground')return;P.heal=1.6;P.rel=0;setAds(false);sfx('tap');}
@@ -1768,7 +1791,7 @@ function playerFire(){
     parts.push({m,s:.03,t:.6,v:rt.clone().multiplyScalar(2.5+Math.random()).add(up.clone().multiplyScalar(2+Math.random())),sp:20});}
   vib(w.t=='sniper'||w.t=='shotgun'?22:8);
   if(g.mag==0&&g.res>0)setTimeout(()=>{if(state=='play'&&curGun(P)===g&&g.mag==0)startReload();},w.rof*1000);
-  if(w.t=='sniper'&&adsOn)setTimeout(()=>{if(state=='play')sfx('rack');},400);
+  if(w.t=='sniper'&&adsOn)setTimeout(()=>{if(state=='play'&&curGun(P)===g)sfx('rack');},400);
 }
 function onPlayerHit(head,victim,dealt){
   const kill=victim&&!victim.alive;
@@ -1828,14 +1851,14 @@ function hint(t,ms=2600){const h=$('hint');h.textContent=t;h.hidden=false;clearT
 /* ================= slots ui ================= */
 let slotsDirty=true;
 const slotsEl=$('slots');
-slotsEl.innerHTML=[0,1,2].map(i=>`<button class="sl glass" data-i="${i}"><svg></svg><span class="am"></span><i class="rl"></i></button>`).join('');
+slotsEl.innerHTML=[0,1,2].map(i=>`<button class="sl glass" data-i="${i}"><span class="nm"></span><svg></svg><span class="am"></span><i class="rl"></i></button>`).join('');
 const SL=[...slotsEl.children];
 SL.forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();ac();const i=+b.dataset.i;if(i>0&&!P.guns[i-1]){sfx('dry');return;}setCur(i);}));
 function drawSlots(){
   slotsDirty=false;
   SL.forEach((b,i)=>{const g=i?P.guns[i-1]:null,t=i?g&&g.t:'fist';
     b.classList.toggle('on',P.cur==i);b.classList.toggle('empty',!t);
-    b.style.background=t&&P.cur==i?'#'+WP[t].col.toString(16).padStart(6,'0'):'';
+    b.style.setProperty('--wc',t?'#'+WP[t].col.toString(16).padStart(6,'0'):'');b.querySelector('.nm').textContent=i?t?WP[t].n.slice(2):'あき':'素手';
     b.querySelector('svg').setAttribute('viewBox',t=='fist'?'0 0 24 24':'0 0 32 24');
     b.querySelector('svg').innerHTML=t?`<use href="${WP[t].ic}"/>`:'';
     b.querySelector('.am').innerHTML=g?`<b>${g.mag}</b>${g.res}`:'';
@@ -2054,7 +2077,7 @@ addEventListener('keydown',e=>{keys[e.code]=true;
 addEventListener('keyup',e=>{keys[e.code]=false;});
 addEventListener('wheel',e=>{if(!playing())return;let i=P.cur;for(let k=0;k<3;k++){i=(i+(e.deltaY>0?1:2))%3;if(i==0||P.guns[i-1])break;}setCur(i);},{passive:true});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;firing=false;});
-const zoomOf=()=>{const g=curGun(P);return g?WP[g.t].zoom:1;};
+const zoomOf=()=>{if(swapZ&&!adsOn)return swapZ;const g=curGun(P);return g?WP[g.t].zoom:1;};
 
 /* ================= update ================= */
 let nearIt=null,onTarget=false,last=performance.now(),hpG=100,lowOn=false,hudT=0,mapT=0,zoneHurtT=0,cullT=0;
@@ -2210,7 +2233,7 @@ function update(dt){
       const x=Math.cos(a)*(gap+L/2),y=Math.sin(a)*(gap+L/2);el.style.left=(x-(i%2?W:L)/2)+'px';el.style.top=(y-(i%2?L:W)/2)+'px';
       el.style.width=(i%2==0?L:W)+'px';el.style.height=(i%2==0?W:L)+'px';el.style.left=(x-(i%2==0?L:W)/2)+'px';el.style.top=(y-(i%2==0?W:L)/2)+'px';});
     $('cross').style.opacity=K.ads.x>.8&&g&&g.t=='sniper'?0:onTarget?1:.9;crossA.forEach(e=>e.style.background=onTarget?'#ff4f86':'');
-    $('scope').classList.toggle('on',!!(g&&g.t=='sniper'&&K.ads.x>.85));
+    $('scope').classList.toggle('on',!!(g&&g.t=='sniper'&&K.ads.x>.85&&!swapZ));
     if(slotsDirty)drawSlots();
     if(P.rel>0){const sl=SL[P.cur];if(sl)sl.querySelector('.rl').style.transform=`scaleX(${1-P.rel/P.relMax})`;}else SL.forEach(s=>s.querySelector('.rl').style.transform='scaleX(0)');
   }

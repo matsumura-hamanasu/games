@@ -1128,7 +1128,7 @@ function aimLine(k,dx,dy){
  const via=()=>WD.some(inB)||WT.some(inB)||MG.some(m=>near(m.x,m.y,m.R))||WP.some(w=>near(w.ax,w.ay,30)||near(w.bx,w.by,30))||GM.some(a=>near(a.x,a.y,a.L))||SH.some(q=>near(q.x,q.y,28))||FI.some(c=>near(c.x,c.y-14,r+14))||BB.some(b=>near(b.x,b.y,r*.6+BR))||CN.some(c=>near(c.x,c.ey,20+r*.6))||
   DF.some(d=>{const ex=d.x2-d.x1,ey=d.y2-d.y1,t=Math.max(0,Math.min(1,((x-d.x1)*ex+(y-d.y1)*ey)/(ex*ex+ey*ey)));return near(d.x1+ex*t,d.y1+ey*t,r+6)});
  // 影を見せる台：当たる台と、「いま」は線の上にいるが 着く時には どいている台
- const snap=m=>({m:m.o,d:Math.hypot(m.x-m.o.x,m.y-m.o.y),x:m.x,y:m.y,rd:m.rd.filter(c=>c.r).map(c=>[c.x,c.y,c.r])}),
+ const snap=m=>({m:m.o,d:Math.hypot(m.x-m.o.x,m.y-m.o.y),x:m.x,y:m.y,rd:m.rd.filter(c=>c.r).map(c=>[c.x,c.y,c.r,c.o])}),
   pass=()=>{for(const m of F.M)if(!o.fu.some(f=>f.m===m.o)&&(!g.ghost&&circBox(q,m.o,r)||m.rd.some(c=>c.r&&Math.hypot(x-c.o.x,y-c.o.y)<r+c.r)))o.fu.push(snap(m))};
  /* ひもを切る線なら、荷物が台の高さまで落ちた時の 台と荷物の場所も見せる（重なれば当たる） */
  const drop=(b,n)=>{let y=b.y,v=0;for(let j=1;j<160&&y+b.h<G;j++){v+=GR;y+=v;F.goM(n+j);const m=F.M.find(m=>b.x+b.w>m.o.mv.x0-Math.abs(m.o.mv.dx)&&b.x<m.o.mv.x0+Math.abs(m.o.mv.dx)+m.w&&b.y+b.h<m.y&&y+b.h>=Math.min(m.y,...m.rd.map(c=>c.r?c.y-c.r*.5:c.y)));if(m){o.dp={...snap(m),d:99,ld:[b.x,y,b.w,b.h]};break}}F.goM(n)};
@@ -1140,16 +1140,23 @@ function aimLine(k,dx,dy){
   if(!g.ghost){q.x=x;q.y=y;for(const b of BS)if(!b.dead&&!(b.t==='t'&&b.key===k)&&x+r>b.x&&x-r<b.x+b.w&&y+r>b.y&&y-r<b.y+b.h&&circBox(q,b,r))return b}
   return y+r>G?'floor':null};
  for(let i=1;i<130;i++){vy+=gy;if(k==='marosh')vx*=.998;if(F)F.go(i-1);/* 弾の1コマ目は、台がまだ いまの場所 */
-  for(let s=0;s<N;s++){x+=vx/N;y+=vy/N;{const c0=cutB.length;o.hit=at();if(F&&!o.dp&&cutB.length>c0)drop(cutB[c0],i-1)}if(F){if(o.hit&&o.hit.o){const m=o.hit.mv?o.hit:o.hit.on;if(m)o.fu=[snap(m),...o.fu.filter(f=>f.m!==m.o)];o.hit=o.hit.o}else if(o.hit&&cutB.includes(o.hit))o.no=1;/* ひもを切った荷物は もう落ち始めている：輪を出さない */else if(!o.hit&&!o.via){q.x=x;q.y=y;pass()}}if(o.hit){o.x=x;o.y=y;o.t=i;return o}if(x+r>W+5&&vx>0){if(g.e>.6){/* よくはねるグミでも、壁のあとの線は前の版（はね返り0.6）より長くしない */room=0;for(let j=i,h=y,v=vy;j<130&&h<G;j++){room+=Math.hypot(vx*.6,v);v+=gy;h+=v}}vx=-vx*g.e;x=W+5-r}/* 右の壁は stepP と同じ はね方 */}
+  for(let s=0;s<N;s++){x+=vx/N;y+=vy/N;{const c0=cutB.length;o.hit=at();if(F&&!o.dp&&cutB.length>c0)drop(cutB[c0],i-1)}if(F){if(o.hit&&o.hit.o){const m=o.hit.mv?o.hit:o.hit.on;if(m){o.fu=[snap(m),...o.fu.filter(f=>f.m!==m.o)];/* 反対に動く2つの足場（59面）：もう1つも同じ時の場所で見せる */const n=F.M.length===2&&F.M.find(q=>q!==m),v=m.o.mv,z=n&&n.o.mv;if(n&&!v.c&&!z.c&&v.dx*z.dx<0){o.fu=[o.fu[0],snap(n)];}}o.hit=o.hit.o}else if(o.hit&&cutB.includes(o.hit))o.no=1;/* ひもを切った荷物は もう落ち始めている：輪を出さない */else if(!o.hit&&!o.via){q.x=x;q.y=y;pass()}}if(o.hit){o.x=x;o.y=y;o.t=i;return o}if(x+r>W+5&&vx>0){if(g.e>.6){/* よくはねるグミでも、壁のあとの線は前の版（はね返り0.6）より長くしない */room=0;for(let j=i,h=y,v=vy;j<130&&h<G;j++){room+=Math.hypot(vx*.6,v);v+=gy;h+=v}}vx=-vx*g.e;x=W+5-r}/* 右の壁は stepP と同じ はね方 */}
   if((room-=Math.hypot(vx,vy))<0)return o;
   if(i%4===0)o.pts.push([x,y,i]);o.x=x;o.y=y;o.t=i}
  return o}
-// 弾が着く時の台の影（うすい面と点線）。いまの場所と近いほど うすい。多くて2つ
-function drawFut(fu,dp){if(dp)fu=[dp,...fu.filter(f=>f.m!==dp.m)];ctx.save();ctx.lineJoin='round';
- for(const f of fu.slice(0,2)){const a=Math.min(1,f.d/16);if(a<.05)continue;
-  ctx.beginPath();ctx.roundRect(f.x,f.y,f.m.w,f.m.h,4);for(const [x,y,r] of f.rd){ctx.moveTo(x+r,y);ctx.arc(x,y,r,0,7)}if(f.ld)ctx.roundRect(...f.ld,6);
-  ctx.globalAlpha=a*.14;ctx.fillStyle='#fff';ctx.fill();ctx.globalAlpha=a*.7;ctx.strokeStyle='#fff';ctx.lineWidth=4.5;ctx.stroke();ctx.globalAlpha=a*.85;ctx.setLineDash([5,5]);ctx.strokeStyle=INK2;ctx.lineWidth=2;ctx.stroke();ctx.setLineDash([])}
- ctx.restore()}
+// 弾が着く時の台の影。床は うすい白い面、敵は みどりの とげとげの形、落ちてくる荷物は だいだい。最初に当たる敵（hit）だけ 赤いふち。いまの場所と近いほど うすい。多くて2つ
+// いまの敵の顔の上には描かない（後ろにいるように くりぬく）。いまの場所と近すぎる敵の影は 切れはしに見えるので出さず、当たる敵の赤いふちだけは 切らずに一周見せる
+function drawFut(fu,dp,hit){if(dp)fu=[dp,...fu.filter(f=>f.m!==dp.m)];ctx.save();ctx.lineJoin='round';fu=fu.slice(0,2);let ring=null;
+ const star=(x,y,r)=>{ctx.beginPath();for(let i=0;i<16;i++){const t=i/8*Math.PI,q=r*(i%2?1:1.18);ctx.lineTo(x+Math.cos(t)*q,y+Math.sin(t)*q)}ctx.closePath()};
+ const edge=(c,w,a)=>{ctx.globalAlpha=a*.85;ctx.strokeStyle='#fff';ctx.lineWidth=w+3;ctx.stroke();ctx.globalAlpha=a;ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke()};
+ for(const e of E)if(!e.dead&&fu.some(f=>f.rd.some(q=>Math.hypot(q[0]-e.x,q[1]-e.y)<(q[2]+e.r)*1.5))){const R=e.r*1.2,y=e.y-e.r*.3;ctx.beginPath();ctx.rect(-2e3,-2e3,5e3,5e3);ctx.moveTo(e.x+R,y);ctx.ellipse(e.x,y,R,e.r*1.5,0,0,7);ctx.clip('evenodd')}
+ for(const f of fu){const a=Math.min(1,f.d/16);
+  if(a>=.05){ctx.beginPath();ctx.roundRect(f.x,f.y,f.m.w,f.m.h,4);ctx.globalAlpha=a*.6;ctx.fillStyle='#fff';ctx.fill();ctx.globalAlpha=a*.6;ctx.strokeStyle='#5f6b77';ctx.lineWidth=1.5;ctx.stroke();
+   if(f.ld){ctx.beginPath();ctx.roundRect(...f.ld,6);ctx.globalAlpha=a*.4;ctx.fillStyle='#ffb52e';ctx.fill();edge('#b86b00',2,a)}}
+  for(const [x,y,r,o] of f.rd){const on=o===hit,k=on?1:a;if(on)ring=[x,y,r];if(k<.05||f.d<r*1.2)continue;star(x,y,r);
+   ctx.globalAlpha=k*.5;ctx.fillStyle='#7ed957';ctx.fill();if(!on)edge('#2d7523',2,k);
+   if(f.d>r){ctx.globalAlpha=k*.8;ctx.fillStyle='#1d4a17';ctx.beginPath();for(const m of [-1,1]){ctx.moveTo(x+m*r*.33+r*.15,y-r*.1);ctx.ellipse(x+m*r*.33,y-r*.1,r*.15,r*.22,0,0,7)}ctx.fill()}}}
+ ctx.restore();if(ring){ctx.save();ctx.lineJoin='round';star(...ring);edge('#e0234f',3.5,1);ctx.restore()}}
 // 点の色：白っぽいグミ（マロッシュ・シゲキックス・ラムネなど）は、白いふちと3:1の差がつくまで暗くする
 const DOTC={};
 function dotC(k){if(DOTC[k])return DOTC[k];let c=[1,3,5].map(i=>parseInt(GU[k].c.slice(i,i+2),16));const lum=()=>c.reduce((a,v,i)=>{v/=255;return a+[.2126,.7152,.0722][i]*(v<=.03928?v/12.92:((v+.055)/1.055)**2.4)},0);while(1.05/(lum()+.05)<3)c=c.map(v=>v*.95);return DOTC[k]='rgb('+c.map(Math.round)+')'}
@@ -1198,7 +1205,7 @@ function sling(){
   for(const [x,y,i] of A.pts){if(Math.hypot(x-px,y-py)<gr+16||onFork(x,y,12))continue;/* グミ・ぱちんこに重なる点は描かない */ctx.globalAlpha=Math.max(0,1-i/135);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,Math.max(1.5,6-i/30),0,7);ctx.fill();ctx.fillStyle=cd;ctx.beginPath();ctx.arc(x,y,Math.max(1,4-i/40),0,7);ctx.fill()}
   ctx.lineCap='round';
   for(const [x,y] of A.cut){/* ひもが切れる所：ひもを横切る短い線 */ctx.globalAlpha=.95;ctx.beginPath();ctx.moveTo(x-10,y+5);ctx.lineTo(x+10,y-5);ctx.strokeStyle='#fff';ctx.lineWidth=8;ctx.stroke();ctx.strokeStyle=c;ctx.lineWidth=3.5;ctx.stroke()}
-  if((A.fu.length||A.dp)&&(!A.via||A.dp))drawFut(A.via?[]:A.fu,A.dp);
+  if((A.fu.length||A.dp)&&(!A.via||A.dp))drawFut(A.via?[]:A.fu,A.dp,A.via||A.no?null:A.hit);
   if(A.hit&&!A.via&&!A.no&&A.hit.k!=='w'&&A.hit.k!=='p'){/* 最初にぶつかる所：グミと同じ大きさの輪。しかけを通る時・歩く敵・はねる敵には出さない（動く台は 着く時の場所で見ているので出す） */ctx.beginPath();ctx.arc(A.x,A.y,gr-1,0,7);ctx.globalAlpha=.22;ctx.fillStyle='#fff';ctx.fill();ctx.globalAlpha=.75;ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.stroke();ctx.globalAlpha=.85;ctx.strokeStyle=c;ctx.lineWidth=2.5;ctx.stroke()}
   ctx.globalAlpha=1;
  }
@@ -1774,22 +1781,36 @@ window.__api={
 // ---------- 入力：画面のどこからでも引っぱれる。指に1:1で追従 ----------
 const wpos=ev=>({x:(ev.clientX-ox)/sc,y:(ev.clientY-oy)/sc});
 let bandAnim=null,lastStretch=0;
+// ねらいを動かすのも撃つのも、引いている指（drag.id）だけ。まだ引いていない間（fing に最初の場所）は、先に引いた指にゆずる（持つ手の親指が ふれていても引ける）
+const fing=new Map(),mine=ev=>drag&&(drag.id==null||drag.id===ev.pointerId),pulling=()=>!!drag&&(!!drag.out||Math.hypot(drag.dx,drag.dy)>12);
+const grab=(id,pt,q)=>{bandAnim&&bandAnim.stop();band=0;lastStretch=0;drag={id,pt,sx:q.x,sy:q.y,dx:0,dy:0,fx:q.x,fy:q.y,cx:q.x*sc+ox,cy:q.y*sc+oy};cv.setPointerCapture(id)};
+const bandBack=(dx,dy)=>{const l=Math.hypot(dx,dy);bandDir={x:dx/(l||1),y:dy/(l||1)};bandAnim=spring({from:Math.min(l,DRG)*VIS/DRG,to:0,v:-600,response:.22,damping:.4,on:v=>band=v})};
+// 撃たずに中止：指の取り消し・画面の切りかえ・回転
+function dropDrag(){fing.clear();if(!drag)return;const{dx,dy}=drag;drag=null;lastStretch=0;if(state==='aim'&&Math.hypot(dx,dy)>4)bandBack(dx,dy)}
+// 高さだけの変化（ブラウザのバーの出入り）では引きを続ける。fit で絵の位置が動いた分だけ始点を合わせ直し、ねらいは変えない。幅が変わったら（回転）中止
+let dragW=innerWidth;addEventListener('resize',()=>{if(innerWidth!==dragW){dragW=innerWidth;return dropDrag()}if(!drag)return;const q=wpos({clientX:drag.cx,clientY:drag.cy});drag.sx+=q.x-drag.fx;drag.sy+=q.y-drag.fy;drag.fx=q.x;drag.fy=q.y});
+// 同じ種類の「1本目の指」が新しくふれた＝前の指は もう無い。離した知らせが来なくても、つかんだままにしない
+addEventListener('pointerdown',ev=>{if(!ev.isPrimary)return;if(!drag)fing.clear();else if(drag.id===ev.pointerId||drag.pt===ev.pointerType)dropDrag()},true);
+addEventListener('blur',dropDrag);addEventListener('pagehide',dropDrag);document.addEventListener('visibilitychange',()=>{if(document.hidden)dropDrag()});
 cv.addEventListener('pointerdown',ev=>{
  ac();
- if(state==='aim'&&cur>=0&&!used[cur]){const q=wpos(ev);bandAnim&&bandAnim.stop();band=0;drag={sx:q.x,sy:q.y,dx:0,dy:0,fx:q.x,fy:q.y};cv.setPointerCapture(ev.pointerId)}
+ if(state==='aim'&&cur>=0&&!used[cur]){const q=wpos(ev);fing.set(ev.pointerId,q);if(!drag)grab(ev.pointerId,ev.pointerType,q)}
  else if(state==='fly'&&!(VS&&VS.remote)){if(flyTap()){if(VS&&VS.mode==='coop'){const me=vsMe();const sh=me&&me.presence.shot;if(sh)VS.R.presence({shot:Object.assign({},sh,{tap:frame-VS.f0})}).catch(()=>{})}}}
  else if(state==='watch')hint('あいての番です。見ていてね',1200);
 });
 cv.addEventListener('pointermove',ev=>{
- if(!drag)return;const q=wpos(ev);let dx=drag.sx-q.x,dy=drag.sy-q.y;
+ if(!drag)return;const q=wpos(ev);
+ if(!mine(ev)){const z=fing.get(ev.pointerId);if(!z||pulling()||Math.hypot(z.x-q.x,z.y-q.y)<24)return;grab(ev.pointerId,ev.pointerType,z)}
+ let dx=drag.sx-q.x,dy=drag.sy-q.y;
  const l=Math.hypot(dx,dy);if(l>DRG){const L=DRG+rubber(l-DRG,140);dx*=L/l;dy*=L/l}
- drag.dx=dx;drag.dy=dy;drag.fx=q.x;drag.fy=q.y;
+ drag.dx=dx;drag.dy=dy;drag.fx=q.x;drag.fy=q.y;drag.cx=ev.clientX;drag.cy=ev.clientY;
  const cz=l<CANCEL;if(!cz&&!drag.out)drag.out=1;if(drag.out&&cz!==!!drag.cz){drag.cz=cz;sfx('tap');if(cz)hint('はなすと キャンセル。グミを えらびなおせるよ',1400)}
  const pp=pw(dx,dy),s8=Math.floor(pp*8);if(s8!==lastStretch){if(s8===8)sfx('max');else if(s8)sfx('stretch',pp);lastStretch=s8}
 });
-cv.addEventListener('pointerup',()=>{
- if(!drag)return;const{dx,dy}=drag;drag=null;lastStretch=0;
- const l=Math.hypot(dx,dy);if(l<CANCEL){if(l>4){bandDir={x:dx/(l||1),y:dy/(l||1)};bandAnim=spring({from:l*VIS/DRG,to:0,v:-600,response:.22,damping:.4,on:v=>band=v});sfx('pop')}return}
+cv.addEventListener('pointerup',ev=>{
+ fing.delete(ev.pointerId);if(!mine(ev))return;if(state!=='aim'||!(cur>=0)||used[cur])return dropDrag();/* 引いている間に番や画面が変わった */
+ const{dx,dy}=drag;drag=null;lastStretch=0;fing.clear();
+ const l=Math.hypot(dx,dy);if(l<CANCEL){if(l>4){bandBack(dx,dy);sfx('pop')}return}
  const k=bag[cur],L0=launchOf(k,dx,dy),pp=pw(dx,dy);combo=0;
  P.push(mk(k,L0.x,L0.y,L0.vx,L0.vy,{main:1,slot:cur,sq:-.2}));
  for(let i=0;i<10;i++){const a=Math.atan2(-dy,-dx)+Math.PI+(Math.random()-.5)*1.4,s2=1+Math.random()*4;FX.push({x:L0.x,y:L0.y,vx:Math.cos(a)*s2,vy:Math.sin(a)*s2,l:22,c:'rgba(255,255,255,.9)',s:8+Math.random()*6,rot:0,puff:1})}
@@ -1800,23 +1821,23 @@ cv.addEventListener('pointerup',()=>{
  $('dock').classList.add('off');updHud();
  if(GU[k].tap){$('tapcue').textContent=`タップで${GU[k].sk}！`;$('tapcue').classList.add('on')}
 });
-cv.addEventListener('pointercancel',()=>{drag=null});
+['pointercancel','lostpointercapture'].forEach(t=>cv.addEventListener(t,ev=>{fing.delete(ev.pointerId);if(drag&&drag.id===ev.pointerId)dropDrag()}));/* ふつうに離した時は pointerup が先に来て、もう drag はない */
 function cueOff(){$('tapcue').classList.remove('on')}
 
-$('tray').addEventListener('click',ev=>{const b=ev.target.closest('.card');if(!b||state!=='aim')return;const i=+b.dataset.i;if(used[i])return;
+$('tray').addEventListener('click',ev=>{const b=ev.target.closest('.card');if(!b||state!=='aim'||pulling())return;/* 引いている間は、ほかの指で グミやボタンが変わらない */const i=+b.dataset.i;if(used[i])return;
  if(i===cur)return;/* もう一度さわっても説明シートは出さない（ⓘボタンで見る） */cur=i;sfx('tap');renderTray()});
-$('sel').addEventListener('click',ev=>{if(ev.target.closest('#selInfo')){sfx('tap');openSheet(bag[cur])}});
+$('sel').addEventListener('click',ev=>{if(ev.target.closest('#selInfo')&&!pulling()){sfx('tap');openSheet(bag[cur])}});
 // なぞって離したすぐ後のタップは、ブラウザが click を出さないことがある。指がボタンの上で上がって60ミリ秒たっても来なければ、代わりに押す
 (ids=>{let p=null,due=0,done=-1e9;const btn=e=>{const b=e.target.closest&&e.target.closest('button');return b&&ids.includes(b.id)&&!b.disabled?b:null};
-addEventListener('pointerdown',e=>{done=-1e9;const b=btn(e);p=b&&!e.button?{id:e.pointerId,b}:p},true);
+addEventListener('pointerdown',e=>{done=-1e9;const b=btn(e);p=b&&!e.button&&!pulling()?{id:e.pointerId,b}:p},true);
 addEventListener('pointercancel',e=>{if(p&&p.id===e.pointerId)p=null},true);
 addEventListener('pointerup',e=>{if(!p||p.id!==e.pointerId)return;const b=p.b,r=b.getBoundingClientRect();p=null;
  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return;
  clearTimeout(due);due=setTimeout(()=>{due=0;if(!b.offsetParent)return;b.click();done=performance.now()},60)},true);
 // 本物が来たら代わりは出さない。代わりを出した後におくれて来た本物は捨てる（2回押しにしない）
 addEventListener('click',e=>{if(!e.isTrusted||!e.detail)return;if(performance.now()-done<400){done=-1e9;e.stopImmediatePropagation();e.preventDefault();return}if(due&&btn(e)){clearTimeout(due);due=0}},true)})(['bRe','bBack']);
-$('bRe').onclick=()=>{if(won)return;/* 決着から結果が出るまで：勝ちを消さない */sfx('tap');load(st)};
-$('bBack').onclick=()=>{if(won)return;sfx('tap');if(VS){vsQuit();openHome('vHome')}else openHome('vMap')};
+$('bRe').onclick=()=>{if(won||pulling())return;/* 決着から結果が出るまで：勝ちを消さない */sfx('tap');load(st)};
+$('bBack').onclick=()=>{if(won||pulling())return;sfx('tap');if(VS){vsQuit();openHome('vHome')}else openHome('vMap')};
 $('resB').onclick=()=>{sfx('tap');retry()};$('resC').onclick=()=>{sfx('tap');if(VS){vsQuit();openHome('vHome')}else openHome('vMap')};
 
 // ---------- ホーム：3つのタブは対等。切り替えは滑らせない ----------

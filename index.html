@@ -44,7 +44,7 @@ main{background:#fff4f8;border-radius:28px 28px 0 0;margin-top:-28px;position:re
 .g .tags span.pr{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
 .g .go{display:inline-flex;align-items:center;gap:6px;height:44px;margin-top:4px;padding:0 16px 0 12px;border-radius:99px;background:var(--ac);color:#fff;font-size:15px;font-weight:800;white-space:nowrap;box-shadow:0 3px 0 var(--ac-d)}
 .g .go svg{width:18px;height:18px}
-/* 濃いピンクのボタンは「おすすめ」と「つづき」だけ。ほかは白にして行き先を目立たせる */
+/* 濃いピンクのボタンは「おすすめ」か「前回のゲーム」の1枚（前回が分からない人は「つづき」）だけ。ほかは白にして行き先を目立たせる */
 .g .go.q{background:#fff;color:var(--ac-d);box-shadow:inset 0 0 0 2px var(--line),0 3px 0 var(--line)}
 a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #3d7bff;outline-offset:2px}
 .box{margin-top:16px;background:#fff;border-radius:22px;box-shadow:0 2px 0 var(--line)}
@@ -69,6 +69,8 @@ footer{color:var(--sub);font-size:13px;text-align:center;margin-top:20px}
 #st{font-weight:800}
 /* ご意見ボタンはヘッダー右上に置き、スクロールでカードに重ならないようにする（ポータルだけ） */
 .ggfb-fab{position:absolute!important;top:calc(env(safe-area-inset-top,0px) + 12px)!important;bottom:auto!important}
+/* 横にしたスマホでは、前回のゲームのボタンが最初の画面に入るように見出しを低くする */
+@media (orientation:landscape) and (max-height:500px){.back header{padding:12px 20px 40px}.back h1{font-size:28px;text-shadow:0 3px 0 #d93a6c}.back .lead,.back .bears{display:none}.back main{padding-top:14px}}
 @media (prefers-reduced-motion:reduce){.bears svg{animation:none}.g,.me button,.box>summary .chev{transition:none}}
 </style>
 <script src="net/mqtt.min.js"></script><script src="net/feedback.js" defer></script><script src="net/transfer.js" defer></script></head>
@@ -132,31 +134,46 @@ const SIDE={
  'gumi-bridge':()=>any((J('gumi-bridge')||{}).dd),
  'gummy-stick':()=>any((J('kuttsuki-gummy-v1')||{}).daily),
  'gummy-escape':()=>any((J('purupuru-escape')||{}).coop)};
+/* 最後に遊んだゲーム（net/more-games.js が書く）。知らない値やこわれた値は使わない */
+const LAST=()=>{const o=J('gg_last');return o&&typeof o==='object'&&G.some(g=>g.p===o.g)?{g:o.g,t:+o.t||0}:null};
 const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const wb=s=>s.split('|').map(esc).join('<wbr>');
 const PLAY='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>';
 const bear=c=>`<svg viewBox="0 0 64 74"><g fill="${c}"><circle cx="16" cy="14" r="9"/><circle cx="48" cy="14" r="9"/><ellipse cx="32" cy="28" rx="20" ry="18"/><ellipse cx="32" cy="54" rx="22" ry="20"/><circle cx="10" cy="46" r="7"/><circle cx="54" cy="46" r="7"/></g><circle cx="25" cy="26" r="2.6" fill="#2a1630"/><circle cx="39" cy="26" r="2.6" fill="#2a1630"/><ellipse cx="32" cy="34" rx="5" ry="3.5" fill="#2a1630" opacity=".7"/><ellipse cx="22" cy="44" rx="6" ry="9" fill="#fff" opacity=".35"/></svg>`;
 document.getElementById('bears').innerHTML=G.map(g=>bear(g.c)).join('');
 function render(){
- const S=G.map(g=>{let n=0,side=false;try{n=PROG[g.p](g.all);side=!!(SIDE[g.p]&&SIDE[g.p]())}catch(e){}return{n,played:n>0||side}});
+ const L=LAST(),last=L&&L.g;
+ const S=G.map(g=>{let n=0,side=false;try{n=PROG[g.p](g.all);side=!!(SIDE[g.p]&&SIDE[g.p]())}catch(e){}return{n,played:n>0||side||g.p===last}});
  const first=!S.some(s=>s.played);
- document.getElementById('list').innerHTML=G.map((g,i)=>{
-  const {n,played}=S[i],rec=first&&g.p===FIRST;
+ /* 前回のゲームだけ一番上へ。ほかの並びは変えない */
+ const O=G.map((g,k)=>k).sort((a,b)=>(G[b].p===last)-(G[a].p===last)||a-b);
+ document.documentElement.classList.toggle('back',!!last);
+ document.getElementById('list').innerHTML=O.map((k,i)=>{
+  const g=G[k],{n,played}=S[k],rec=first&&g.p===FIRST,prev=g.p===last,done=g.all>0&&n>=g.all,main=last?prev:played||rec;
   const tags=g.t.slice();
   if(n>0)tags[0]=g.all?`${n}/${g.all} クリア`:`${n}回プレイ`;
-  return `<a class="g${rec?' rec':''}" href="./${g.p}/" data-game="${g.p}" data-state="${played?'cont':'new'}">`+
+  return `<a class="g${rec||prev?' rec':''}" href="./${g.p}/" data-game="${g.p}" data-state="${played?'cont':'new'}">`+
    `<div class="pic"><img src="./${g.p}/thumb.webp" alt="${esc(g.alt)}" width="640" height="240" ${i>1?'loading="lazy" ':''}decoding="async">`+
-   (played?`<span class="mark cont">${PLAY}つづきから</span>`:rec?'<span class="mark rec">まずはこれ</span>':'')+`</div>`+
+   (prev?'<span class="mark rec">前回のゲーム</span>':done?'<span class="mark cont">ぜんぶクリア</span>':played?`<span class="mark cont">${PLAY}つづきから</span>`:rec?'<span class="mark rec">まずはこれ</span>':'')+`</div>`+
    `<div class="tx"><h2 class="jp">${wb(g.n)}</h2><p class="jp">${wb(g.d)}</p>`+
    `<div class="tags">${tags.map((x,j)=>`<span${n>0&&j===0?' class="pr"':''}>${esc(x)}</span>`).join('')}</div>`+
-   `<span class="go${played||rec?'':' q'}" aria-hidden="true">${PLAY}${played?'つづき':'あそぶ'}</span></div></a>`}).join('');
+   `<span class="go${main?'':' q'}" aria-hidden="true">${PLAY}${played&&!done?'つづき':'あそぶ'}</span></div></a>`}).join('');
  /* 絵が読めない時はゲームの色とクマに戻す */
- document.querySelectorAll('#list .pic img').forEach((im,i)=>im.addEventListener('error',()=>{const pic=im.parentNode;pic.style.background=G[i].c+'22';pic.style.display='grid';pic.style.placeItems='center';im.remove();pic.insertAdjacentHTML('afterbegin',bear(G[i].c).replace('<svg ','<svg style="width:72px;height:84px" '))},{once:true}));
+ document.querySelectorAll('#list .pic img').forEach((im,i)=>im.addEventListener('error',()=>{const pic=im.parentNode;const c=G[O[i]].c;pic.style.background=c+'22';pic.style.display='grid';pic.style.placeItems='center';im.remove();pic.insertAdjacentHTML('afterbegin',bear(c).replace('<svg ','<svg style="width:72px;height:84px" '))},{once:true}));
 }
-render();
+/* 遊んで戻ると並びが変わるので、前のスクロール位置を残さず一番上を見せる。開いただけで戻った時は元の位置のまま */
+const lastKey=()=>{const l=LAST();return l?l.g+l.t:''};
+let seen=null;try{seen=sessionStorage.getItem('gg_portal_last')}catch(e){}
+const keep=()=>{seen=lastKey();try{sessionStorage.setItem('gg_portal_last',seen)}catch(e){}};
+const toTop=seen!==null&&seen!==lastKey();
+try{history.scrollRestoration=toTop?'manual':'auto'}catch(e){}
+render();keep();
+/* scrollRestoration だけでは前の位置に戻されることがあるので、表示の時にも上へ */
+const up=()=>{scrollTo(0,0);requestAnimationFrame(()=>scrollTo(0,0))};
+addEventListener('pagehide',()=>{try{history.scrollRestoration='auto'}catch(e){}});
 document.getElementById('xfer').addEventListener('click',()=>{window.ggTransfer&&window.ggTransfer.open()});
 /* ゲームから戻ってきた時（bfcache）も印を最新に */
-addEventListener('pageshow',e=>{if(e.persisted)render()});
+addEventListener('pageshow',e=>{if(!e.persisted){if(toTop)up();return}const moved=seen!==lastKey();render();keep();if(moved)up()});
 /* 押した瞬間に沈む（iOS の :active 対策も兼ねる） */
 const list=document.getElementById('list');let down=null;
 const clr=()=>{if(down){down.classList.remove('down');down=null}};

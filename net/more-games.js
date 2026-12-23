@@ -23,6 +23,15 @@
     'gummy-escape': { below: '#home .logo', gap: 14 }
   };
   var HOME = { 'gummy-fps': 'title' };
+  /* いま遊んでいるか。ホームが消えても、マップや設定・着せ替え・協力のシートはまだ「遊んだ」に数えない */
+  function sel(q) { return !!document.querySelector(q); }
+  var PLAYING = {
+    'gummy-game': function () { return sel('#home.off') && sel('#hud:not(.off)'); },
+    'gummy-fps': function () { return sel('body.playing'); },
+    'gumi-bridge': function () { return !sel('.scr.on'); },
+    'gummy-stick': function () { return sel('#game:not([hidden])'); },
+    'gummy-escape': function () { return sel('body.playing'); }
+  };
   var Q = new URLSearchParams(location.search);
   var FONT = '"M PLUS Rounded 1c",system-ui,"Hiragino Sans",sans-serif';
 
@@ -156,9 +165,21 @@
     for (var n = e; n && n.nodeType === 1; n = n.parentElement) { var cs = getComputedStyle(n); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < .15) return false; }
     var r = e.getBoundingClientRect(); return r.width > 40 && r.height > 40 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
   }
+  /* 最後に遊んだゲーム gg_last をポータルが読む。ホームを一度見てから遊び始めた時だけ書く（開いただけでは書かない）。
+     画面の切りかわりの一瞬を数えないよう、2回続けて見えた時に書く */
+  var homeSeen = false, playTicks = 0;
+  function markLast(on) {
+    if (on) { homeSeen = true; playTicks = 0; return; }
+    if (!homeSeen || !PLAYING[APP]) return;
+    if (!PLAYING[APP]()) { playTicks = 0; return; }
+    if (++playTicks < 2) return;
+    homeSeen = false; playTicks = 0;
+    try { localStorage.setItem('gg_last', JSON.stringify({ g: APP, t: Date.now() })); } catch (e) {}
+  }
   function tick() {
     if (!fab) return;
     var on = visible(document.getElementById(HOME[APP] || 'home'));
+    markLast(on);
     if (fab.hidden === on) fab.hidden = !on;
     if (on) place();
     if (!on && isOpen) close();

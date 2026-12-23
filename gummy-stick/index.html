@@ -679,22 +679,28 @@ function miniGum(cv,c){const x=cv.getContext('2d'),C=COL[c];x.clearRect(0,0,52,5
 function fit(T,W,H,g0,r){if(solved(g0,W,H))return{n:0,d:-1};const seen=new Set([g0.join('')]);let fr=[[g0,-1]];
  for(let n=1;n<=r&&fr.length;n++){const nf=[];for(const[g,f]of fr)for(let d=0;d<4;d++){const m=move(T,W,H,g,d);if(!m.moved)continue;const s=m.g.join('');if(seen.has(s))continue;seen.add(s);const f1=f<0?d:f;if(solved(m.g,W,H))return{n,d:f1};nf.push([m.g,f1])}fr=nf}
  return null}
-const FIT={w:undefined,q:null,no:0,good:0,bad:1e9,lim:0,g:null,ans:null,wait:[],
+const FIT={w:undefined,q:null,no:0,good:0,bad:1e9,lim:0,g:null,ans:null,wait:[],L:null,act:0,cut:0,cutR:0,cutT:0,cutS:'',cutA:-1,
  worker(){if(this.w===undefined)try{const u=this.url=this.url||URL.createObjectURL(new Blob([`const DIRS=${JSON.stringify(DIRS)},ARW=${JSON.stringify(ARW)};${comps};${move};${solved};${fit};onmessage=e=>{const[id,T,W,H,g,r]=e.data;postMessage([id,fit(T,W,H,g,r)])}`],{type:'text/javascript'}));
-   const w=this.w=new Worker(u);w.onmessage=e=>{const q=this.q;if(!q||e.data[0]!==q.id)return;this.q=null;this.take(q,e.data[1]);this.pump()};w.onerror=e=>{e.preventDefault&&e.preventDefault();w.terminate();this.w=null;this.q=null;this.pump()}}catch(e){this.w=null}return this.w},
+   const w=this.w=new Worker(u);w.onmessage=e=>{const q=this.q;if(this.w!==w||!q||e.data[0]!==q.id)return;this.q=null;if(q.r>=this.cutR)this.cut=0;this.take(q,e.data[1]);this.pump()};w.onerror=e=>{e.preventDefault&&e.preventDefault();w.terminate();if(this.w!==w)return;this.w=null;this.q=null;this.pump()}}catch(e){this.w=null}return this.w},
  at(i){const h=GB.hist;return(i<h.length?h[i]:GB.anim?GB.anim.F[GB.anim.n]:GB.cur).g},
- sync(){const u=GB.hist.length,l=lim();if(this.g!==G){this.g=G;this.good=0;this.bad=1e9;this.ans=null;this.wait=[];if(this.q&&this.w){this.w.terminate();this.w=undefined;this.q=null}}
+ sync(){const u=GB.hist.length,l=lim();if(this.g!==G){this.g=G;this.act++;if(this.L!==G.L){this.L=G.L;this.cut=0}this.good=0;this.bad=1e9;this.ans=null;this.wait=[];if(this.q&&this.w){this.w.terminate();this.w=undefined;this.q=null}}
   if(this.lim!==l){this.lim=l;this.bad=1e9;this.ans=null}
   this.good=Math.min(this.good,u);if(this.bad>u)this.bad=1e9;if(this.bad>u&&u>=l&&!solved(this.at(u),GB.W,GB.H))this.bad=u;return u},
  // 手をうった時: 新しい形はまだ分からない
- moved(){const u=GB.hist.length;if(this.g===G){this.good=Math.min(this.good,u-1);if(this.bad>=u)this.bad=1e9;this.ans=null}this.pump()},
+ moved(){const u=GB.hist.length;if(this.g===G){this.good=Math.min(this.good,u-1);if(this.bad>=u)this.bad=1e9;this.ans=null}this.poke()},
+ poke(){this.act++;this.pump()},
+ // 打ち切った後の休み方（電池のため）。同じ形は 次に手をうつまで調べ直さない。同じ面で2回つづけて打ち切ったら、打ち切った時より
+ // のこり手数の少ない（早くすむ）形だけにして、重い形は 30秒・60秒・120秒…と間をあけて1回ずつ。のこり3手までは すぐ終わるので いつも調べる
+ rest(s,r){if(!this.cut)return false;if(s===this.cutS&&this.act===this.cutA)return true;
+  return r>3&&this.cut>1&&r>this.cutR-Math.min(2,this.cut-1)&&performance.now()-this.cutT<15000*2**Math.min(6,this.cut-1)},
  take(q,r){const u=this.sync();if(q.g!==G||q.lim!==this.lim||q.i>u||q.s!==this.at(q.i).join(''))return;
   if(r){this.good=Math.max(this.good,q.i);if(q.i===u)this.ans={s:q.s,n:r.n,d:r.d}}else this.bad=Math.min(this.bad,q.i);stuck()},
  // つぎに調べる形: 分かっていない所の一番あと（のこり手数が少ないほど早くすむ）
  next(){const u=this.sync(),hi=Math.min(this.bad,u+1);if(this.good+1<hi)return hi-1;if(this.good===u&&this.wait.some(w=>w.path)&&!(this.ans&&this.ans.s===this.at(u).join('')))return u;return-1},
  pump(){for(;;){const i=this.next();if(i<0){const w=this.wait;this.wait=[];w.forEach(o=>o.f());return}
-   if(this.q)return;const a=this.at(i),q={id:++this.no,g:G,i,lim:this.lim,s:a.join('')},A=[GB.T,GB.W,GB.H,a,this.lim-i];
-   if(this.worker()){const w=this.w;this.q=q;w.postMessage([q.id,...A]);setTimeout(()=>{if(this.q!==q||this.w!==w)return;w.terminate();this.w=null;this.q=null;this.pump()},3000);return}// 3秒返事がなければ その場で調べる
+   if(this.q)return;const a=this.at(i),r=this.lim-i,q={id:++this.no,g:G,i,r,act:this.act,lim:this.lim,s:a.join('')},A=[GB.T,GB.W,GB.H,a,r];
+   if(!(this.cut&&this.wait.length)&&!this.rest(q.s,r)&&this.worker()){const w=this.w;this.q=q;w.postMessage([q.id,...A]);setTimeout(()=>{if(this.q!==q||this.w!==w)return;w.terminate();this.w=undefined;this.q=null;// 3秒返事がない: この Worker はすてる（次に要る時に作り直す）。待っている人がいれば その場で調べる
+     this.cutR=this.cut?Math.min(this.cutR,r):r;this.cut++;this.cutT=performance.now();this.cutS=q.s;this.cutA=q.act;this.pump()},3000);return}
    if(!this.wait.length)return;this.take(q,fit(...A))}},
  // 何手もどすと 残り手数で解けるか（0=今のまま解ける）。分かったら f()
  ask(path,f){this.sync();this.wait.push({path,f});this.pump()},
@@ -756,10 +762,10 @@ document.fonts&&document.fonts.addEventListener&&document.fonts.addEventListener
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)press(b)});
 function press(b){AU.init();const a=b.dataset.a;SFX.tap();
  ({play:()=>startLevel(nextLevel()),map:()=>go('map'),home:()=>go('home'),back:()=>{closeSheet(true);G.daily?go('home'):go('map')},set:openSettings,daily:startDaily,
-  undo:()=>{if($('scrim').classList.contains('on')||!GB.hist.length||performance.now()<(G.backT||0))return;if(G.over){if(!G.loseT)return;clearTimeout(G.loseT);G.loseT=0;G.over=false}hintAsk(false);if(GB.undo()){G.used=Math.max(0,G.used-1);hud();FIT.pump()}},
+  undo:()=>{if($('scrim').classList.contains('on')||!GB.hist.length||performance.now()<(G.backT||0))return;if(G.over){if(!G.loseT)return;clearTimeout(G.loseT);G.loseT=0;G.over=false}hintAsk(false);if(GB.undo()){G.used=Math.max(0,G.used-1);hud();FIT.poke()}},
   hint:doHint,retry:()=>{closeSheet(true);G.daily?startLevel(0,G.daily):startLevel(G.i)},
   next:()=>{closeSheet(true);if(G.daily){go('home');return}const n=G.i+1;if(n<LV.length)startLevel(n);else go('map')},
-  more:()=>{closeSheet(true);G.extra+=2;G.over=false;G.capped=true;hud();FIT.pump();toast('あと2手 がんばろう！')},
+  more:()=>{closeSheet(true);G.extra+=2;G.over=false;G.capped=true;hud();FIT.poke();toast('あと2手 がんばろう！')},
   close:()=>closeSheet(),undoLose:undoLose})[a]?.()}
 // ヒント: 面の開始・シートを閉じた直後 0.6秒は受けつけない（「やってみる」「つぎへ」の押しすぎ対策）。
 // ★が減る時だけ、1回目は「もういちど おすと ヒント」の吹き出し → 2回目で使う。
@@ -797,15 +803,17 @@ function win(){const g=G,st=starsFor();SFX.win();vib([20,40,30]);confetti();
   $('sheet').querySelectorAll('.stars svg').forEach((e,k)=>setTimeout(()=>{e.classList.add('on');if(k<st){SFX.star(k);vib(12)}},RM?0:250+k*220))},RM?100:700)}
 // 手数ぎれ: 「もどす」は まだ解ける最後の形まで1回で。何手かを紙に書く（1手だけなら いつもの形）。「＋2手」は あと2手以内でとける時だけ
 const UNDO='<svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg>';
+// 見出しは 本当の近さで: k=あと何回くっつけば そろうか。あと1回か、あと2手で解ける時だけ「おしい！」
+function loseWord(more){const k=Object.values(colCount()).reduce((s,n)=>s+n-1,0);return more||k<=1?'おしい！':k===2?'もうすこし！':'またチャレンジ！'}
 function lose(){const g=G,more=!G.extra&&!!fit(GB.T,GB.W,GB.H,GB.cur.g,2);SFX.lose();vib(40);for(const id in GB.vis)GB.vis[id].no=1.2;
- openSheet(`<div class="ribbon">手数ぎれ</div><h2>おしい！</h2><p>まだ くっついて いない グミ</p><div class="left">${chips(Object.fromEntries(Object.entries(colCount()).filter(e=>e[1]>1)))}</div><p><span id="loseTx">さいたんは ${G.L.opt}手だよ。</span></p>
+ openSheet(`<div class="ribbon">手数ぎれ</div><h2>${loseWord(more)}</h2><p>まだ くっついて いない グミ</p><div class="left">${chips(Object.fromEntries(Object.entries(colCount()).filter(e=>e[1]>1)))}</div><p><span id="loseTx">さいたんは ${G.L.opt}手だよ。</span></p>
   <div class="row"><button class="sq" data-a="undoLose" id="bBack" aria-label="もどす">${UNDO}</button><button class="btn" data-a="retry" data-nomodal>もういちど</button></div>
   ${more?'<div class="row"><button class="btn2" data-a="more">＋2手で つづける（★1になるよ）</button></div>':''}`);
  $('sheet').querySelectorAll('.cchip canvas').forEach(cv=>miniGum(cv,cv.parentNode.dataset.c));
  FIT.ask(false,()=>{const b=$('bBack');if(G!==g||!b)return;const n=FIT.back();b.setAttribute('aria-label',n+'手 もどす');$('loseTx').textContent=n<g.used?`${n}手 もどすと まだ とけるよ。`:'はじめから ちがう じゅんばんで やってみよう。';if(n<2)return;
   b.innerHTML=`${UNDO}<span class="num">${n}手 もどす</span>`;b.style.cssText='width:auto;padding:0 18px 0 14px;display:flex;align-items:center;gap:6px;font-weight:800;white-space:nowrap'})}
 function undoLose(){const g=G;if(!g.over||g.backing)return;g.backing=true;FIT.ask(false,()=>{g.backing=false;if(G!==g||!g.over||!$('bBack'))return;const n=Math.max(1,FIT.back());closeSheet(true);g.over=false;g.backT=performance.now()+450;// 紙のボタンの2度押しが 下の「もどす」に落ちないように
- if(GB.rewind(n))g.used-=n;hud();if(GB.rw)GB.o.onRewind(n);FIT.pump()})}
+ if(GB.rewind(n))g.used-=n;hud();if(GB.rw)GB.o.onRewind(n);FIT.poke()})}
 function startDaily(){const d=new Date(),k=Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5))%DAILY.length;startLevel(0,{k,date:today(),label:`${d.getMonth()+1}/${d.getDate()}`})}
 function openSettings(){const row=(k,t)=>`<label class="srow">${t}<input type="checkbox" class="sw" data-k="${k}" ${SV[k]?'checked':''}></label>`;
  openSheet(`<button class="x" data-a="close" aria-label="とじる">${ICON.x}</button><div class="ribbon">せってい</div><div class="set">${row('snd','こうかおん')}${row('bgm','BGM')}${row('vib','しんどう')}</div>

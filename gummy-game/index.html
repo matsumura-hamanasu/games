@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8"><script src="../net/haptics.js"></script><script src="../net/audiofix.js"></script><script src="../net/nozoom.js"></script><script src="../net/pwafix.js"></script><script>window.GG_APP="gummy-game"</script><script src="../net/mqtt.min.js"></script><script src="../net/net.js"></script><script src="../net/feedback.js" defer></script><script src="../net/more-games.js" defer></script>
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="グミ・ショット">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="グミ・ショット">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#5cc3ff">
 <title>グミ・ショット</title>
@@ -23,7 +23,8 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 /* 角丸の規則：ボタンと札はピル型 / カードとパネルは20 / 小物は12 */
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;margin:0;overflow:hidden;background:#5cc3ff}
+html.pwaband{--sa-b:0px}/* ホームバーは下の帯の中 */
+html,body{height:100%;margin:0;overflow:hidden;background:var(--surf)}/* iPhoneアプリの下の帯はこの色になる。パネルと同じ色にして続きに見せる */
 body{font:700 15px/1.45 var(--body);color:var(--ink);-webkit-user-select:none;user-select:none;touch-action:none;overscroll-behavior:none;font-variant-numeric:tabular-nums}
 #cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
@@ -1672,6 +1673,8 @@ function fit(){
  const dockH=Math.max(176,$('dock').offsetHeight),VX=62,SPAN=550;sc=Math.min(cw/SPAN,(ch-dockH-70)/(G-260));ox=(cw-SPAN*sc)/2-VX*sc;/* 右はしの敵が切れないよう 62〜612 を映す */oy=ch-dockH-G*sc+4;
 }
 addEventListener('resize',fit);
+// パネルの高さは中身やホームバーで変わる。変わるたびに合わせ直さないと、地面の敵がパネルの裏に隠れる
+{let h0=0;new ResizeObserver(()=>{const h=$('dock').offsetHeight;if(h===h0)return;h0=h;fit();draw()}).observe($('dock'),{box:'border-box'})}
 function draw(){
  ctx.setTransform(dpr,0,0,dpr,0,0);sky(cw,ch);
  const jx=shake?(Math.random()-.5)*shake:0,jy=shake?(Math.random()-.5)*shake:0;

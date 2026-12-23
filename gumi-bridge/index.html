@@ -41,6 +41,21 @@ body{font-variant-numeric:tabular-nums}
 #pill span{font-weight:900;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #toast{position:absolute;top:calc(66px + env(safe-area-inset-top));left:50%;width:min(380px,calc(100% - 24px));background:var(--ink);color:var(--cream);border-radius:20px;padding:11px 14px;font-weight:800;font-size:14px;line-height:1.45;display:flex;gap:10px;align-items:center;opacity:0;pointer-events:none}
 #toast.on{pointer-events:auto}
+/* the stage's note: a dark speech-bubble button, always in the same place; the box (note or notice) comes out of it to the right */
+#hud{--tw:min(380px,calc(100% - 24px))}
+#say{display:none;position:absolute;top:calc(66px + env(safe-area-inset-top));left:calc(50% - var(--tw)/2);width:44px;height:44px;border-radius:16px;background:var(--ink)}
+.sy #say{display:grid}
+#say:disabled{opacity:.45}
+#say svg{width:26px;height:26px;stroke:var(--cream);stroke-width:2.2}
+#say.bump{animation:bump .32s ease-out}@keyframes bump{40%{transform:scale(1.16)}75%{transform:scale(.96)}}
+.sy #toast{left:calc(50% + 26px);width:calc(var(--tw) - 52px);min-height:44px;transform-origin:0 22px}
+.sy #toast::before{content:"";position:absolute;left:-7px;top:15px;border:7px solid transparent;border-left:0;border-right-color:var(--ink);opacity:0}
+.sy #toast.say::before{opacity:1}
+@media(max-width:339px){.sy #toast{padding:8px 11px;font-size:13px;line-height:1.35}}
+/* phone on its side: the goal panel has room to spare, so the note sits in the HUD row and leaves the pegs free */
+@media(max-height:500px){#hud{--tw:min(720px,calc(100% - 24px))}}
+@media(max-height:500px) and (min-width:740px){.sy .panel{max-width:300px}.sy #reset{margin-left:auto}.sy #say{top:calc(11px + env(safe-area-inset-top));left:374px}.sy #toast{top:calc(11px + env(safe-area-inset-top));left:calc(50% + 180px);width:calc(100% - 492px)}}
+@media(prefers-reduced-motion:reduce){#say.bump{animation:none}}
 #toast span{flex:1}
 #toast button{flex:none;height:40px;padding:0 14px;border-radius:999px;background:var(--pink);color:#fff;font-weight:900;font-size:14px}
 #toast button[hidden]{display:none}
@@ -225,6 +240,7 @@ body{font-variant-numeric:tabular-nums}
   <button class="ic glass" id="reset" aria-label="橋をぜんぶ外す"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg></button>
  </div>
  <div id="mpChips"></div>
+ <button class="ic" id="say" aria-label="この面の説明" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M6.5 4h11A3.5 3.5 0 0 1 21 7.5v5A3.5 3.5 0 0 1 17.5 16H12l-4.5 4v-4h-1A3.5 3.5 0 0 1 3 12.5v-5A3.5 3.5 0 0 1 6.5 4z"/><path d="M7.5 8.5h9M7.5 11.800h5.5"/></svg></button>
  <div id="toast" role="status"><span id="tt"></span><button id="tb" hidden>元に戻す</button></div>
  <div id="bot">
   <div id="tray"></div>
@@ -681,7 +697,7 @@ let tab='home',view='home',over=null;
 const TABS=['home','map','daily','dex','opt'];
 const fadeSp={};function fadeTo(id,on,z=1,r=.3){const el=$(id);const sp=fadeSp[id]||(fadeSp[id]=Spring(0,v=>{el.style.opacity=v;el.style.transform=`scale(${.95+.05*v})`}));
  if(on){el.classList.add('on');el.style.pointerEvents='';go(sp,1,z,r)}else{el.style.pointerEvents='none';go(sp,0,1,r*.7,undefined,()=>{if(sp.to==0)el.classList.remove('on')})}}
-function setTab(t){limClear();shyReset();tab=t;view=t;$('mp').classList.remove('on');$('hud').style.visibility='hidden';$('tabs').style.display='';
+function setTab(t){if(sayOn)hideToast();$('hud').classList.remove('sy');limClear();shyReset();tab=t;view=t;$('mp').classList.remove('on');$('hud').style.visibility='hidden';$('tabs').style.display='';
  for(const k of TABS){const el=$(k);const on=k==t;el.classList.toggle('on',on);el.style.opacity=1;el.style.transform='';el.style.pointerEvents=on?'':'none'}
  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));
  if(t=='home')buildHome();if(t=='map')buildMap();if(t=='daily')buildDaily();if(t=='dex')buildDex();if(t=='opt')buildOpt();
@@ -751,11 +767,27 @@ $('tRm').onclick=()=>{best.rm=best.rm?0:1;RM=OS_RM||!!best.rm;save();buildOpt()}
 $('wipe').onclick=()=>openOv('confirm');$('cN').onclick=()=>closeOv('confirm');
 $('cY').onclick=()=>{best={h:3,m:best.m,nv:best.nv,rm:best.rm};tries={};save();closeOv('confirm');setTab('opt');toast2('記録をリセットしました')};
 function toast2(t){$('tt').textContent=t;$('tb').hidden=true;const el=$('toast');el.style.zIndex=9;el.classList.add('on');$('hud').style.visibility='visible';go(toastSp,1,1,.35);clearTimeout(toastT);toastT=setTimeout(()=>{hideToast();setTimeout(()=>{if(view!='play')$('hud').style.visibility='hidden'},300)},2200)}
-const toastSp=Spring(0,v=>{const t=$('toast');t.style.opacity=v*shyA(t);t.style.transform=`translate(-50%,${(1-v)*-14}px) scale(${.95+.05*v})`});
-let toastT,toastUndo=null;function toast(t,ms=4200,undo){$('tt').textContent=t;toastUndo=undo||null;$('tb').hidden=!undo;$('toast').classList.add('on');go(toastSp,1,1,.35);clearTimeout(toastT);
+const toastSp=Spring(0,v=>{const t=$('toast');t.style.opacity=v*shyA(t);t.style.transform=$('hud').classList.contains('sy')?`translate(-50%,0) scale(${.7+.3*v})`:`translate(-50%,${(1-v)*-14}px) scale(${.95+.05*v})`});
+let toastT,toastUndo=null;function toast(t,ms=4200,undo){saySet(false);$('tt').textContent=t;toastUndo=undo||null;$('tb').hidden=!undo;$('toast').classList.add('on');go(toastSp,1,1,.35);clearTimeout(toastT);
  // time spent stepped aside for a pull does not count as reading time: the box comes back first, then leaves
  const end=()=>{const s=shy.get($('toast'));if(s&&(s.on||time-s.t<1.8))toastT=setTimeout(end,300);else hideToast()};toastT=setTimeout(end,ms)}
-function hideToast(){$('toast').classList.remove('on');go(toastSp,0,1,.2)}
+function hideToast(){saySet(false);$('toast').classList.remove('on');go(toastSp,0,1,.2)}
+// ---- the stage's note (S.hint): never leaves on a timer alone. It folds into its button once there was time to read it AND the bridges have changed,
+// or when tapped. The button opens it again any time while building. Time spent see-through for a pull does not count as reading.
+let sayOn=false,sayN=0,sayKeep=null,tipWait=false;
+function hasNote(){return (mode=='stage'||mode=='daily')&&!!S.hint}
+function saySet(on){sayOn=on;$('toast').classList.toggle('say',on);$('say').setAttribute('aria-expanded',on)}
+function noteUp(again){if(!hasNote()){if(S.hint)toast(S.hint);return}
+ // an 元に戻す notice that gets covered comes back when the note folds, as long as the bridges are the same
+ const k=toastUndo&&$('toast').classList.contains('on')?{t:$('tt').textContent,u:toastUndo,S,n:placed.length}:null;
+ toast(S.hint);saySet(true);clearTimeout(toastT);sayKeep=k;sayN=placed.length;let left=3000+200*S.hint.length,held=0;
+ const tick=()=>{const s=shy.get($('toast'));if(!(s&&s.on)){left-=250;held+=250}if(!drag&&(left<=0&&placed.length!=sayN||(left<=0||!again&&held>=4250)&&noteHides()))noteDown();else toastT=setTimeout(tick,250)};toastT=setTimeout(tick,250)}
+// on low screens the box can cover a peg: then it folds by itself (after 4.25 s, or after the full reading time when opened by the button), so the peg can be grabbed
+function noteHides(){const r=$('toast').getBoundingClientRect(),c=cv.getBoundingClientRect(),m=16;return S.pegs.some((_,i)=>{const q=toS(peg(i)),x=c.left+q.x,y=c.top+q.y;return x>r.left-m&&x<r.right+m&&y>r.top-m&&y<r.bottom+m})}
+function noteDown(){const k=sayKeep,b=$('say');sayKeep=null;clearTimeout(toastT);hideToast();b.classList.remove('bump');void b.offsetWidth;b.classList.add('bump');
+ if(state!='build'||view!='play')return;if(k&&k.S===S&&k.n==placed.length)toast(k.t,4200,k.u);else if(tipWait&&placed.length){tipWait=false;tapTip()}}
+$('say').onclick=()=>{if(state!='build'||view!='play'||over||drag||!hasNote())return;au();sfx.tap(sayOn?0:2);vib(6);if(sayOn)noteDown();else noteUp(true)};
+$('toast').onclick=e=>{if(sayOn&&!drag&&!e.target.closest('button')){sfx.tap(0);noteDown()}};
 $('tb').onclick=()=>{if(toastUndo){toastUndo();toastUndo=null}hideToast()};
 // ---- play ----
 // stars measure thinking: a 'try' runs from a fresh start until a win; a failed GO caps it at ★2, a used hint also caps it at ★2 (same as くっつきグミ: hints help, they do not punish)
@@ -771,17 +803,17 @@ function goalHtml(){const t=(mode=='stage'||mode=='daily')?tryRec():{f:0,h:0};
  return ropeGoal()?[`<em>${S.par}本</em>・1回で★3`,`<em>${S.par}本1回</em>★3`]:['<em>1回で</em>わたれば★3','<em>1回で</em>★3']}
 function startStage(i,keep){mode='stage';cur=i;begin(STAGES[i],keep)}
 function startDaily(keep){mode='daily';if(!keep)dailyOpen=Date.now();begin(getDaily(),keep)}
-function begin(stg,keep){limClear();resShown=0;flashRope=null;planWait=0;planReset(stg);physWorker();tapRope=null;memo=keep&&stg===S?failMem:null;failMem=null;runPath=[];lastBrk=null;lastEnd=null;if(stg!==S)fails=0;S=stg;state='build';tFail=0;tutT=0;ghost=null;closeOv();
+function begin(stg,keep){limClear();sayKeep=null;tipWait=false;resShown=0;flashRope=null;planWait=0;planReset(stg);physWorker();tapRope=null;memo=keep&&stg===S?failMem:null;failMem=null;runPath=[];lastBrk=null;lastEnd=null;if(stg!==S)fails=0;S=stg;state='build';tFail=0;tutT=0;ghost=null;closeOv();
  if(!keep)placed=[];stock={...(S.myStock||S.stock||S.budget)};for(const p of placed)stock[p.type]-=cost(p);
  w=mkWorld(S,[]);w.blocks.forEach(b=>b.h=H);w.won=false;w.onBreak=onBreak;w.onPop=onPopC;w.onCandy=onCandy;w.onHop=c=>{c.sq=-.7;c.air=0;sfx.hop();pop(c.x,c.y-22,'ぴょん','#fff');dust(c.x,c.y+c.R,6)};failWhy='';
  for(const p of placed)w.ropes.push(mkRope(peg(p.a),peg(p.b),p.type));
  if(!sel||!(sel in stock)||!hasStock(sel))sel=Object.keys(stock).find(hasStock)||Object.keys(stock)[0];
  parts=[];pops=[];retract=null;enterPlay();fit();ui();
- if(!keep){if(S.nw&&!(best.seen||{})[S.nw])showIntro(S.nw);else toast(S.hint)}else if(placed.length)tapTip()}
+ if(!keep){if(S.nw&&!(best.seen||{})[S.nw])showIntro(S.nw);else noteUp()}else if(placed.length)tapTip()}
 function showIntro(t){const rib=document.querySelector('#intro .ribbon');if(GIM[t]){const g=GIM[t];rib.textContent='新しいしかけ';$('iSw').className='sw gim';$('iSw').style.background='';$('iSw').innerHTML=g.ic;$('iT').textContent=g.name;$('iP').textContent=g.d;$('iB').innerHTML='';openOv('intro');sfx.place();return}
  rib.textContent='新しいグミ';$('iSw').className='sw';$('iSw').innerHTML='';const f=INFO[t];$('iSw').style.background=TYPES[t].col;$('iT').textContent=TYPES[t].name;$('iP').textContent=f.d;
  $('iB').innerHTML=`のび<div class="bar"><b style="width:${f.n*20}%"></b></div>つよさ<div class="bar"><b style="width:${f.s*20}%"></b></div>`;openOv('intro');sfx.place()}
-$('iOk').onclick=()=>{best.seen=best.seen||{};best.seen[S.nw]=1;save();closeOv('intro');toast(S.hint)};
+$('iOk').onclick=()=>{best.seen=best.seen||{};best.seen[S.nw]=1;save();closeOv('intro');noteUp()};
 function cost(p){if(p.c!=null)return p.c;return S.budget?Math.round(Math.hypot(S.pegs[p.a][0]-S.pegs[p.b][0],S.pegs[p.a][1]-S.pegs[p.b][1])):1}
 function lmaxOf(t){return S.budget?Math.min(TYPES[t].lmax,stock[t]+1.5):TYPES[t].lmax}
 function hasStock(t){return S.budget?stock[t]>=40:stock[t]>0}
@@ -793,10 +825,10 @@ function onBreak(r,x,y){if(state=='run'){hitstop=.09;if(!lastBrk)lastBrk=window.
 function pop(x,y,t,c){if(state=='build'&&view=='play')({x,y}=popFit(x,y,t));pops.push({x,y,t,c,l:1})}
 // the goal is fitted again when its room changes: a longer stage number, a turned phone, or the web font arriving late
 let fontN=0;if(document.fonts)document.fonts.addEventListener('loadingdone',()=>{fontN++;if(view=='play'&&S&&stock)ui()});
-function ui(){const many=Object.keys(S.myStock||S.stock||S.budget).length>2;if($('bot').classList.contains('many')!=many){$('bot').classList.toggle('many',many);fit()}$('lv').textContent=mode=='daily'?'デイリー':mode=='vs'?'対戦':mode=='coop'?'協力':'ステージ '+(cur+1);mpPublish();const b=state=='build';if(b)planSoon();
+function ui(){$('hud').classList.toggle('sy',hasNote());const many=Object.keys(S.myStock||S.stock||S.budget).length>2;if($('bot').classList.contains('many')!=many){$('bot').classList.toggle('many',many);fit()}$('lv').textContent=mode=='daily'?'デイリー':mode=='vs'?'対戦':mode=='coop'?'協力':'ステージ '+(cur+1);mpPublish();const b=state=='build';if(b)planSoon();
  {const e=$('gl'),hs=goalHtml(),fk=innerWidth+$('lv').textContent+fontN;if(e.dataset.h!=hs[0]||e.dataset.w!=fk){e.dataset.h=hs[0];e.dataset.w=fk;for(const h of hs){e.innerHTML=h;e.style.fontSize='';let f=parseFloat(getComputedStyle(e).fontSize);const over=()=>{const r=document.createRange();r.selectNodeContents(e);return r.getBoundingClientRect().width>e.getBoundingClientRect().width-1};while(over()&&f>12){f-=1;e.style.fontSize=f+'px'}if(!over())break}}}
  $('tray').innerHTML=Object.keys(S.myStock||S.stock||S.budget).map(k=>`<button class="gum glass ${k==sel?'sel':''}${S.budget?' len':''}" data-k="${k}" ${!hasStock(k)||!b?'disabled':''} aria-label="${TYPES[k].name} 残り${stock[k]}"><i style="background:${TYPES[k].col}"></i><em>${stock[k]}${S.budget?'<u>cm</u>':''}</em><small>${{soft:'やわらか',hard:'かため',set:'かたまる',melt:'とける'}[k]}</small></button>`).join('');
- $('go').disabled=!b;$('go').classList.toggle('ready',b&&placed.length>0&&!RM);$('undo').disabled=!b||!placed.length;$('undo').style.opacity=!b||!placed.length?.45:1;
+ $('say').disabled=!b;$('go').disabled=!b;$('go').classList.toggle('ready',b&&placed.length>0&&!RM);$('undo').disabled=!b||!placed.length;$('undo').style.opacity=!b||!placed.length?.45:1;
  $('hn').textContent=best.h;$('hint').style.opacity=b?1:.45}
 $('tray').onclick=e=>{const b=e.target.closest('.gum');if(b&&!b.disabled){limClear();sel=b.dataset.k;sfx.tap(['soft','hard','set','melt'].indexOf(sel));vib(6);ui()}};
 $('undo').onclick=()=>{if(state!='build'||!placed.length)return;limClear();offStale();const p=placed.pop();pegHit(p.b,.8);stock[p.type]+=cost(p);const mine=w.ropes.filter(r=>!r.theirs);w.ropes.splice(w.ropes.indexOf(mine[mine.length-1]),1);sfx.boing();vib(8);ui()};
@@ -824,13 +856,13 @@ function cutAt(r){if(r.cut==null||r.cutN!=w.ropes.length){const mine=w.ropes.fil
 // the bridge meant by a tap at p: its x first, then the closest bridge; on a peg itself, none
 function ropeAt(p){let b=null,bd=24;for(const r of w.ropes){if(r.theirs)continue;const c=cutAt(r),d=Math.hypot(c[0]-p.x,c[1]-p.y);if(d<13&&d<bd){bd=d;b=r}}if(b)return b;bd=24;
  if(S.pegs.some(q=>Math.hypot(q[0]-p.x,q[1]-p.y)<15))return null;for(const r of w.ropes){if(r.theirs)continue;const c=cutAt(r),d=Math.min(ropeD(r,p),Math.hypot(c[0]-p.x,c[1]-p.y)-4);if(d<r.th/2+18&&d<bd){bd=d;b=r}}return b}
-function tapTip(){if(!best.tr)toast('外したい橋だけ、×か橋をタップで外せるよ',4200)}
+function tapTip(){if(best.tr)return;if(sayOn)tipWait=true;else toast('外したい橋だけ、×か橋をタップで外せるよ',4200)}
 function takeOff(t){const r=t.r,k=w.ropes.indexOf(r),i=w.ropes.filter(q=>!q.theirs).indexOf(r);if(k<0||i<0||state!='build')return;
  const pl=placed[i],stg=S;stock[r.type]+=cost(pl);w.ropes.splice(k,1);placed.splice(i,1);if(!hasStock(sel))sel=r.type;
  burst(t.x,t.y,TYPES[r.type].col,8,160);sfx.boing();vib(10);pop(t.x,t.y-12,'ぷるん','#fff');pegHit(pl.a,.5);pegHit(pl.b,.5);if(!best.tr){best.tr=1;save()}ui();
  const at=placed.length;toast('橋を1本 外したよ',3200,()=>{if(S!==stg||state!='build'||placed.length!=at||w.ropes.includes(r)||stock[r.type]<cost(pl))return;w.ropes.splice(k,0,r);placed.splice(i,0,pl);stock[r.type]-=cost(pl);sfx.place(i);pegHit(pl.a,.6);pegHit(pl.b,1);ui()});offT=1}
 let offT=0;// the 元に戻す toast above is up; any other change of the bridges makes it stale
-function offStale(){if(offT){offT=0;if(toastUndo){toastUndo=null;hideToast()}}}
+function offStale(){sayKeep=null;if(offT){offT=0;if(toastUndo){toastUndo=null;hideToast()}}}
 cv.addEventListener('pointerdown',e=>{au();if(state!='build'||view!='play'||over||lockT)return;const p=toW(e);const pi=nearPeg(p),r=ropeAt(p);
  if(r&&!drag){limClear();tapRope={r,x:p.x,y:p.y,sx:e.clientX,sy:e.clientY,id:e.pointerId,dry:pi>=0&&!hasStock(sel)};cv.setPointerCapture(e.pointerId)}
  if(pi>=0){if(!hasStock(sel)){if(!r)pop(p.x,p.y-24,'グミがないよ','#fff');return}retract=null;limClear();drag={a:pi,rx:p.x,ry:p.y,x:p.x,y:p.y,id:e.pointerId,snapP:-1,t0:performance.now(),hist:[[p.x,p.y,performance.now()]]};cv.setPointerCapture(e.pointerId);stretchOn();sfx.grab();vib(10);tutT=-1;pegHit(pi,1);lookAt=p}
@@ -873,14 +905,14 @@ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 {const tp=new Map(),wait=new Map(),drop=new Map();let last=-1e9;
 const press=(id,b)=>{wait.delete(id);if(!b.isConnected||b.disabled||!b.offsetParent)return;last=performance.now();drop.set(id,last);b.click()};
 addEventListener('pointerdown',e=>{last=-1e9;drop.delete(e.pointerId);for(const [id,w] of wait){clearTimeout(w.t);press(id,w.b)}
- const b=e.target.closest&&e.target.closest('#hud button');if(b&&!b.disabled&&e.pointerType!='mouse')tp.set(e.pointerId,b);else tp.delete(e.pointerId)},true);
+ const b=e.target.closest&&e.target.closest('#hud button,#toast.say');if(b&&!b.disabled&&e.pointerType!='mouse')tp.set(e.pointerId,b);else tp.delete(e.pointerId)},true);
 addEventListener('pointercancel',e=>{tp.delete(e.pointerId)},true);
 addEventListener('pointerup',e=>{const id=e.pointerId,b=tp.get(id);tp.delete(id);if(!b||!b.isConnected||b.disabled||drag||tapRope)return;
  const o=document.elementFromPoint(e.clientX,e.clientY);if(!o||!b.contains(o))return;
  wait.set(id,{b,t:setTimeout(press,60,id,b)})},true);
 addEventListener('click',e=>{if(!e.isTrusted||!e.detail||e.pointerType=='mouse')return;
  for(const [id,w] of wait)if(w.b.contains(e.target)){clearTimeout(w.t);wait.delete(id);return}
- const n=performance.now();if(n-last<700||n-(drop.get(e.pointerId)??-1e9)<700){last=-1e9;drop.delete(e.pointerId);e.stopImmediatePropagation();if(!(e.target.closest&&e.target.closest('#hud button')))e.preventDefault()}},true)}
+ const n=performance.now();if(n-last<700||n-(drop.get(e.pointerId)??-1e9)<700){last=-1e9;drop.delete(e.pointerId);e.stopImmediatePropagation();if(!(e.target.closest&&e.target.closest('#hud button,#toast.say')))e.preventDefault()}},true)}
 // ---- layout ----
 let VW=0,VH=0,resShown=0,failWhy='',runPath=[],lastBrk=null,lastEnd=null,failMem=null,memo=null;
 function fit(){const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,3);VW=r.width;VH=r.height;cv.width=VW*d;cv.height=VH*d;cx.setTransform(d,0,0,d,0,0);
@@ -986,7 +1018,7 @@ function shyA(el){const s=shy.get(el);return s?1-(1-SHY_MIN)*s.sp.v:1}
 function shyPts(d,l){const F=toS({x:d.rx,y:d.ry}),P=[F,toS(d)],a=l?l.a:peg(d.a),lm=l?l.lm:lmaxOf(sel),ang=l?l.ang:Math.atan2(d.ry-a.y,d.rx-a.x);
  if(l||Math.hypot(d.rx-a.x,d.ry-a.y)>lm*.7)for(const k of [-1,-.5,0,.5,1]){const g=ang+k*Math.min(.5,85/lm);P.push(toS({x:a.x+Math.cos(g)*lm,y:a.y+Math.sin(g)*lm}))}return P}
 function shyStep(){const pull=drag&&!tapRope&&state=='build'&&view=='play',wait=!pull&&limAlpha()>0;let P=null;
- for(const el of [$('toast'),$('mpChips'),...$('top').children]){let s=shy.get(el);if(!pull&&!(s&&s.on))continue;
+ for(const el of [$('toast'),$('say'),$('mpChips'),...$('top').children]){let s=shy.get(el);if(!pull&&!(s&&s.on))continue;
   if(!s){const T=el.id=='toast';s={on:false,t:0};s.sp=Spring(0,()=>{const v=shyA(el);el.style.opacity=T?toastSp.v*v:v>.999?'':v;if(T)el.style.pointerEvents=v<.6?'none':''});shy.set(el,s)}
   let near=wait;if(pull){P=P||shyPts(drag,limNow(drag));const r=el.getBoundingClientRect(),c=cv.getBoundingClientRect(),m=s.on?SHY_OUT:SHY_IN;
    near=r.height>0&&P.some(p=>{const x=p.x+c.left,y=p.y+c.top;return x>r.left-m&&x<r.right+m&&y>r.top-m&&y<r.bottom+m})}
@@ -994,7 +1026,7 @@ function shyStep(){const pull=drag&&!tapRope&&state=='build'&&view=='play',wait=
 // leaving the board: draw() stops there, so nothing would bring the boxes back. Put them all back at once
 function shyReset(){for(const s of shy.values()){s.on=false;const p=s.sp;springs.delete(p);p.v=p.to=p.vel=0;p.apply(0)}}
 // ---- where words may stand (screen px): under the HUD and the hint box, above the tray ----
-function freeBox(){let t=0;for(const k of ['top','mpChips','toast']){const e=$(k);if(k=='toast'&&!e.classList.contains('on')||!e.offsetHeight)continue;t=Math.max(t,e.offsetTop+e.offsetHeight)}return {l:6,r:VW-6,t:t+8,b:Math.max(t+80,$('bot').offsetTop-22)}}
+function freeBox(){let t=0;for(const k of ['top','mpChips','toast','say']){const e=$(k);if(k=='toast'&&!e.classList.contains('on')||!e.offsetHeight)continue;t=Math.max(t,e.offsetTop+e.offsetHeight)}return {l:6,r:VW-6,t:t+8,b:Math.max(t+80,$('bot').offsetTop-22)}}
 function toS(p){const F=camF();return {x:ox+sc*(CAMC.x+(p.x-F.x)*cam.z),y:oy+sc*(CAMC.y+(p.y-F.y)*cam.z)}}
 // picks the spot (centre) for a box bw x bh: every candidate is first pushed inside the free box, then the one that hides the least wins.
 // avoid: [x,y,half width,half height,weight]. last: the spot used before, kept unless another is clearly better, so the bubble does not flicker

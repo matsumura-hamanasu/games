@@ -163,7 +163,13 @@ input[type=range]{width:55%;accent-color:var(--pink);height:32px}
 #jump{right:calc(var(--sr) + 40px);bottom:calc(var(--sb) + 132px);width:58px;height:58px}
 #rel{right:calc(var(--sr) + 194px);bottom:calc(var(--sb) + 34px);width:48px;height:48px}
 #heal{right:calc(var(--sr) + 192px);bottom:calc(var(--sb) + 96px);width:50px;height:50px;--hp:0}
-#heal::before{content:"";position:absolute;inset:-4px;border-radius:50%;background:conic-gradient(var(--mint) calc(var(--hp)*360deg),transparent 0);-webkit-mask:radial-gradient(circle,transparent 27px,#000 28px);mask:radial-gradient(circle,transparent 27px,#000 28px)}
+#heal::before{content:"";position:absolute;inset:-5px;border-radius:50%;opacity:0;pointer-events:none;background:conic-gradient(var(--hrc,#5dffb0) calc(var(--hp)*360deg),rgba(50,8,28,.8) 0);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px));mask:radial-gradient(farthest-side,transparent calc(100% - 7px),#000 calc(100% - 6px))}
+body.healing #heal::before{opacity:1}#heal.hstop::before{--hrc:#ff5a7d;animation:hstop .35s ease-out}@keyframes hstop{0%{opacity:1;scale:1}100%{opacity:0;scale:1.25}}
+/* 回復の残り: 照準の36px下。指でかくれない（周026） */
+#healm{position:absolute;left:50%;top:calc(50% + 36px);width:92px;height:22px;margin-left:-46px;padding:0 7px;display:flex;align-items:center;gap:5px;border-radius:999px;background:rgba(50,8,28,.78);color:#fff;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;pointer-events:none}#healm[hidden]{display:none}
+#healm svg{flex:none;width:12px;height:12px;fill:#5dffb0}#healm i{flex:1;height:8px;border-radius:4px;overflow:hidden;background:rgba(255,255,255,.25)}#healm b{display:block;height:100%;background:#5dffb0;transform-origin:left;transform:scaleX(0)}#healm span{flex:none;width:19px;text-align:right}
+body.healing :is(#hstxt,#coach){visibility:hidden}
+@media (orientation:portrait) and (max-height:680px){body:has(#drive:not([hidden]):not(.out)) #healm{margin-left:-28px}}
 .badge{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:#fff;color:var(--deep);font-size:12px;line-height:22px;text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 2px 4px rgba(74,15,42,.3)}
 .cb.dim{opacity:.45}
 #jump.jp>svg{animation:jp .32s var(--ease)}@keyframes jp{0%{transform:translateY(0) scale(1,1)}30%{transform:translateY(-7px) scale(.85,1.15)}65%{transform:translateY(1px) scale(1.12,.88)}100%{transform:none}}
@@ -480,6 +486,7 @@ body.playing #fsgo{top:max(var(--st),8px);right:calc(max(var(--sr),8px) + 200px)
   <div id="wa" hidden><span id="wal"></span><svg viewBox="0 0 24 24"><path d="M8 2h8v9h6L12 22 2 11h6z"/></svg></div>
   <div id="cross"><i class="d"></i><i class="a"></i><i class="a"></i><i class="a"></i><i class="a"></i></div>
   <div id="hm"><i></i><i></i><i></i><i></i></div>
+  <div id="healm" hidden><svg><use href="#i-heal"/></svg><i><b></b></i><span></span></div>
   <div id="hstxt">ヘッドショット！</div>
   <div id="kpop"><i id="kpc"></i><span><b>たおした！</b> <span id="kpn"></span></span></div>
   <div id="bn"><div id="bt"></div><div id="bs"></div></div>
@@ -3631,6 +3638,42 @@ const _go21=gameOver;gameOver=function(win,...r){const was=state,x=_go21(win,...
 const _st21=start;start=function(...a){lnClr();return _st21(...a);};
 const _tt21=toTitle;toTitle=function(...a){const r=_tt21(...a);LN.ev.length=0;LN.txt=null;return r;};
 window.__LN=LN;
+/* ================= 22: 回復中の手触り（周026） =================
+   残り時間は「ボタンの輪」と「照準の下の小さい札」の2か所。新しく「撃つ」を押したら回復をやめて撃つ。弾こめは回復の後に続きから */
+const HL=1.6,HM=$('healm'),HMF=HM.querySelector('b'),HMS=HM.querySelector('span'),hlB=$('heal');
+let hlRel=null,hlQ=null,hlOn=false,hlTx='',hlStopT=0;
+const hlSnd=k=>{if(!AC||!set.snd)return;
+  if(k=='open'){nz(.09,2600,1.5,.09,'bandpass',0,4200);tone(392,523,.11,'triangle',.1,.03);}            // 包みをあける
+  else if(k=='stop'){tone(523,330,.1,'triangle',.1);nz(.04,1800,2,.06,'bandpass');}
+  else{const f=[262,330,392][k]*jit(.02);[0,.11].forEach((d,i)=>{nz(.06,620,1.4,i?.07:.1,'bandpass',d,300);tone(f*(i?.94:1),f*.72,.07,'sine',i?.05:.075,d);});}}; // もぐもぐ（終わりの音ドミソの1オクターブ下）
+const hlShow=on=>{if(on===hlOn)return;hlOn=on;HM.hidden=!on;document.body.classList.toggle('healing',on);};
+const hlDraw=()=>{const s=Math.max(0,P.heal),t=(Math.ceil(s*10)/10).toFixed(1);HMF.style.transform='scaleX('+Math.min(1,1-s/HL).toFixed(3)+')';if(t!=hlTx)HMS.textContent=hlTx=t;};
+startHeal=function(){if(P.heals<=0||P.heal>0||P.hp>=100||P.phase!='ground')return;
+  const g=curGun(P);hlRel=g&&P.rel>0?{g,rel:P.rel,max:P.relMax}:null;
+  P.heal=HL;P.rel=0;setAds(false);clearTimeout(hlStopT);hlB.classList.remove('hstop');hlB.style.setProperty('--hp',0);
+  hlSnd('open');vib(8);hlDraw();hlShow(true);};
+// 人が新しく「撃つ」を押した時だけ呼ぶ（押しっぱなし・自動で撃つ では呼ばれない）
+function healFire(){
+  if(state!='play'||!P.alive||P.car||!(P.heal>0))return;
+  const g=curGun(P);
+  if(g&&g.mag<=0){sfx('dry');hint('弾が空っぽ。回復を つづける',1200);return;}   // 撃てないのに回復だけ失わないように
+  if(cool>0){hlQ=g||1;hint('銃の じゅんびが できたら うつ',900);return;}   // 撃った直後: 撃てるまで回復を続け、撃てた時にやめる
+  healShoot();}
+function healShoot(){
+  P.heal=0;P.rel=0;hlRel=null;hlQ=null;hlShow(false);
+  hlB.classList.add('hstop');clearTimeout(hlStopT);hlStopT=setTimeout(()=>{hlB.classList.remove('hstop');if(!(P.heal>0))hlB.style.setProperty('--hp',0);},350);
+  hlSnd('stop');hint('回復を やめて うった',1200);
+  playerFire();}   // 次のコマを待たずに撃つ（すばやく離しても1発出る）
+fb.addEventListener('pointerdown',healFire);
+cv.addEventListener('pointerdown',e=>{if(e.pointerType=='mouse'&&e.button==0)healFire();});
+const _up22=update;update=function(dt){const h=P.heal;_up22(dt);
+  if(hlQ){if(!(P.heal>0)||!P.alive||state!='play'||P.car||(curGun(P)||1)!==hlQ)hlQ=null;else if(cool<=0)healShoot();}
+  if(h>0&&state=='play'&&P.alive){
+    if(P.heal>0){const a=HL-h,b=HL-P.heal;[.35,.75,1.15].forEach((t,i)=>{if(a<t&&b>=t){hlSnd(i);HM.animate&&HM.animate([{scale:1},{scale:1.1},{scale:1}],{duration:160,easing:'ease-out'});}});}
+    else if(hlRel){const r=hlRel;hlRel=null;if(curGun(P)===r.g&&r.g.mag<WP[r.g.t].mag&&r.g.res>0){if(!(P.rel>0)||P.rel>r.rel){P.rel=r.rel;P.relMax=r.max;}slotsDirty=true;}}
+  }
+  const on=P.heal>0&&P.alive&&state=='play';if(on)hlDraw();hlShow(on);};
+const _st22=start;start=function(...a){hlRel=hlQ=null;hlShow(false);hlB.classList.remove('hstop');hlB.style.setProperty('--hp',0);return _st22(...a);};
 }
 </script>
 </body></html>

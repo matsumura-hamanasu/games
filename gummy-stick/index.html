@@ -127,6 +127,16 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stro
 @keyframes starIn{0%{transform:scale(.4) rotate(-30deg);opacity:1}60%{transform:scale(1.25) rotate(8deg);opacity:1}100%{transform:scale(1);opacity:1}}
 .row{display:flex;gap:10px;margin-top:18px;align-items:center}
 .row .btn{flex:1}
+/* 負けの紙: 2つのボタンは はじめから同じ大きさ。答えが届いても 色だけ入れかわる（場所は動かない） */
+.duo>button{flex:1 1 0;width:auto;padding:0 6px;min-height:62px;border-radius:31px;font-size:1.05rem;letter-spacing:0;white-space:nowrap;transition:transform .08s var(--ease),box-shadow .08s var(--ease),background-color .2s var(--ease)}
+.duo>.btn2{background:var(--surf2);box-shadow:0 7px 0 #ecc8d7}
+.duo>.btn2:active{box-shadow:0 1px 0 #ecc8d7}
+#bBack{display:flex;align-items:center;justify-content:center;gap:5px}
+#bBack>*{pointer-events:none}
+#bBack.wait{transform:translateY(5px);box-shadow:0 2px 0 #ecc8d7;color:var(--sub);font-size:.9rem}
+#bBack.wait .i{display:none}
+@media(max-width:350px){.duo>button{font-size:.95rem}#bBack.wait{font-size:.85rem}}
+@media(max-height:420px){.duo{margin-top:10px}.duo+.row{margin-top:14px}.duo>button{min-height:52px}.duo+.row .btn2{min-height:48px}}
 .sq{width:62px;min-height:62px;flex:none;border-radius:31px;background:var(--surf2);box-shadow:0 6px 0 #ecc8d7;display:grid;place-items:center;transition:transform .08s var(--ease),box-shadow .08s var(--ease)}
 .sq:active{transform:translateY(5px);box-shadow:none}
 .demo{width:220px;height:220px;margin:10px auto 0;display:block}
@@ -816,21 +826,24 @@ const UNDO='<svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d=
 // 8割より多くもどる時は「もういちど」と同じなので、もどすを すすめない
 const farBack=(n,u)=>n>=u*.8;
 function loseWord(more,n,u){if(more)return'おしい！';const k=Object.values(colCount()).reduce((s,n)=>s+n-1,0);return n<0||n>4||farBack(n,u)||k>2?'またチャレンジ！':k<=1?'おしい！':'もうすこし！'}
+// 押している最中に中身が入れかわると click が消えるので、字だけ書きかえる
+function backSay(t){const b=$('bBack');b.setAttribute('aria-label',t);b.lastElementChild.textContent=t}
 function lose(){const g=G,m2=G.extra?null:fit(GB.T,GB.W,GB.H,GB.cur.g,2),more=!!m2;let back=-1,open=false;SFX.lose();vib(40);for(const id in GB.vis)GB.vis[id].no=1.2;
- // 答えが届いたら 下の言葉と「もどす」だけ育てる（見出しは そのまま）
- const tell=()=>{const b=$('bBack');if(G!==g||!b)return;const n=back,far=farBack(n,g.used),push=!far&&!(more&&n>4);
-  if(n>0)b.setAttribute('aria-label',n+'手 もどす');
+ // 答えが届いたら 下の言葉と「もどす」の字・2つのボタンの色だけ変える（見出しと ボタンの場所は そのまま）。もどすと解ける時は「もどす」が主役
+ const tell=()=>{const b=$('bBack');if(G!==g||!b||g.backing)return;const n=back,far=farBack(n,g.used),push=!far&&!(more&&n>4);
+  if(n>0)backSay(n+'手 もどす');
   $('loseTx').textContent=push?`${n}手 もどすと まだ とけるよ。`:more?`あと ${m2.n}手 あれば とけるよ。`:'はじめから やってみよう。';
-  if(!push||n<2)return;
-  b.innerHTML=`${UNDO}<span class="num">${n}手 もどす</span>`;b.style.cssText='width:auto;padding:0 18px 0 14px;display:flex;align-items:center;gap:6px;font-weight:800;white-space:nowrap'};
+  b.className=push?'btn':'btn2';$('bAgain').className=push?'btn2':'btn'};
  FIT.ask(false,()=>{if(G!==g)return;back=FIT.back();if(open)tell()});
  openSheet(`<div class="ribbon">手数ぎれ</div><h2>${loseWord(more,back,g.used)}</h2><p>まだ くっついて いない グミ</p><div class="left">${chips(Object.fromEntries(Object.entries(colCount()).filter(e=>e[1]>1)))}</div><p><span id="loseTx">さいたんは ${G.L.opt}手だよ。</span></p>
-  <div class="row"><button class="sq" data-a="undoLose" id="bBack" aria-label="もどす">${UNDO}</button><button class="btn" data-a="retry" data-nomodal>もういちど</button></div>
+  <div class="row duo"><button class="btn2" data-a="undoLose" id="bBack" aria-label="もどす">${UNDO}<span class="num">もどす</span></button><button class="btn" data-a="retry" id="bAgain" data-nomodal>もういちど</button></div>
   ${more?'<div class="row"><button class="btn2" data-a="more">＋2手で つづける（★1になるよ）</button></div>':''}`);
  $('sheet').querySelectorAll('.cchip canvas').forEach(cv=>miniGum(cv,cv.parentNode.dataset.c));
  open=true;if(back>=0)tell()}
 function undoLose(){const g=G;if(!g.over||g.backing)return;g.backing=true;FIT.ask(false,()=>{g.backing=false;if(G!==g||!g.over||!$('bBack'))return;const n=Math.max(1,FIT.back());closeSheet(true);g.over=false;g.backT=performance.now()+450;// 紙のボタンの2度押しが 下の「もどす」に落ちないように
- if(GB.rewind(n))g.used-=n;hud();if(GB.rw)GB.o.onRewind(n);FIT.poke()})}
+ if(GB.rewind(n))g.used-=n;hud();if(GB.rw)GB.o.onRewind(n);FIT.poke()});
+ // まだ答えがない: 押せたことを すぐ見せる（待つ間も「もういちど」は押せる）
+ if(g.backing){const b=$('bBack');b.className='btn2 wait';b.setAttribute('aria-busy','true');backSay('かんがえちゅう…')}}
 function startDaily(){const d=new Date(),k=Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5))%DAILY.length;startLevel(0,{k,date:today(),label:`${d.getMonth()+1}/${d.getDate()}`})}
 function openSettings(){const row=(k,t)=>`<label class="srow">${t}<input type="checkbox" class="sw" data-k="${k}" ${SV[k]?'checked':''}></label>`;
  openSheet(`<button class="x" data-a="close" aria-label="とじる">${ICON.x}</button><div class="ribbon">せってい</div><div class="set">${row('snd','こうかおん')}${row('bgm','BGM')}${row('vib','しんどう')}</div>

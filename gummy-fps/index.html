@@ -291,7 +291,15 @@ body.spec #cross,body.spec #coach,body.spec #hint{display:none}#pingb{position:a
 .wdi.shk{animation:shk .3s}@keyframes shk{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 .wdhint{margin:0;font-size:12px;color:#8a5a72;text-align:center}
 @media (orientation:landscape){#wd{grid-template-rows:none;grid-template-columns:1fr min(54vw,460px)}#wd .sheet2{border-radius:26px 0 0 26px;max-height:none;padding:12px 14px calc(var(--sb) + 10px) 14px;padding-right:calc(var(--sr) + 14px)}#wdl{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}.wdhint{display:none}}
+#over #oclue{margin:8px 0 0;padding:8px 12px;border-radius:16px;background:#fff0f5;text-align:center;font-size:14px;line-height:1.4;text-wrap:balance}#over #oclue[hidden]{display:none}#oclue span,#oclue b{display:block}#oclue b{font-size:16px;font-weight:800;color:var(--deep)}
 #wdnew{display:flex;flex-direction:column;align-items:center;gap:2px;margin:10px auto 0;padding:8px 18px;border-radius:16px;background:#fff3b0;color:var(--ink);font-size:13px;box-shadow:0 3px 0 #f0d060}#wdnew[hidden]{display:none}#wdnew b{font-size:15px}
+#over #oclue,#over #okiller{word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}body:has(#over:not([hidden])) #fsgo{display:none}
+/* 低い画面では結果をつめて、「もう一回」までかならず見えるようにする（横は左右2列） */
+#over .sheet{max-height:calc(100% - 8px);overflow-y:auto}
+@media (max-height:800px){#over .grab{display:none}#over .sheet{padding-top:14px}#over .rank{margin-bottom:6px}#over .rank b{font-size:48px}#over .btns{gap:8px;margin-top:10px}#over .candy{min-height:54px}#wdnew{flex-direction:row;justify-content:center;gap:2px 8px;flex-wrap:wrap;margin-top:8px;padding:6px 14px}}
+@media (max-height:700px){#over .sheet{padding:10px 16px calc(var(--sb) + 10px)}#over h2{font-size:22px;margin-bottom:2px}#over .rank b{font-size:38px}#over .rank span{font-size:18px}#over .nb{margin-bottom:6px;padding:2px 12px}#over .stats{gap:6px;margin:4px 0}#over .stats div{padding:6px 2px;font-size:11px}#over .stats b{font-size:18px}#over #okiller{margin-top:4px!important;font-size:13px!important;line-height:1.4}#over #oclue{margin-top:6px;padding:6px 10px;font-size:13px}#over #oclue b{font-size:15px}#over #wdnew{font-size:12px;margin-top:6px}#over #wdnew b{font-size:13px}#over #chres{margin-top:6px;padding:6px 12px;gap:0}#over .chh{font-size:13px;margin:0}#over .chc{font-size:13px}#over .btns{grid-template-columns:1.45fr 1fr}#over .candy{min-height:50px;padding:0 6px;font-size:16px}#over #chnext{grid-column:1/-1}}
+@media (max-height:700px) and (max-width:340px){#over .candy{font-size:15px}}
+@media (max-height:430px){#over .candy{min-height:46px}#over .sheet{padding-top:8px}#over .rcol{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:center}#over .sheet{max-width:min(760px,calc(100% - var(--sl) - var(--sr)));margin-inline:auto}#over #oclue{margin-top:0}}
 .trow{display:flex;flex-direction:column;align-items:center;gap:0}@media (orientation:landscape) and (max-height:500px){.trow{flex-direction:row;gap:10px}.trow #stgb,.trow #teamsw{margin:4px 0 0}.chalb{margin-top:6px}}
 #coopb{display:flex;align-items:center;gap:8px;margin:6px 0 2px;min-height:44px;padding:4px 16px 4px 12px;border-radius:999px;color:#fff;font-size:15px;font-weight:800}#coopb svg{width:22px;height:22px;fill:#fff}#coopb[hidden]{display:none}#coopb.on{background:linear-gradient(#3fd67f,#22b862);box-shadow:0 4px 0 #168a48}#coopb i{width:9px;height:9px;border-radius:50%;background:#fff;opacity:.9}
 @media (orientation:landscape) and (max-height:500px){.trow #coopb{margin:4px 0 0}}
@@ -612,14 +620,18 @@ body.playing #fsgo{top:max(var(--st),8px);right:calc(max(var(--sr),8px) + 200px)
 <div class="scrim" id="over" hidden>
   <div class="sheet res">
     <div class="grab" style="margin-top:10px;visibility:hidden"></div>
+    <div class="rcol"><div class="rl">
     <h2 id="oh">やられちゃった…</h2>
     <div class="rank"><b id="rk">#2</b><span id="rkn">/ 16</span></div>
     <span class="nb" id="nbest" hidden>最高順位！</span>
     <div class="stats"><div><b id="s1">0</b><span>たおした</span></div><div><b id="s2">0</b><span>ヘッドショット</span></div><div><b id="s3">0</b><span>ダメージ</span></div><div><b id="s4">0:00</b><span>生きのこり</span></div></div>
     <p id="okiller" style="text-align:center;margin:8px 0 0;font-size:14px"></p>
+    </div><div class="rr">
+    <p id="oclue" hidden><span id="ocf"></span><b id="oca"></b></p>
     <button id="wdnew" hidden></button>
     <div id="chres" hidden></div>
     <div class="btns"><button class="candy" id="chnext" hidden>つぎのステージ</button><button class="candy" id="again">もう一回</button><button class="candy sub" id="home">タイトルへ</button></div>
+    </div></div>
   </div>
 </div>
 <script src="three.min.js"></script>
@@ -3563,6 +3575,62 @@ const _st20=start;start=function(...a){
 {const el=$('again'),f=el.onclick;el.onclick=e=>{if(state!='over')return;   // 閉じていく結果画面の2度押しで始め直さない
   quick=true;try{return f&&f.call(el,e);}finally{quick=false;}};}
 window.__RT={ready:skipReady,SKIP_AT,spot:dropSpot,openSky};
+/* ================= 負けの結果に「なにが起きて、つぎは どうするか」を1つ（周024） ================= */
+// 本当に起きた事（受けたダメージの記録と、その時の自分の状態）だけから作る。当たった瞬間に控え、結果画面では読むだけ。
+// 乱数・時計・強さには一切さわらない
+const LN={ev:[],out:0,shot:-99,cr:-99,ads:-99,txt:null,gap:8};
+const lnClr=()=>{LN.ev.length=0;LN.out=0;LN.shot=LN.cr=LN.ads=-99;LN.txt=null;$('oclue').hidden=true;};
+// 見ていた向きから見て、相手がどちらにいたか（左右45度まで まえ、うしろ45度まで うしろ）
+function lnDir(src){const dx=src.x-P.x,dz=src.z-P.z,fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),a=Math.abs(Math.atan2(dx*fz-dz*fx,dx*fx+dz*fz));return a<=Math.PI/4?'まえ':a>=Math.PI*.75?'うしろ':'よこ';}
+function lnSnap(src){const g=curGun(P),sg=src&&curGun(src);return{t:gameT,src,name:src?src.name:'',car:!!(src&&inKart(src)),kart:!!P.car,fist:!!src&&!sg,d:src?Math.round(Math.hypot(src.x-P.x,src.z-P.z)):0,dir:src?lnDir(src):'',
+  hp:P.hp,heals:P.heals,healing:P.heal>0,rel:P.rel>0,armed:P.guns.some(q=>q),gun:g?g.t:null,ammo:P.guns.some(q=>q&&q.mag+q.res>0),out:outZone(P),amt:0};}
+const _dm21=damage;damage=function(t,amt,src,...r){
+  if(!t||!t.isP||!t.alive)return _dm21(t,amt,src,...r);
+  const e=lnSnap(src||null);LN.ev.push(e);if(LN.ev.length>40)LN.ev.shift();
+  const h0=P.hp,res=_dm21(t,amt,src,...r);e.amt=h0-P.hp;
+  if(!(e.amt>0)){const i=LN.ev.indexOf(e);if(i>=0)LN.ev.splice(i,1);}// 味方の弾など、へらなかった分は 数えない
+  if(!P.alive)LN.txt=lnMake();
+  return res;};
+const _fs21=fireShot;fireShot=function(a,...r){if(a===P){LN.shot=gameT;if(P.crouch)LN.cr=gameT;if(adsOn)LN.ads=gameT;}return _fs21(a,...r);};
+const _pf21=playerFire;playerFire=function(...r){const c=cool,x=_pf21(...r);if(!curGun(P)&&cool>c)LN.shot=gameT;return x;};
+const _up21=update;update=function(dt){_up21(dt);if(state=='play'&&P.alive)LN.out=P.phase=='ground'&&outZone(P)?LN.out+dt:0;};
+// [起きた事, つぎの一手]。上から順に、当てはまった最初の1つ
+function lnMake(){
+  const E=LN.ev,z=E[E.length-1],now=z.t,rec=E.filter(e=>now-e.t<=20),sum=f=>Math.round(rec.filter(f).reduce((s,e)=>s+e.amt,0)),storm=sum(e=>!e.src&&e.out),bear=sum(e=>e.src);
+  if(!z.src){
+    if(!z.out)return['とつぜん 体力が なくなった','かくれながら すすむ'];
+    if(bear>storm)return['ベアに '+bear+' へらされて 嵐で たおれた','早めに 白い円へ'];
+    const s=Math.round(LN.out);return[s>=2?'嵐の 中に '+s+'びょう いた':'嵐で たおれた','早めに 白い円へ'];}
+  // さいごの撃ち合い: 8秒いじょう間があかずに続いた、ベアからのダメージ
+  const F=[];for(let i=E.length-1,t=now;i>=0;i--){const e=E[i];if(!e.src)continue;if(t-e.t>LN.gap)break;F.unshift(e);t=e.t;}
+  // 向きと距離は、上の行に名前が出る「たおした相手」の最初の1発。s=撃ち合いの始まり
+  const s=F[0],f=F.find(e=>e.src===z.src),len=now-s.t,n=new Set(F.map(e=>e.src)).size,back=LN.shot>=s.t-3,noHeal=!!(CH&&CH.heal===false);
+  if(z.car)return['グミカートに '+z.dir+'から はねられた','カートを よこに よける'];
+  const lead=f.car?'グミカートに '+f.dir+'から はねられた':f.fist&&f.d<4?f.dir+'から なぐられた':f.dir+' '+f.d+'mから うたれた';
+  if(!z.armed)return[lead+'。ぶきが なかった','先に ぶきを ひろう'];
+  if(z.healing)return[lead+'。回復グミを つかう とちゅうだった','かくれてから 回復グミ'];
+  if(z.heals>0&&s.hp<=60)return[lead+'。回復グミが '+z.heals+'こ のこってた','先に 回復グミを つかう'];
+  if(z.heals>0&&len>=4)return[lead+'。回復グミが '+z.heals+'こ のこってた','かくれて 回復グミを つかう'];
+  if(storm>=25)return['嵐で '+storm+' へって、'+lead,'早めに 白い円へ'];
+  if(!z.ammo)return[lead+'。弾が なかった','先に 弾を ひろう'];
+  if(z.rel)return[lead+'。リロード中だった','かくれてから リロード'];
+  if(s.hp<=50&&!noHeal)return[lead+'。体力は '+Math.ceil(f.hp)+'だった','先に 回復グミを さがす'];
+  if(n>1)return[lead+'。あいては '+n+'体','かくれて 1体ずつ たおす'];
+  if(z.kart)return[lead+'。カートに のってた','おりてから うつ'];
+  if(!z.gun)return[lead+'。ぶきを もってなかった','ぶきに もちかえる'];
+  if(f.dir=='うしろ')return[lead,'ときどき うしろも 見る'];
+  if(z.gun=='shotgun'&&z.d>WP.shotgun.range)return[lead+'。ショットガンは とどかない','かくれて 近づく'];
+  if(!back)return[lead+'。うちかえして いない',f.dir=='まえ'&&len>=1.5?'すぐ うちかえす':'すぐ かくれる'];
+  if(z.d>=25&&LN.ads<s.t-3)return[lead+'。ねらわずに うった','「ねらう」で うつ'];
+  if(LN.cr<s.t-3)return[lead,'しゃがんで うつ'];
+  return[lead,'かくれながら うつ'];}
+const _go21=gameOver;gameOver=function(win,...r){const was=state,x=_go21(win,...r);if(was=='over')return x;
+  const el=$('oclue'),t=!win&&LN.txt;el.hidden=!t;
+  if(t){$('ocf').textContent=t[0];$('oca').textContent='つぎは '+t[1];}
+  return x;};
+const _st21=start;start=function(...a){lnClr();return _st21(...a);};
+const _tt21=toTitle;toTitle=function(...a){const r=_tt21(...a);LN.ev.length=0;LN.txt=null;return r;};
+window.__LN=LN;
 }
 </script>
 </body></html>

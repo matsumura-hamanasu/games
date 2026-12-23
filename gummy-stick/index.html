@@ -68,11 +68,19 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stro
 .node i s{text-decoration:none;color:#e5c6d4}
 /* ゲーム */
 .goal{display:flex;align-items:center;gap:10px;border-radius:24px;padding:6px 8px 6px 14px;margin-top:6px;flex:none}
-.goal .lv{font-weight:800;font-size:.8rem;color:var(--sub);line-height:1.1}
-.goal .lv b{display:block;font-size:1.1rem;color:var(--ink)}
-.cols{align-content:center;display:flex;gap:6px;flex:1;justify-content:center;flex-wrap:wrap}
+.goal{min-height:68px}
+/* 面の番号と名前は 札の上の細い1行。名前が長くても 札の段数と盤の大きさは変わらない */
+.goal .info{flex:1}
+.goal .lv{display:flex;align-items:baseline;justify-content:center;gap:6px;height:16px;line-height:16px;white-space:nowrap;font-weight:800;font-size:.72rem;color:var(--sub)}
+.goal .lv b{font-size:1rem;color:var(--ink)}
+.cols{align-content:center;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:3px}
+.cols.two{gap:2px 5px;margin:2px auto 0}
+.cols.two:has(>.cchip:nth-child(4)){max-width:140px}
 .cchip{display:flex;align-items:center;gap:3px;height:34px;padding:0 10px 0 4px;border-radius:17px;background:#fff;font-weight:800;font-size:.95rem;transition:transform .2s var(--ease)}
 .cchip canvas{width:26px;height:26px}
+.cols.two .cchip{height:27px;padding:0 8px 0 2px;gap:2px;font-size:.9rem}
+.cols.two .cchip canvas{width:24px;height:24px}
+@media(max-width:340px){.goal{padding-left:10px}.moves{min-width:56px}.goal .lv{gap:4px;font-size:.64rem}.goal .lv b{font-size:.95rem}}
 .cchip.ok{background:var(--acc);color:#fff}
 .cchip.pop{animation:pop .45s var(--ease)}
 @keyframes pop{30%{transform:scale(1.25)}60%{transform:scale(.92)}}
@@ -151,7 +159,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stro
 </section>
 <section class="screen" id="game" hidden>
   <div class="hud"><button class="ic glass" data-a="back" aria-label="もどる"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <div class="goal glass" style="flex:1;margin:0"><div class="lv"><span id="wName">はじめて</span><b class="num" id="lvName">1-1</b></div><div class="cols" id="cols"></div><div class="moves num" id="moves"><small>のこり</small><b id="mvN">5</b></div></div></div>
+    <div class="goal glass" style="flex:1;margin:0"><div class="info"><div class="lv"><b class="num" id="lvName">1-1</b><span id="wName">はじめて</span></div><div class="cols" id="cols"></div></div><div class="moves num" id="moves"><small>のこり</small><b id="mvN">5</b></div></div></div>
   <div id="stage"><canvas id="cv"></canvas><div id="toast"></div></div>
   <div class="acts">
     <button class="act" data-a="undo" id="bUndo"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg>もどす<span class="why" id="undoWhy" role="status"></span></button>
@@ -665,7 +673,7 @@ function lim(){return G.L.lim+G.extra}
 function colCount(){const n={};for(const c of GB.cur.list)if(c.col!=='o')n[c.col]=(n[c.col]||0)+1;return n}
 const chips=(n,pop)=>Object.keys(n).sort().map(c=>`<div class="cchip num${n[c]===1?' ok':''}${pop&&pop[c]&&pop[c]!==n[c]?' pop':''}" data-c="${c}"><canvas width="52" height="52"></canvas>${n[c]===1?'<svg class="i" viewBox="0 0 24 24" style="width:16px;height:16px"><path d="M5 12l5 5 9-10"/></svg>':'×'+n[c]}</div>`).join('');
 // 目標の段の高さは 面のはじめの色の数で決めて固定する（色がそろって段が減っても 盤は動かない）。はかり直すのは面のはじめと画面の大きさが変わった時だけ
-function fixHud(){const e=$('cols');if(!G.n0||!e.offsetParent)return false;const h0=e.style.height;e.style.height='';e.innerHTML=chips(G.n0);const h=e.offsetHeight;hud(true);e.style.height=h+'px';return e.style.height!==h0}
+function fixHud(){const e=$('cols');if(!G.n0||!e.offsetParent)return false;const h0=e.style.height;e.style.height='';e.classList.remove('two');e.innerHTML=chips(G.n0);if(e.lastChild&&e.lastChild.offsetTop>e.firstChild.offsetTop)e.classList.add('two');const h=e.offsetHeight;hud(true);e.style.height=h+'px';return e.style.height!==h0}
 function hud(init){const left=Math.max(0,lim()-G.used),m=$('moves');$('mvN').textContent=left;m.classList.toggle('low',left<=2);if(!init){m.classList.remove('tick');void m.offsetWidth;m.classList.add('tick')}
  const n=colCount();$('cols').innerHTML=chips(n,init?null:hud.prev||{});
  hud.prev=n;$('cols').querySelectorAll('canvas').forEach(cv=>miniGum(cv,cv.parentNode.dataset.c));
@@ -803,15 +811,24 @@ function win(){const g=G,st=starsFor();SFX.win();vib([20,40,30]);confetti();
   $('sheet').querySelectorAll('.stars svg').forEach((e,k)=>setTimeout(()=>{e.classList.add('on');if(k<st){SFX.star(k);vib(12)}},RM?0:250+k*220))},RM?100:700)}
 // 手数ぎれ: 「もどす」は まだ解ける最後の形まで1回で。何手かを紙に書く（1手だけなら いつもの形）。「＋2手」は あと2手以内でとける時だけ
 const UNDO='<svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg>';
-// 見出しは 本当の近さで: k=あと何回くっつけば そろうか。あと1回か、あと2手で解ける時だけ「おしい！」
-function loseWord(more){const k=Object.values(colCount()).reduce((s,n)=>s+n-1,0);return more||k<=1?'おしい！':k===2?'もうすこし！':'またチャレンジ！'}
-function lose(){const g=G,more=!G.extra&&!!fit(GB.T,GB.W,GB.H,GB.cur.g,2);SFX.lose();vib(40);for(const id in GB.vis)GB.vis[id].no=1.2;
- openSheet(`<div class="ribbon">手数ぎれ</div><h2>${loseWord(more)}</h2><p>まだ くっついて いない グミ</p><div class="left">${chips(Object.fromEntries(Object.entries(colCount()).filter(e=>e[1]>1)))}</div><p><span id="loseTx">さいたんは ${G.L.opt}手だよ。</span></p>
+// 見出しは 紙を出す時に分かっている事だけで決め、後から変えない（計算がまだなら「またチャレンジ！」）。
+// 「おしい！」= あと2手で解けるか、あと1回くっつけばそろう形で もどすのが4手まで。k=あと何回くっつけば そろうか、n=何手もどせば解けるか（-1=まだ分からない）
+// 8割より多くもどる時は「もういちど」と同じなので、もどすを すすめない
+const farBack=(n,u)=>n>=u*.8;
+function loseWord(more,n,u){if(more)return'おしい！';const k=Object.values(colCount()).reduce((s,n)=>s+n-1,0);return n<0||n>4||farBack(n,u)||k>2?'またチャレンジ！':k<=1?'おしい！':'もうすこし！'}
+function lose(){const g=G,m2=G.extra?null:fit(GB.T,GB.W,GB.H,GB.cur.g,2),more=!!m2;let back=-1,open=false;SFX.lose();vib(40);for(const id in GB.vis)GB.vis[id].no=1.2;
+ // 答えが届いたら 下の言葉と「もどす」だけ育てる（見出しは そのまま）
+ const tell=()=>{const b=$('bBack');if(G!==g||!b)return;const n=back,far=farBack(n,g.used),push=!far&&!(more&&n>4);
+  if(n>0)b.setAttribute('aria-label',n+'手 もどす');
+  $('loseTx').textContent=push?`${n}手 もどすと まだ とけるよ。`:more?`あと ${m2.n}手 あれば とけるよ。`:'はじめから やってみよう。';
+  if(!push||n<2)return;
+  b.innerHTML=`${UNDO}<span class="num">${n}手 もどす</span>`;b.style.cssText='width:auto;padding:0 18px 0 14px;display:flex;align-items:center;gap:6px;font-weight:800;white-space:nowrap'};
+ FIT.ask(false,()=>{if(G!==g)return;back=FIT.back();if(open)tell()});
+ openSheet(`<div class="ribbon">手数ぎれ</div><h2>${loseWord(more,back,g.used)}</h2><p>まだ くっついて いない グミ</p><div class="left">${chips(Object.fromEntries(Object.entries(colCount()).filter(e=>e[1]>1)))}</div><p><span id="loseTx">さいたんは ${G.L.opt}手だよ。</span></p>
   <div class="row"><button class="sq" data-a="undoLose" id="bBack" aria-label="もどす">${UNDO}</button><button class="btn" data-a="retry" data-nomodal>もういちど</button></div>
   ${more?'<div class="row"><button class="btn2" data-a="more">＋2手で つづける（★1になるよ）</button></div>':''}`);
  $('sheet').querySelectorAll('.cchip canvas').forEach(cv=>miniGum(cv,cv.parentNode.dataset.c));
- FIT.ask(false,()=>{const b=$('bBack');if(G!==g||!b)return;const n=FIT.back();b.setAttribute('aria-label',n+'手 もどす');$('loseTx').textContent=n<g.used?`${n}手 もどすと まだ とけるよ。`:'はじめから ちがう じゅんばんで やってみよう。';if(n<2)return;
-  b.innerHTML=`${UNDO}<span class="num">${n}手 もどす</span>`;b.style.cssText='width:auto;padding:0 18px 0 14px;display:flex;align-items:center;gap:6px;font-weight:800;white-space:nowrap'})}
+ open=true;if(back>=0)tell()}
 function undoLose(){const g=G;if(!g.over||g.backing)return;g.backing=true;FIT.ask(false,()=>{g.backing=false;if(G!==g||!g.over||!$('bBack'))return;const n=Math.max(1,FIT.back());closeSheet(true);g.over=false;g.backT=performance.now()+450;// 紙のボタンの2度押しが 下の「もどす」に落ちないように
  if(GB.rewind(n))g.used-=n;hud();if(GB.rw)GB.o.onRewind(n);FIT.poke()})}
 function startDaily(){const d=new Date(),k=Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5))%DAILY.length;startLevel(0,{k,date:today(),label:`${d.getMonth()+1}/${d.getDate()}`})}

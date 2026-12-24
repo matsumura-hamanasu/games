@@ -135,9 +135,21 @@ html.hasday:not(.back) .ggfb-fab{top:calc(env(safe-area-inset-top,0px) + 2px)!im
 /* 2回目からの一覧の低いカード（.s）: 絵を左、文を右に。前回のゲームのすぐ下に「次はこれ」と「つづき」を最初の画面のうちに入れるため。
    前回のゲームが全面クリアずみ（.full）で途中の作がある時は、前回のカードも低くして「つづき」を先に見せる */
 .list .g.s{display:grid;grid-template-columns:36% minmax(0,1fr)}
-.g.s .pic{aspect-ratio:auto;min-height:96px}
+.g.s .pic{aspect-ratio:auto}.g.s .tx{min-height:96px}
 .g.s .pic img{position:absolute;inset:0}
-.g.s .mark{left:6px;top:6px;padding:0 8px;font-size:12px}
+/* 札は絵に重ねず、絵の下の帯にする。絵は残りの高さに入れ、ゲームごとに主役の顔が全部見える所へ寄せる */
+.g.s .pic img{height:calc(100% - 24px)}
+.g.s .mark{inset:auto 0 0;height:24px;justify-content:center;padding:0;border-radius:0;font-size:12px;white-space:nowrap;box-shadow:none}
+.g.s .mark.cont{background:#ffe6ef}
+.g.s[data-game=gummy-game] img{object-position:62% 0}.g.s[data-game=gummy-fps] img{object-position:45% 0}.g.s[data-game=gumi-bridge] img{object-position:0 0}.g.s[data-game=gummy-stick] img{object-position:88% 0}.g.s[data-game=gummy-escape] img{object-position:58% 0}
+/* --f は見せたい所の中心（絵の幅を1とした位置）。枠の縦横の比で写る幅が変わるので、広い時は顔を1つ多く入れて途中で切らない。thumb.webp を変えたらここも見直す */
+@supports (width:1cqw){.list .g.s .pic{container-type:size}
+.list .g.s img{--h:max(64px,100cqh - 24px);--w:calc(var(--h)*8/3);object-position:clamp(100cqw - var(--w),50cqw - var(--f)*var(--w),0px) 0}
+.g.s[data-game=gummy-game] img{--f:.531}.g.s[data-game=gumi-bridge] img{--f:0}.g.s[data-game=gummy-stick] img{--f:.745}.g.s[data-game=gummy-escape] img{--f:.516}
+.list .g.s[data-game=gummy-fps] img{object-position:min(0px,100cqw - .561*var(--w)) 0}
+@container (min-aspect-ratio:47/40){.g.s[data-game=gummy-game] img{--f:.638}
+.list .g.s[data-game=gummy-fps] img{object-position:calc(50cqw - .553*var(--w)) 0}
+.list .g.s[data-game=gummy-stick] img{--h:calc(max(64px,100cqh - 24px)*1.15);height:var(--h);top:calc(var(--h)*-.042);object-position:100% 0}}}
 .g.s .tx{align-content:center;gap:4px 8px;padding:9px 10px 11px 12px}
 .g.s h2{font-size:17px}
 .g.s .why{font-size:13px;line-height:1.4}
@@ -146,7 +158,7 @@ html.hasday:not(.back) .ggfb-fab{top:calc(env(safe-area-inset-top,0px) + 2px)!im
 .g.s .go{grid-column:2;margin:0;padding:0 14px 0 10px}
 /* 幅がせまい時は、クリア数の字が切れないよう、低いカードのボタンは字だけにする */
 @media (max-width:389px),(orientation:landscape) and (max-height:500px) and (max-width:759px){.g.s .go svg{display:none}.g.s .go{padding:0 12px}.g.s .tags span{padding:3px 7px;font-size:11px}}
-@media (max-width:359px){.list .g.s{grid-template-columns:33% minmax(0,1fr)}.g.s .mark{left:4px;gap:2px;padding:0 6px;font-size:11px;white-space:nowrap}.g.s .mark svg{width:10px;height:10px}.g.s .tx{gap:4px 6px;padding-inline:10px 8px}.g.s h2{font-size:15px}.g.s .go{font-size:14px;padding:0 11px}
+@media (max-width:359px){.list .g.s{grid-template-columns:33% minmax(0,1fr)}.g.s .tx{gap:4px 6px;padding-inline:10px 8px}.g.s h2{font-size:15px}.g.s .go{font-size:14px;padding:0 11px}
 .list.nx{gap:11px}.list.nx .g:first-child:not(.s) .d1{display:none}.list.nx .g:first-child:not(.s) .tx{padding:9px 12px 11px}}
 /* 2列の時: 前回のゲームの右に、低いカードを2枚重ねる。低いカードが1枚だけ（.solo）なら、ふつうの形で横に並べる */
 @media (min-width:700px),(orientation:landscape) and (max-height:500px) and (min-width:480px){
@@ -156,11 +168,13 @@ html.hasday:not(.back) .ggfb-fab{top:calc(env(safe-area-inset-top,0px) + 2px)!im
 .list.nx .g:not(.s),.list.nx.solo .g.s{display:block}
 .list.nx .g:not(.s) .pic img,.list.nx.solo .g.s .pic img{position:static}
 .list.solo .g.s .pic{aspect-ratio:8/3;min-height:0}
+.list.nx.solo .g.s .pic{container-type:normal}.list.nx.solo .g.s .pic img{height:100%;top:auto;object-position:50% 50%}.list.nx.solo .g.s .tx{min-height:0}
+.list.solo .g.s .mark{inset:6px auto auto 6px;height:26px;padding:0 8px;border-radius:99px;box-shadow:0 2px 0 rgba(42,22,48,.18)}.list.solo .g.s .mark.cont{background:#fff}
 .list.solo .g.s h2{font-size:20px}}
 @media (orientation:landscape) and (max-height:500px) and (min-width:480px){
 .list.nx .g:not(.s) .pic,.list.solo .g.s .pic{aspect-ratio:auto;height:88px;min-height:0}
 .list.nx .g:not(.s) .tx,.list.solo .g.s .tx{padding:8px 12px 10px}
-.list.nx .g.s .pic{min-height:88px}}
+.list.nx:not(.solo) .g.s .tx{min-height:88px}}
 @media (prefers-reduced-motion:reduce){.bears svg,.sndm p{animation:none}.snd span,.g,.day a.d,.me button,.share button,.box>summary .chev{transition:none}}
 </style>
 <script src="net/mqtt.min.js"></script><script src="net/feedback.js" defer></script><script src="net/transfer.js" defer></script></head>

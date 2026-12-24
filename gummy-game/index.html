@@ -186,6 +186,16 @@ svg{display:block}
 #resBox>#resA{grid-row:4}#resRow{grid-row:5}
 }
 @media (orientation:landscape) and (max-height:560px){#stTag{left:calc(12px + env(safe-area-inset-left));top:calc(75px + var(--sa-t));transform:none}}/* 横向きは空いている左上へ */
+/* 横向き・低い画面の題：上の札と「他のグミゲームで遊ぶ」（net。左上 224px・高さ100pxまで）の下と右に題を置き、ボタンは横に2つならべる */
+@media (orientation:landscape) and (max-height:480px){
+#vHome{display:grid;grid-template-columns:repeat(2,minmax(0,280px));grid-template-rows:auto auto 1fr auto auto;justify-content:center;gap:0 14px;padding:0 18px 20px}
+#vHome>*{grid-column:1/-1}#vHome .logo,#vHome .tag{justify-self:center;margin-left:max(0px,calc(env(safe-area-inset-left)*2 - 40px))/* 切り欠きの分だけ 左上の札が右へ来る */}
+#vHome .logo{grid-row:1;margin-top:4px;margin-bottom:0;font-size:clamp(34px,5.2vw,44px);-webkit-text-stroke-width:7px;text-shadow:0 5px 0 var(--accLip)}#vHome .logo span{font-size:14px;margin-bottom:5px;-webkit-text-stroke-width:4px}
+#vHome .tag{grid-row:2;margin-top:10px;font-size:13px}
+#vHome #play,#vHome #bVs{grid-row:4;width:100%;min-height:54px;padding:0 12px}#vHome #play{grid-column:1;font-size:22px}#vHome #bVs{grid-column:2}
+#vHome .fine{grid-row:5;justify-self:center;width:calc(100vw - 36px);margin:12px 0 0;font-size:11px;line-height:1.4;text-wrap:balance}}
+@media (orientation:landscape) and (max-height:480px) and (max-width:760px){#vHome .logo,#vHome .tag{margin-left:calc(214px + env(safe-area-inset-left))}}
+@media (orientation:landscape) and (max-height:345px){#vHome .tag{display:none}}
 @media (orientation:landscape) and (max-height:560px){#hint{left:calc(12px + env(safe-area-inset-left));top:calc(102px + var(--sa-t));transform:translate(0,-6px);max-width:min(250px,calc(50vw - 165px));padding:8px 12px;border-radius:14px;font-size:13px;text-align:left}#hint.on{transform:none}}@media (orientation:landscape) and (max-height:350px){#hint{max-width:min(250px,calc(50vw - 70px));padding:5px 10px;font-size:11.5px;line-height:1.35}}/* 横向きは案内も左へ（まん中だと 高い所の敵が かくれる） */
 @media (max-width:379px),(orientation:landscape) and (max-width:700px){#stTag{padding:0 7px;letter-spacing:-.3px}}
 
@@ -825,7 +835,7 @@ function load(i){
  // 動く足場：mv:[[ブロック番号, 横のゆれ幅, 縦のゆれ幅, 周期(フレーム), 位相(0〜1), 'c'なら円]]
  (s.mv||[]).forEach(([bi,dx,dy,per,ph=0,md=''])=>{const b=B[bi];if(b){const m=b.mv={x0:b.x,y0:b.y,dx,dy:-dy,per,ph,c:md==='c'};b.fix=true;const a=ph*Math.PI*2;b.x=m.x0+Math.sin(a)*dx;b.y=m.y0+(m.c?Math.cos(a):Math.sin(a))*m.dy}});
  E=s.e.map(([x,y,k='n',dx=0],i)=>{const d=EK[k];return{x,y:G-y-d.r,r:d.r,hp:k==='b'&&s.bhp||d.hp,max:k==='b'&&s.bhp||d.hp,k,vy:0,hit:0,sour:0,ph:Math.random()*6,bl:Math.random()*200,bal:k==='f'?1:0,bx:x,by:G-y-d.r,dx,dir:-1,hop:(i*37)%90,sq:0}});
- B0=B.length+OFF.length;P=[];LV=[];ffK=1;ffA=ffOK=ffC=0;FX=[];TX=[];trail=[];lastTrail=[];bag=s.free?owned():s.bag.slice();used=bag.map(()=>0);cur=0;shots=0;state='aim';still=0;
+ B0=B.length+OFF.length;P=[];LV=[];ffK=1;ffA=ffOK=ffC=ffH=0;FX=[];TX=[];trail=[];lastTrail=[];bag=s.free?owned():s.bag.slice();used=bag.map(()=>0);cur=0;shots=0;state='aim';still=0;
  clueNew();$('stTag').textContent=s.free?s.n:`ステージ ${i+1}　${s.n}　★3はグミ${parOf(i)}個`;if(VS)vsTag();$('bRe').classList.toggle('hidden',!!VS);
  showHome(false);$('res').classList.remove('on');
  renderTray();updHud();combo=0;hs=0;slow=0;zp=0;zhold=0;cont=0;won=wonS=0;fxEnd();hpMark=hpSum();
@@ -1303,7 +1313,7 @@ function decide(e){if(won||VS||state!=='fly')return;const one=!ST[st].free&&!con
  if(!RM){hs=9;slow=0;wonS=one?15:13;/* スローは止めが終わってから */zt=one?.14:.1;zhold=20;zx=e.x;zy=e.y}}
 function hurtEnemy(e,d,quiet,src){if(d<=0.02||e.dead)return;{const gd=guardOf(e);if(gd){if(!(e.bcd>0)){e.bcd=20;callout(e.x,e.y-e.r-22,'バリア！','#1f8fb8');sfx('clank');burst(e.x,e.y,'#b8f3ff',8,3)}e.bhit=12;return}}if(e.weak>0)d*=2;e.hp-=d;
  if(!quiet){e.hit=6;e.sq=Math.min(.4,.12+d*.03);sfx('hit',d);hs=Math.max(hs,Math.min(5,1+d/4|0));if(!RM)shake=Math.max(shake,Math.min(9,2+d*.6));if(d>=1)TX.push({x:e.x+(Math.random()-.5)*20,y:e.y-e.r-8,t:String(Math.round(d)),c:e.weak>0?'#ff4f8b':'#ff7a00',l:42,s:.5,v:4,sz:20})}
- if(e.hp<=0){e.dead=1;combo++;const last=!E.some(o=>!o.dead);burst(e.x,e.y,'#46a83a',e.r>20?36:22,6);burst(e.x,e.y,'#fff',10,7);FX.push({die:Object.assign({},e),l:20,x:e.x,y:e.y});FX.push({ring:1,x:e.x,y:e.y,R:e.r*2.6,l:16,c:'#fff'});
+ if(e.hp<=0){e.dead=1;combo++;ffH=FFH;const last=!E.some(o=>!o.dead);burst(e.x,e.y,'#46a83a',e.r>20?36:22,6);burst(e.x,e.y,'#fff',10,7);FX.push({die:Object.assign({},e),l:20,x:e.x,y:e.y});FX.push({ring:1,x:e.x,y:e.y,R:e.r*2.6,l:16,c:'#fff'});
   TX=TX.filter(t=>!t.kill);callout(e.x,e.y-30,e.r>20?'ボスをやっつけた！':combo>=2?`${combo}コンボ！`:'やっつけた！',combo>=3?GOLD:'#2d9a3a');TX[TX.length-1].kill=1;if(combo>=2)TX[TX.length-1].s=.4,TX[TX.length-1].big=1+Math.min(.8,combo*.12);
   sfx('kill',combo);hs=Math.max(hs,last?10:6);buzz(last?[18,40,30]:12);if(!RM){shake=Math.max(shake,e.r>20?16:8);zp=Math.max(zp,last?.1:.035);zx=e.x;zy=e.y;if(last)slow=50;if(last&&!ST[st].free&&!cont&&used.filter(u=>u).length===1){slow=110;callout(e.x,e.y-e.r-40,'ワングミ！','#e0a000');sfx('star',2)}}
   if(e.k==='z')BOOM.push({x:e.x,y:e.y,f:8,z:1});updHud();if(last)decide(e)}}
@@ -1462,7 +1472,7 @@ function leave(p){if(p.x+p.r>-ox/sc)LV.push(Object.assign({},p,{l:50}))}
 function stepLV(){if(!LV.length)return;LV.forEach(p=>{p.l--;p.vy+=GR;p.x+=p.vx;p.y+=p.vy;p.a+=p.vx*.02;if(p.sq>0)p.sq=Math.max(0,p.sq-.03);if(p.y+p.r>G){p.y=G-p.r;if(p.vy>0)p.vy*=-p.e;p.vx*=.96}});LV=LV.filter(p=>p.l>0&&p.x+p.r>-ox/sc)}
 // ---------- 早送り：もう何にも当たらない弾を待つ間だけ、1コマに進める step の数をふやす ----------
 // step の中身も順番も同じなので、軌道と勝ち負けは変わらない。対戦・協力、決着の後、タップの力が まだ役に立つ弾、これから何かに当たる弾では しない
-let ffK=1,ffA=0,ffOK=0,ffC=0,ffS=-999;
+let ffK=1,ffA=0,ffOK=0,ffC=0,ffS=-999,ffH=0;/* ffH：たおした直後、ふつうの速さのまま見せる残りコマ */
 function ffSafe(p){if(p.pull>0||p.whip>0||p.dash>0||p.stuck||p.bub||p.gum||p.stomp||p.fizz>0)return 0;
  let R=p.k==='kaju'?145:p.grow?GU.bear.r*2.6:Math.max(p.r,p.rT||0);const tap=p.main&&!p.used&&GU[p.k].tap;
  if(tap){if(!TR[p.k]||p.k==='marosh'||p.k==='bear')return p.vx<0&&idleL(p,calmW());R=Math.max(R,TR[p.k])}/* 忍者めし・分かれるグミ・真下へ落ちるマロッシュ・大きくなって道が変わるベアは、左へ それていく時だけ */
@@ -1479,16 +1489,35 @@ function ffSafe(p){if(p.pull>0||p.whip>0||p.dash>0||p.stuck||p.bub||p.gum||p.sto
  return 1}
 // 1コマに進める step の数。だんだん速く、だんだん もどす。弾が速い時は ひかえめ（目で追える速さまで）、頂上では 4倍、床でひくく はねる間は 7倍まで。動く物がある面は 2.5倍と 4倍まで
 // 弾のほかで何かが動く・落ちる・すっぱくなっている間は、たおれる所を見せたいので ふつうの速さ
+const FFH=32;
 const ffStill=()=>!mvN&&E.every(e=>e.dead||!(e.sour>0)&&Math.abs(e.vy||0)<.5);
 function ffTick(){const m=!VS&&state==='fly'&&!won&&!hs&&!(slow>0)&&P.length&&P.every(p=>p.alive&&p.t>14)?P.find(p=>p.main)||P[0]:null;
- if(!m||!ffStill()){ffOK=ffC=0}else if(ffC>0)ffC--;else{const was=ffOK;ffOK=P.every(ffSafe)?1:0;ffC=5;if(ffOK){if(!was&&Math.abs(frame-ffS)>300){ffS=frame;sfx('ff')}cueOff()}}
+ if(ffH>0){ffH--;ffOK=ffC=0;ffK=1}else if(!m||!ffStill()){ffOK=ffC=0}else if(ffC>0)ffC--;else{const was=ffOK;ffOK=P.every(ffSafe)?1:0;ffC=5;if(ffOK){if(!was&&Math.abs(frame-ffS)>300){ffS=frame;sfx('ff')}cueOff()}}
  const v=m?Math.max(...P.map(p=>Math.hypot(p.vx,p.vy))):0,lo=m&&P.every(p=>p.ft),to=ffOK?Math.min(calmW()?lo?7:4:lo?4:2.5,Math.max(1.6,(lo?60:40)/(v+1))):1;
- ffK=state!=='fly'?1:ffK+Math.max(ffOK?-.3:-1.2,Math.min(.12,to-ffK));ffA+=ffK;const n=Math.floor(ffA+1e-9);ffA-=n;return n}
-function tick(){for(let n=ffTick(),i=0;i<n;i++){const s0=state;step();if(state!==s0||hs>0){ffA=0;break}}}
-// 早送りの印：弾の横の小さな三角2つ。画面の上へ出た弾は、上のはしの しるしで場所を見せる
-function drawFF(){if(state!=='fly')return;const p=P.find(p=>p.main&&p.alive);if(!p||p.x+p.r*.5<-ox/sc)return;/* 画面の左へ出た弾の印だけが残らないように */const u=1/sc,a=Math.min(1,(ffK-1)*1.4),T=(-oy+66)*u/* 上の札の下のはし */,up=p.y+p.r*.5<T,Y=(-oy+(cw>ch?96:166))*u;
- if(up){const s=Math.max(.55,1-(T-p.y)/500);ctx.save();ctx.translate(p.x,Y);ctx.scale(s*u,s*u);ctx.fillStyle='rgba(59,20,48,.8)';ctx.beginPath();ctx.moveTo(0,-26);ctx.lineTo(9,-14);ctx.lineTo(-9,-14);ctx.fill();ctx.beginPath();ctx.arc(0,0,16,0,7);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.stroke();ctx.fillStyle=GU[p.k].c;ctx.beginPath();ctx.arc(0,0,9,0,7);ctx.fill();ctx.restore()}
- if(a>.05){const y=up?Y:p.y,Q=(cw-ox)*u;let X=p.x+(up?24*u:p.r+12*u);if(X+26*u>Q)X=p.x-(up?46*u:p.r+34*u);/* 右で切れる時は 弾の左へ */ctx.save();ctx.globalAlpha=a;ctx.translate(X,y);ctx.scale(u,u);ctx.fillStyle='#fff';ctx.strokeStyle='#5a2440';ctx.lineWidth=3;ctx.lineJoin='round';for(const d of[0,11]){ctx.beginPath();ctx.moveTo(d,-8);ctx.lineTo(d+11,0);ctx.lineTo(d,8);ctx.closePath();ctx.stroke();ctx.fill()}ctx.restore()}}
+ ffK=state!=='fly'||ffH>0?1:ffK+Math.max(ffOK?-.3:-1.2,Math.min(.12,to-ffK));ffA+=ffK;const n=Math.floor(ffA+1e-9);ffA-=n;return n}
+function tick(){for(let n=ffTick(),i=0;i<n;i++){const s0=state;step();if(state!==s0||hs>0||ffH===FFH){ffA=0;break}}}
+// 画面の上へ出た弾の印「上にいるよ」：弾と同じ絵を入れた丸い札。弾の横の位置に付いて動き、近いほど大きい。上のとがりが 弾のいる上を さす。
+// 下の小さな三角は 弾が動く向き（上がる▲・落ちる▼）。落ちる先（着地点）は 言わない。もうすぐ見える所へ戻る時だけ 札が黄色くなって輪が出る（飛べる時間が先に切れる弾では 出さない）。上で消える弾は 札もはじけて消える
+// 札は 上の札・題・案内文の下に置き、飛び出す字は この札をよける（upR）
+let upA=0,upP=null,upR=null,upG=GR,upV=[0,0],upZ=0,upT=66;
+function drawUp(p){/* 札は 寄り・ゆれの変形を外して描く。弾の場所は 変形した後の画面の位置で見る */const M=ctx.getTransform(),sX=x=>(M.a*x+M.e)/dpr,u=1/sc,X0=p?sX(p.x):0;let T=66,top=p?66:upT;/* 弾が左へ出た後の 消えぎわは 前の高さのまま */
+ if(p&&(p.y*sc+oy<ch*.45||upA>0)){const X1=Math.max(34,Math.min(cw-34,X0));for(const h of $('hud').children){const r=h.getBoundingClientRect();if(r.width&&r.top<ch*.4)top=Math.max(top,r.bottom)}
+  for(const id of['stTag','hint']){const h=$(id),r=h.getBoundingClientRect();if(!r.width||r.top>ch*.4||id==='hint'&&!h.classList.contains('on'))continue;if(X1+36>r.left&&X1-36<r.right)top=Math.max(top,r.bottom);if(X0+8>r.left&&X0-8<r.right)T=Math.max(T,r.bottom)/* 題や案内文の裏にいる間も 見えない */}}
+ upT=top;const TW=(T*dpr-M.f)/M.d,on=p&&p.y+p.r*.5<TW;if(p){const d=p.t-upV[0];if(upP===p&&d>0&&d<9)upG=Math.max(.05,(p.vy-upV[1])/d);upV=[p.t,p.vy]}
+ upA=RM?+!!on:Math.max(0,Math.min(1,upA+(on?.14:-.2)));upR=null;if(on)upP=p;else if(upP&&upZ&&!upP.alive&&!LV.length){/* 上で消えた（左へ出て 絵だけ続く弾はのぞく） */const[x,y]=upZ;if(!RM)for(let i=-3;i<4;i++)FX.push({puff:1,x:x+i*7*u,y:y+(i%2?6:-6)*u,vx:i*.9*u,vy:0,l:24,c:'rgba(255,255,255,.95)',s:(24-Math.abs(i)*3)*u,rot:0});upA=0}
+ const q=upP;if(!upA||!q){upA=0;upP=null;upZ=0;return null}
+ const far=Math.max(0,TW-q.y),s=Math.max(.7,1.12-far/1100),X=Math.max(34,Math.min(cw-34,sX(q.x))),R=26,Y=top+6+(R+12)*1.12;
+ let back=0;if(on&&q.vy>0&&!B.some(b=>!b.dead&&b.y>=q.y&&b.y<TW+q.r&&q.x+q.r>b.x&&q.x-q.r<b.x+b.w)){/* 間に台がある時は 合図しない */let y=q.y,v=q.vy,n=0;const left=lifeOf(q)-q.t;while(y+q.r*.5<TW&&n<30){v+=upG;y+=v;n++}if(n<28&&n<left)back=1-n/28}
+ upR={x0:X-38,x1:X+38,b:Y+R*s+20};upZ=on?[(X-ox)*u,(Y-oy)*u]:0;
+ const k=s*(on?.7+.3*upA:1);ctx.save();ctx.setTransform(dpr*sc,0,0,dpr*sc,dpr*ox,dpr*oy);ctx.globalAlpha=upA;ctx.translate((X-ox)*u,(Y-oy)*u);ctx.scale(k*u,k*u);ctx.lineJoin='round';
+ if(back&&!RM){ctx.strokeStyle='#ffd23d';ctx.lineWidth=5;ctx.globalAlpha=upA*(1-back);ctx.beginPath();ctx.arc(0,0,R+4+back*12,0,7);ctx.stroke();ctx.globalAlpha=upA}
+ ctx.beginPath();ctx.moveTo(0,-R-12);ctx.lineTo(10,-R+1);ctx.arc(0,0,R,-1.16,Math.PI+1.16);ctx.lineTo(-10,-R+1);ctx.closePath();ctx.lineWidth=9;ctx.strokeStyle='#5a2440';ctx.stroke();ctx.lineWidth=5;ctx.strokeStyle=back?'#ffd23d':'#fff';ctx.stroke();ctx.fillStyle='#8a3f68';ctx.fill();
+ ctx.shadowColor='#fff';ctx.shadowBlur=5*dpr;drawG(ctx,Object.assign({},q,{x:0,y:0,vx:0,vy:0,sq:0,r:q.k==='fettu'?16:q.k==='bear'||q.k==='kaju'?17:20,whip:0,pull:0,L:0}));ctx.shadowBlur=0;ctx.shadowColor='transparent';
+ const d=q.vy>0?1:-1,by=RM?0:Math.sin(frame*.25)*1.5;ctx.translate(0,R+9+by);ctx.beginPath();ctx.moveTo(-9,-4*d);ctx.lineTo(9,-4*d);ctx.lineTo(0,7*d);ctx.closePath();ctx.lineWidth=5;ctx.strokeStyle='#5a2440';ctx.stroke();ctx.fillStyle=d>0?'#ffd23d':'#fff';ctx.fill();ctx.restore();
+ return on?{x:(X-ox)*u,y:(Y-oy)*u,w:(R*s+9)*u}:null}
+// 早送りの印：弾（画面の上へ出た時は その札）の横の小さな三角2つ
+function drawFF(){const fl=state==='fly',p0=fl&&P.find(p=>p.main&&p.alive),p=p0&&p0.x+p0.r*.5>=-ox/sc?p0:null;/* 画面の左へ出た弾の印だけが残らないように */if(!fl){upA=0;upP=upR=null;upZ=0;return}const u=1/sc,a=Math.min(1,(ffK-1)*1.4),m=drawUp(p);if(!p)return;
+ if(a>.05){const y=m?m.y:p.y,Q=(cw-ox)*u,w=m?m.w:p.r+12*u,x0=m?m.x:p.x;let X=x0+w;if(X+26*u>Q)X=x0-w-22*u;/* 右で切れる時は 弾の左へ */ctx.save();if(m)ctx.setTransform(dpr*sc,0,0,dpr*sc,dpr*ox,dpr*oy);ctx.globalAlpha=a;ctx.translate(X,y);ctx.scale(u,u);ctx.fillStyle='#fff';ctx.strokeStyle='#5a2440';ctx.lineWidth=3;ctx.lineJoin='round';for(const d of[0,11]){ctx.beginPath();ctx.moveTo(d,-8);ctx.lineTo(d+11,0);ctx.lineTo(d,8);ctx.closePath();ctx.stroke();ctx.fill()}ctx.restore()}}
 function stepP(p){
  if(p.gum&&gumTick(p))return;stepP1(p);if(p.gum&&p.alive&&p.gum.q){gumLook(p);gumMid(p)}if(p.alive&&p.vx<0)goneL(p)}
 function stepP1(p){
@@ -1848,11 +1877,11 @@ function drawTX(){if(!TX.length)return;const M=ctx.getTransform(),K=M.a/dpr,m=6,
  ctx.save();ctx.textAlign='center';ctx.lineJoin='round';ctx.lineWidth=7;ctx.strokeStyle='#fff';
  for(let i=TX.length-1;i>=0;i--){const t=TX[i],z=t.sz||24;ctx.font=z+'px "Mochiy Pop One","M PLUS Rounded 1c",sans-serif';
   const w=ctx.measureText(t.t).width+8,pk=(t.big||1)*Math.max(1.08,t.s);/* はずんで一番大きい時の大きさで場所を決める */let k=K*Math.min(1,(cw-m*2)/(w*pk*K));const hw=w*pk*k/2,up=(z*.95+4)*pk*k,dn=(z*.22+4)*pk*k;
-  const X=Math.max(m+hw,Math.min(cw-m-hw,(M.a*t.x+M.e)/dpr)),tp=hr&&X-hw<hr.right+4&&X+hw>hr.left-4?Math.max(top,hr.bottom+4):top,fy=(y,p=tp)=>Math.max(p+up,Math.min(bot-dn,y)),Y0=fy((M.d*t.y+M.f)/dpr,top);let Y=fy(Y0);
+  const X=Math.max(m+hw,Math.min(cw-m-hw,(M.a*t.x+M.e)/dpr)),tp0=hr&&X-hw<hr.right+4&&X+hw>hr.left-4?Math.max(top,hr.bottom+4):top,ub=upR&&X-hw<upR.x1&&X+hw>upR.x0,tp=ub?Math.max(tp0,upR.b):tp0,fy=(y,p=tp)=>Math.max(p+up,Math.min(bot-dn,y)),Y0=fy((M.d*t.y+M.f)/dpr,top);let Y=fy(Y0);
   if(!t.sz){const hit=y=>put.find(o=>Math.abs(o.X-X)<(o.hw+hw)*.94&&y-up<o.Y+o.dn-3&&y+dn>o.Y-o.up+3),go=s=>{let y=Y,o;for(let n=0;n<4&&(o=hit(y));n++)y=s<0?o.Y-o.up-dn+2:o.Y+o.dn+up-2;return y===fy(y)&&!hit(y)?y:null};
    if(hit(Y)){const a=go(-1),b=go(1),v=t.sd>0?b??a:a??b;if(v!=null){t.sd=v<Y?-1:1;Y=v}}
    }
-  /* 出た時に決めた側をおぼえ、動く時は なめらかに（1こまで とばない） */t.of=t.of==null?Y-Y0:t.of+(Y-Y0-t.of)*.4;Y=fy(Y0+t.of,top);if(!t.sz)put.push({X,Y,hw,up,dn});
+  /* 出た時に決めた側をおぼえ、動く時は なめらかに（1こまで とばない） */t.of=t.of==null?Y-Y0:t.of+(Y-Y0-t.of)*.4;Y=fy(Y0+t.of,ub?tp:top);if(!t.sz)put.push({X,Y,hw,up,dn});
   t.at=[X,Y,k]}
  for(const t of TX){const[X,Y,k]=t.at,q=dpr*k*t.s*(t.big||1),z=t.sz||24;ctx.setTransform(q,0,0,q,dpr*X,dpr*Y);ctx.globalAlpha=Math.min(1,t.l/15);ctx.font=z+'px "Mochiy Pop One","M PLUS Rounded 1c",sans-serif';ctx.strokeText(t.t,0,0);ctx.fillStyle=t.c;ctx.fillText(t.t,0,0)}
  ctx.restore()}
@@ -1872,8 +1901,8 @@ function hero(){
  g('fettu',58,70,22,-.15,4);
  g('pure',-140,58,24,-.2,5);
  // 逃げる虫歯菌
- const ex=150+(RM?0:Math.sin(t*1.7)*3);drawEnemy({x:ex,y:-58+b(6),r:20,hp:5,ph:frame*.06,hit:0,bl:30});
- ctx.fillStyle='#7fd0ff';ctx.beginPath();ctx.ellipse(ex-26,-74+b(6),4,7,-.4,0,7);ctx.fill();
+ const low=cw>ch&&ch<=480,ex=(low?212:150)+(RM?0:Math.sin(t*1.7)*3),ey=low?-20:-58;/* 横の低い画面は 題の小さい字の右下へ */drawEnemy({x:ex,y:ey+b(6),r:20,hp:5,ph:frame*.06,hit:0,bl:30});
+ ctx.fillStyle='#7fd0ff';ctx.beginPath();ctx.ellipse(ex-26,ey-16+b(6),4,7,-.4,0,7);ctx.fill();
  ctx.restore();
 }
 let acc=0,last=performance.now();

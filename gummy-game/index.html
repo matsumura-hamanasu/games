@@ -1065,9 +1065,9 @@ function drawBlock(b){
   ctx.save();rr(ctx,b.x+2,b.y+2,b.w-4,b.h-4,(b.h-4)/2);ctx.clip();ctx.strokeStyle='#ffd24a';ctx.lineWidth=3;ctx.lineCap='round';const sp=18,off=((frame*CV*b.dir)%sp+sp)%sp;
   for(let i=b.x-sp+off;i<b.x+b.w+sp;i+=sp){const d=b.dir*4;ctx.beginPath();ctx.moveTo(i-d,b.y+3);ctx.lineTo(i+d,b.y+b.h/2);ctx.lineTo(i-d,b.y+b.h-3);ctx.stroke()}ctx.restore();
   ctx.fillStyle='#c9d3dc';[b.x+b.h/2,b.x+b.w-b.h/2].forEach(cx=>{ctx.beginPath();ctx.arc(cx,b.y+b.h/2,b.h*.3,0,7);ctx.fill()});return}
- if(b.t==='q'){const cx=b.x+b.w/2,by=b.y+b.h;b.ta=(b.ta||0)+(((b.tilt||0)*.13)-(b.ta||0))*.25+(b.kick>0?0:0);if(b.kick>0)b.kick=Math.max(0,b.kick-.06);
+ if(b.t==='q'){const cx=b.x+b.w/2,by=b.y+b.h;
   ctx.fillStyle='#b86b00';ctx.beginPath();ctx.moveTo(cx,by-4);ctx.lineTo(cx-20,G);ctx.lineTo(cx+20,G);ctx.closePath();ctx.fill();ctx.fillStyle='#f0a020';ctx.beginPath();ctx.moveTo(cx,by);ctx.lineTo(cx-13,G-2);ctx.lineTo(cx+13,G-2);ctx.closePath();ctx.fill();
-  ctx.save();ctx.translate(cx,b.y+b.h/2);ctx.rotate(b.ta+(b.kick>0?Math.sin(b.kick*20)*.03*b.kick:0));rr(ctx,-b.w/2,-b.h/2,b.w,b.h,b.h/2);ctx.fillStyle='#fff3d6';ctx.fill();ctx.save();ctx.clip();ctx.fillStyle='#ff7a9c';for(let i=-b.w/2-10;i<b.w/2;i+=22){ctx.beginPath();ctx.moveTo(i,b.h/2);ctx.lineTo(i+10,b.h/2);ctx.lineTo(i+20,-b.h/2);ctx.lineTo(i+10,-b.h/2);ctx.fill()}ctx.restore();
+  ctx.save();ctx.translate(cx,b.y+b.h/2);ctx.rotate(b.an||0);rr(ctx,-b.w/2,-b.h/2,b.w,b.h,b.h/2);ctx.fillStyle='#fff3d6';ctx.fill();ctx.save();ctx.clip();ctx.fillStyle='#ff7a9c';for(let i=-b.w/2-10;i<b.w/2;i+=22){ctx.beginPath();ctx.moveTo(i,b.h/2);ctx.lineTo(i+10,b.h/2);ctx.lineTo(i+20,-b.h/2);ctx.lineTo(i+10,-b.h/2);ctx.fill()}ctx.restore();
   ctx.strokeStyle=b.hit>0?'#fff':'#c2456a';ctx.lineWidth=2.5;rr(ctx,-b.w/2,-b.h/2,b.w,b.h,b.h/2);ctx.stroke();ctx.fillStyle='rgba(255,255,255,.55)';rr(ctx,-b.w/2+8,-b.h/2+2,b.w-16,3,2);ctx.fill();
   ctx.fillStyle='#c2456a';ctx.beginPath();ctx.arc(0,0,4,0,7);ctx.fill();ctx.restore();return}
  if(b.mv){const m=b.mv;ctx.save();ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=4;ctx.setLineDash([2,9]);ctx.lineCap='round';ctx.beginPath();
@@ -1423,7 +1423,18 @@ function plateStep(){if(window.__pdOff)return 0;const pl=B.filter(b=>b.t==='p'&&
  else if(!all&&DOPEN&&!doorBusy()){/* とびらの所に 何か いる間は 閉めない（はさまない） */B=B.concat(DOORS);const d=DOORS[0];DOORS.forEach(d=>{d.hit=16;burst(d.x+d.w/2,d.y+d.h,'#ff6f86',10,3)});DOORS=[];DOPEN=0;callout(d.x+d.w/2,d.y-20,'ガシャン！ しまった','#a51d38');sfx('doorShut')}
  return mv}
 // のっている物は スイッチと いっしょに しずんで見える。スイッチが2つ以上の面は とびらの横に「1/2」を出す
-function drawOnPlate(b){let d=0;if(!b.fix&&b.vy===0)for(const p of B)if(p.t==='p'&&p.on&&(b.t!=='r'||b.pl===p)&&Math.abs(b.y+b.h-p.y)<3&&b.x+b.w>p.x+3&&b.x<p.x+p.w-3)d=(p.dn||0)*4;if(!d)return drawBlock(b);ctx.save();ctx.translate(0,d);drawBlock(b);ctx.restore()}
+// シーソーの傾き（絵だけ。当たりは ずっと平ら）：たたいた時だけ傾き、飛んだ物が落ちてくる前に平らへ戻る＝ねらう時は 絵と当たりが同じ。
+// のっている物（積み重ねの上も）は、板と同じ じくで いっしょに回す。離れた物は 少しずつ もとの場所へ
+function tiltStep(){const Q=B.filter(b=>b.t==='q'&&!b.dead);if(!Q.length)return;const on=new Map();
+ for(const q of Q){q.ta=q.ta||0;q.an=0;if(q.kick>0){q.ta+=(q.tilt*.13-q.ta)*.25;q.tv=0;q.kick=Math.max(0,q.kick-.06);q.an=Math.sin(q.kick*20)*.03*q.kick}else if(q.ta){q.tv=((q.tv||0)-q.ta*.06)*.78;q.ta+=q.tv;if(Math.abs(q.ta)+Math.abs(q.tv)<.002)q.ta=q.tv=0}q.an+=q.ta}
+ const under=(l,r,y)=>{for(const q of Q)if(Math.abs(y-q.y)<3&&r>q.x&&l<q.x+q.w)return q;for(const [b,q] of on)if(Math.abs(y-b.y)<2&&r>b.x&&l<b.x+b.w)return q},
+  ride=(o,q)=>{if(q){if(o.rd==null)o.rd=(o.ra||0)-q.an;o.rd*=.6;o.ra=q.an+o.rd;if(Math.abs(o.ra)<1e-4)o.ra=0;o.rx=q.x+q.w/2;o.ry=q.y+q.h/2}else{o.rd=null;if(o.ra)o.ra=Math.abs(o.ra)<.002?0:o.ra*.8}};
+ for(const b of B.filter(b=>!b.dead&&b.t!=='q').sort((a,c)=>c.y+c.h-a.y-a.h)){const q=b.vy||b.rope||b.mv?null:under(b.x,b.x+b.w,b.y+b.h);if(q)on.set(b,q);ride(b,q)}
+ for(const e of E)if(!e.dead)ride(e,e.vy||e.bal?null:under(e.x-e.r*.5,e.x+e.r*.5,e.y+e.r));
+ for(const p of P){let q=null;if(p.stuck||Math.hypot(p.vx,p.vy)<2){q=Q.find(b=>circBox(p,b,p.r+2));if(!q)for(const [b,z] of on)if(circBox(p,b,p.r+2)){q=z;break}}ride(p,q)}}
+function ridden(o,f){if(!o.ra)return f(o);ctx.save();ctx.translate(o.rx,o.ry);ctx.rotate(o.ra);ctx.translate(-o.rx,-o.ry);f(o);ctx.restore()}
+const rideX=(o,y)=>o.x-(o.ra?Math.sin(o.ra)*(y-o.ry):0);
+function drawOnPlate(b){if(b.ra)return ridden(b,drawBlock);let d=0;if(!b.fix&&b.vy===0)for(const p of B)if(p.t==='p'&&p.on&&(b.t!=='r'||b.pl===p)&&Math.abs(b.y+b.h-p.y)<3&&b.x+b.w>p.x+3&&b.x<p.x+p.w-3)d=(p.dn||0)*4;if(!d)return drawBlock(b);ctx.save();ctx.translate(0,d);drawBlock(b);ctx.restore()}
 function plateCount(){const pl=B.filter(b=>b.t==='p');if(pl.length<2)return;const n=pl.filter(p=>p.on).length,all=n===pl.length;for(const d of DOPEN?DOORS:B.filter(b=>b.t==='d')){const x=d.x+d.w/2,y=d.y+36;ctx.save();ctx.fillStyle=all?'#3fc47c':n?'#fff3b8':'#fff';ctx.strokeStyle=all?'#14693d':'#b07d00';ctx.lineWidth=2.5;rr(ctx,x-27,y-16,54,32,16);ctx.fill();ctx.stroke();ctx.fillStyle=all?'#fff':'#5a3a00';ctx.font='21px Mochiy Pop One,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(n+'/'+pl.length,x,y+1);ctx.restore()}}
 function drawDoorOpen(b){ctx.save();ctx.globalAlpha=.55;ctx.strokeStyle='#d9304f';ctx.lineWidth=2.5;ctx.setLineDash([6,5]);rr(ctx,b.x+1,b.y+1,b.w-2,b.h-2,4);ctx.stroke();ctx.restore()}
 // もう何も起きない弾：能力がなく、残りの物が全部 右にあって止まっていて、弾は左へ はねていくだけ。3秒すぎたら次を撃てるようにする（25面で約8秒 待っていた）
@@ -1493,7 +1504,7 @@ function stepP1(p){
     if(b.t==='t'&&b.key===p.k){if(!p.gp&&circBox(p,b,p.r)){p.gp=1;burst(p.x,p.y,'#fff',8,3);callout(p.x,p.y-28,'スルッ！',GU[p.k].c==='#ffffff'?'#9a7ac8':GU[p.k].c);sfx('tap')}continue}
     const c=circBox(p,b,p.r);if(!c)continue;
     if(b.t==='k'&&p.fire>0){b.dead=1;burst(b.x+b.w/2,b.y+b.h/2,'#8a5530',16,5);burst(p.x,p.y,'#ffb43d',8,3);callout(b.x+b.w/2,b.y-16,'ジュワッ','#c0601e');sfx('crack');p.vx*=.9;p.vy*=.9;continue}
-    if(b.t==='t'&&!p.gn&&p.main){p.gn=1;b.hit=8;callout(p.x,p.y-58,'通れない！',(GU[b.key]||{}).c||'#7a3a5a')}
+    if(b.t==='t'&&!p.gn&&p.main){p.gn=1;b.hit=8;callout(Math.max(b.x,Math.min(p.x,b.x+b.w)),Math.max(b.y,Math.min(p.y,b.y+b.h))+(c.ny<-.5?p.k==='tough'?-46:-22:14),/* さえぎった物の 当たった所（上に のった時は すぐ上。「ガツン！」とは ずらす） */'通れない！',GU[b.key]?dotC(b.key):'#7a3a5a')}
     const vn=p.vx*c.nx+p.vy*c.ny,imp=Math.max(0,-vn);
     if(b.t==='q'&&c.ny<-.3)seesaw(b,p.x<b.x+b.w/2?-1:1,imp*Math.max(.7,p.m));
     if(b.t==='r')rollPush(b,-c.nx*imp*.95*Math.max(.7,p.m)*(p.k==='tough'?1.3:1));
@@ -1656,7 +1667,7 @@ function step(){
  const q0=won&&state==='result',k0=shake;hush=q0;/* 結果のうしろで動き続ける物は、音とゆれを出さない */
  if(wonS){slow=wonS;wonS=0}
  coopStep();clueIn();P.forEach(stepP);const PP=P;P=P.filter(p=>p.alive);
- const mv=physWorld();clueOut(PP);hush=false;if(q0)shake=Math.min(shake,k0);if(won)cueOff();B=B.filter(b=>!b.dead);E.forEach(eyeStep);
+ const mv=physWorld();clueOut(PP);hush=false;if(q0)shake=Math.min(shake,k0);if(won)cueOff();B=B.filter(b=>!b.dead);tiltStep();E.forEach(eyeStep);
  if(zhold>0){zhold--;zp+=(zt-zp)*.12}
  FX.forEach(f=>{f.l--;if(f.heal){f.y-=.8}else if(!f.ring&&!f.die){if(f.puff){f.vx*=.88;f.vy*=.88;f.s*=1.04}else if(!f.ng)f.vy+=.22;f.x+=f.vx;f.y+=f.vy;f.rot+=.2}});FX=FX.filter(f=>f.l>0);
  TX.forEach(t=>{t.l--;const a=-300*(t.s-1)-20*t.v;t.v+=a/60;t.s+=t.v/60;t.y-=.4});TX=TX.filter(t=>t.l>0);
@@ -1761,21 +1772,21 @@ function draw(){
  if(zp>0){ctx.translate(zx,zy);ctx.scale(1+zp,1+zp);ctx.translate(-zx,-zy)}
  drawGim();
  OFF.forEach(drawOff);DOORS.forEach(drawDoorOpen);B.forEach(drawOnPlate);plateCount();DF.forEach(drawDF);FI.forEach(drawFI);GM.forEach(drawGM);SH.forEach(drawSH);MG.forEach(drawMG);PEN.forEach(drawPen);CN.forEach(drawCn);
- E.filter(e=>!e.dead).forEach(e=>{shadow(e.x,e.y+e.r,e.r);drawEnemy(e)});
+ E.filter(e=>!e.dead).forEach(e=>{shadow(rideX(e,e.y),e.y+e.r,e.r);ridden(e,()=>drawEnemy(e))});
  E.forEach(e=>{if(e.dead)return;const gd=guardOf(e);if(!gd)return;if(e.bcd>0)e.bcd--;const h=e.bhit>0?e.bhit--/12:0,R=e.r+9+h*5;ctx.save();ctx.globalAlpha=.85;ctx.strokeStyle=h?'#fff':'#3cc4ee';ctx.lineWidth=3.5;ctx.fillStyle='rgba(150,235,255,'+(.3+h*.3)+')';ctx.beginPath();ctx.arc(e.x,e.y,R,0,7);ctx.fill();ctx.stroke();ctx.globalAlpha=.6;ctx.strokeStyle='#5fd0f0';ctx.setLineDash([3,7]);ctx.lineDashOffset=-frame*.6;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(gd.x+gd.w/2,gd.y+gd.h/2);ctx.lineTo(e.x,e.y);ctx.stroke();ctx.restore()});
  ctx.fillStyle='rgba(255,255,255,.55)';lastTrail.forEach(([x,y],i)=>{if(i%2===0){ctx.beginPath();ctx.arc(x,y,2.5,0,7);ctx.fill()}});
  ctx.fillStyle='rgba(255,255,255,.85)';trail.forEach(([x,y],i)=>{if(i%2===0){ctx.beginPath();ctx.arc(x,y,3,0,7);ctx.fill()}});
  if(ghost&&state==='aim')drawGhost();
  sling();gumLine();
  BB.forEach(drawBBPath);
- P.forEach(p=>{shadow(p.x,p.y,p.r);drawG(ctx,p)});
+ P.forEach(p=>{shadow(rideX(p,p.y),p.y,p.r);ridden(p,()=>drawG(ctx,p))});
  BB.forEach(drawBB);
  WT.forEach(w=>{const g=ctx.createLinearGradient(0,w.y,0,w.y+w.h);g.addColorStop(0,'rgba(90,200,255,.42)');g.addColorStop(1,'rgba(30,120,220,.5)');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(w.x,w.y+w.h);
   for(let x=w.x;x<=w.x+w.w;x+=10)ctx.lineTo(x,w.y+Math.sin(x*.06+frame*.07)*3);ctx.lineTo(w.x+w.w,w.y+w.h);ctx.closePath();ctx.fill();
   ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=3;ctx.beginPath();for(let x=w.x;x<=w.x+w.w;x+=10){const y=w.y+Math.sin(x*.06+frame*.07)*3;x===w.x?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.stroke();
   ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(w.x,w.y-6);ctx.lineTo(w.x,w.y+w.h);ctx.moveTo(w.x+w.w,w.y-6);ctx.lineTo(w.x+w.w,w.y+w.h);ctx.stroke();/* ガラスのふち */
   ctx.fillStyle='rgba(255,255,255,.35)';for(let i=0;i<6;i++){const bx=w.x+((i*97+frame*.3)%w.w),by=w.y+w.h-((frame*.6+i*53)%w.h);ctx.beginPath();ctx.arc(bx,by,2.5,0,7);ctx.fill()}});
- FX.forEach(f=>{if(f.die){const k=1+(1-f.l/20)*.9;ctx.save();ctx.globalAlpha=Math.max(0,f.l/20);ctx.translate(f.x,f.y);ctx.scale(k,k);ctx.translate(-f.x,-f.y);drawEnemy(Object.assign({},f.die,{hit:2,bal:0,sour:0,weak:0,hp:5,max:5,sq:0}));ctx.restore();return}
+ FX.forEach(f=>{if(f.die){const k=1+(1-f.l/20)*.9;ctx.save();ctx.globalAlpha=Math.max(0,f.l/20);ctx.translate(f.x,f.y);ctx.scale(k,k);ctx.translate(-f.x,-f.y);ridden(Object.assign({},f.die,{hit:2,bal:0,sour:0,weak:0,hp:5,max:5,sq:0}),drawEnemy);ctx.restore();return}
   if(f.heal){ctx.globalAlpha=Math.min(1,f.l/20);ctx.fillStyle='#2fb36b';ctx.fillRect(f.x-3,f.y-10,6,20);ctx.fillRect(f.x-10,f.y-3,20,6);ctx.globalAlpha=1;return}
   if(f.puff){ctx.globalAlpha=Math.min(1,f.l/24)*.8;ctx.fillStyle=f.c;ctx.beginPath();ctx.arc(f.x,f.y,f.s/2,0,7);ctx.fill();ctx.globalAlpha=1;return}
   if(f.ring){ctx.strokeStyle=f.c;ctx.globalAlpha=f.l/20;ctx.lineWidth=8;ctx.beginPath();ctx.arc(f.x,f.y,f.R*(1-f.l/20*.7),0,7);ctx.stroke();ctx.globalAlpha=1}else{ctx.globalAlpha=Math.min(1,f.l/20);ctx.fillStyle=f.c;ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.rot);ctx.fillRect(-f.s/2,-f.s/2,f.s,f.s);ctx.restore();ctx.globalAlpha=1}});

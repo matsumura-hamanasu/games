@@ -349,7 +349,7 @@ body.playing #fsgo{top:max(var(--st),8px);right:calc(max(var(--sr),8px) + 200px)
 #feed{top:calc(var(--tt) + 48px);left:var(--el);right:auto;align-items:flex-start}
 #chgoal{left:max(var(--sl),8px);top:calc(max(var(--st),8px) + 48px)}body:has(#chgoal:not([hidden])) #feed{left:calc(var(--el) + 210px)}
 #sbase{left:calc(var(--el) + 66px);top:calc(100% - var(--bb) - 66px)}
-#cmv{left:var(--el)!important;transform:none!important;bottom:calc(var(--bb) + 140px)}#cat{right:calc(var(--er) + 196px);bottom:calc(var(--bb) + 104px)}#clk{left:auto;right:calc(var(--er) + 200px);top:calc(var(--tt) + 104px)}
+#cmv{left:var(--el)!important;transform:none!important;bottom:calc(var(--bb) + 140px)}#cat{right:calc(var(--er) + 196px);bottom:calc(var(--bb) + 104px)}#clk{left:auto;right:calc(var(--er) + 214px);top:calc(var(--tt) + 104px)}
 #pick,#drive{right:calc(var(--er) + 194px);bottom:var(--bb);min-height:48px}
 #drive{bottom:calc(var(--bb) + 60px)}#drive.out{right:var(--er);bottom:var(--bb);min-height:64px}
 }
@@ -577,7 +577,7 @@ body .ggmo-fab{top:auto!important;bottom:calc(var(--sb) + 12px)!important;left:c
   <button id="fire" class="cb" aria-label="撃つ"><span><svg viewBox="0 0 32 24"><use id="fic" href="#i-fist"/></svg></span></button>
   <div id="coach" hidden>
     <div class="coach" id="cmv">ここをドラッグで移動</div>
-    <div class="coach" id="clk"><svg class="hand"><use href="#i-hand"/></svg>スワイプで見回す</div>
+    <div class="coach" id="clk"><svg class="hand"><use href="#i-hand"/></svg><span>画面の右がわを</span><span>なぞって見回す</span></div>
     <div class="coach" id="cat">押しっぱなしで撃つ</div>
   </div>
 </div>
@@ -2006,9 +2006,8 @@ function botJump(b){
 function landP(){
   P.phase='ground';P.vy=0;setCtl(true);$('sbase').hidden=false;P.t0=gameT;
   K.land.kick(1.4);sfx('land',1,1.2);vib(30);shake=.12;
-  if(selfTut){$('coach').hidden=false;for(const k in TUTEL)$(TUTEL[k]).classList.toggle('done',selfTut[k]>=1);}
   requestAnimationFrame(()=>stickHome());slotsDirty=true;
-  hint('武器をひろって、物陰をつかって戦おう',3200);
+  // 着いた後の説明は game24.js が1つずつ出す
 }
 function gameOver(win){
   if(state=='over')return;
@@ -3496,7 +3495,6 @@ function navStep(){
       if(Math.abs(q.y-P.y)<1&&(d<.45||(d<1.6||q.k==n.k)&&sees(n,.42)))NV.i++;else break;}
     if(!NV.s&&T-NV.t>.6&&P.y<=(P.gy||0)+.05&&!sees(w[NV.i])){navBegin();}}
   return w[NV.i];}
-let arrHintT=-99;
 function arrStep(){
   const show=state=='play'&&P.alive&&P.phase=='ground'&&!P.guns.some(g=>g)&&!P.car;let best=null,bd=60;
   if(show)for(const it of IT){if(!it.alive||!GUNS.includes(it.k))continue;const d=Math.hypot(it.x-P.x,it.z-P.z);if(d<bd){bd=d;best=it;}}
@@ -3541,15 +3539,11 @@ function arrStep(){
   let rot='';if(on&&bK!='u'&&!waSmall){const sx=bD=='l'?-w/2+16:bD=='r'?w/2-16:0,a=Math.round((Math.atan2(py-(ay+waOy+(bD=='d'?14:0)),px-(ax+waOx+sx))*180/Math.PI-90)/5)*5;rot=a+'deg';}
   if(rot!=waRot){waRot=rot;if(rot)WA.style.setProperty('--r',rot);else WA.style.removeProperty('--r');}
   const css=`translate(${Math.round(ax+waOx-w/2)}px,${Math.round(ay+waOy-h/2)}px)`;if(css!=waCss)WA.style.transform=waCss=css;
-  const d=Math.round(!via?bd:Math.hypot(wp.x-P.x,wp.z-P.z)+wp.e-wp.f),tx=(back?'うしろ':via&&wp.k||'ぶき')+' '+d+'m';WAK.d=d;if(tx!=waTxt)WAL.textContent=waTxt=tx;
-  if(T-arrHintT>30&&gameT-(P.t0||0)<3){arrHintT=T;hint('黄色い矢印の武器をひろおう',2600);}}
-// ③ 操作ヒント: すぐ消える（何回かさわれば OK、着地から9秒で全部消える。消えただけの操作は「できた」に数えず、次の試合でまた出す）・「ひろう」と重ならない
+  const d=Math.round(!via?bd:Math.hypot(wp.x-P.x,wp.z-P.z)+wp.e-wp.f),tx=(back?'うしろ':via&&wp.k||'ぶき')+' '+d+'m';WAK.d=d;if(tx!=waTxt)WAL.textContent=waTxt=tx;}
+// ③ 操作ヒントの出し方・「できた」の数え方は game24.js
 // 「自動で撃つ」がONの時は、ねらいを合わせれば撃てると教え、1発出たら「できた」にする。OFFの人には今までどおり「押しっぱなしで撃つ」
 let catA=null;
 const catText=()=>{const a=!!(set.auto&&set.aim);if(a===catA)return;catA=a;$('cat').innerHTML=a?'<span>ねらいを合わせると</span><span>自動で撃つ</span>':'押しっぱなしで撃つ';};
-tutDone=function(k,shot){if(!selfTut||selfTut[k]>=1)return;selfTut[k]+=k=='mv'?.06:shot&&set.auto&&set.aim?1:.25;if(selfTut[k]<1)return;
-  $(TUTEL[k]).classList.add('done');try{localStorage.setItem('gummybr-tutd',Object.keys(TUTEL).filter(i=>selfTut[i]>=1).join());}catch(e){}
-  if(selfTut.mv>=1&&selfTut.lk>=1&&selfTut.at>=1){selfTut=null;try{localStorage.setItem('gummybr-tut','1');}catch(e){}setTimeout(()=>$('coach').hidden=true,400);}};
 // ④ 素手パンチの手ごたえ: とどく範囲を少し広く、当たったら止まって揺れる・火花、とどかない時は「もっと近づいて」
 let reachT=-99;
 playerFire=function(){
@@ -3566,8 +3560,7 @@ playerFire=function(){
 const _up18=update;update=function(dt){_up18(dt);
   if(state=='title'){waOff();return;}
   arrStep();
-  const co=$('coach');if(co&&!co.hidden){catText();co.classList.toggle('away',!$('pick').hidden||!$('drive').hidden);
-    if(selfTut&&P.phase=='ground'&&gameT-(P.t0||0)>9){co.hidden=true;}}};
+};   // 操作の説明の出し入れは game24.js
 const _st18=start;start=function(...a){graceOn=false;waOff();navClr();return _st18(...a);};
 window.__PT={grace:()=>graceNow(),arr:()=>({vis:WAK.act,d:WAK.d}),nav:NV,fire:()=>playerFire()};
 // ⑥ オフライン: 公開版では service worker でゲームと three.js をとっておく
@@ -3837,6 +3830,88 @@ const _up23=update;update=function(dt){_up23(dt);if(gameT-NW.pt>=.25){if(gameT-N
   if(NW.on&&!NW.re)nwReact();if(NW.arc.size)nwArc();};
 const _st23=start;start=function(...a){nwClr();return _st23(...a);};
 window.__NW={NW,live:()=>nwLive()};
+/* ================= はじめての人への説明を1つずつ（周045） ================= */
+// 順番: 動く(mv) → 見回す(lk) → 武器をひろう(gn) → うつ(at) → かくれる(cv)。気球の間は「とびおりる」だけ。
+// ・出すのは1つだけ。ほかの知らせ（#hint・ステージの目標・大きな文字・ひろう/のる のボタン）が出ている間は待つ。待った時間は数えない
+// ・できたら消えて gummybr-tutd に残る（次の試合は、まだの物だけ）。TUT.CAP 秒見えてもできない時は次へ進み、あとでもう1回だけ出す
+// ・撃たれた後の3秒と、回復中・カート・嵐の中では、「うつ」のほかは出さない（回復中・カートは「うつ」も出さない）
+const TUT={CAP:7,CV:3.5,GAP:.4,cur:'',t:0,n:{},end:-9,bn:-9,hp:100,hurt:-9,land:false,own:false,s:{},gun:0,st:-9,see:false};
+const TUTK=['mv','lk','gn','at','cv'],TUTX={jo:'好きなところで「とびおりる」',gn:'黄色い矢印の 武器を ひろおう',cv:'撃たれたら 物かげに かくれよう'};
+if(selfTut){let d='';try{d=localStorage.getItem('gummybr-tutd')||'';}catch(e){}for(const k of['gn','cv'])selfTut[k]=d.includes(k)?1:0;}
+const tutSave=()=>{if(!selfTut)return;const l=TUTK.filter(k=>selfTut[k]>=1);
+  try{localStorage.setItem('gummybr-tutd',l.join());if(l.length==TUTK.length)localStorage.setItem('gummybr-tut','1');}catch(e){}
+  if(l.length==TUTK.length)selfTut=null;};
+const tutMark=k=>{if(selfTut&&!(selfTut[k]>=1)){selfTut[k]=1;tutSave();}};
+tutDone=function(k,shot){if(!selfTut||selfTut[k]>=1)return;const v=selfTut[k]+(k=='mv'?.06:shot&&set.auto&&set.aim?1:.25);if(v>=1)tutMark(k);else selfTut[k]=v;};
+// 下の帯（#hint）を説明に使う時は own=true。ほかの知らせが来たら、そちらをすぐ出す
+const _hint24=hint;hint=function(t,ms){TUT.own=!!selfTut&&t==TUTX.jo;return _hint24(t,ms);};
+const tutHint=t=>{const h=$('hint');if(TUT.own&&!h.hidden&&h.textContent==t)return;_hint24(t,6e5);TUT.own=true;};
+const tutUnhint=()=>{if(TUT.own){TUT.own=false;clearTimeout($('hint')._t);$('hint').hidden=true;}};
+const _bn24=banner;banner=function(...a){TUT.bn=performance.now();return _bn24(...a);};
+const _take24=takeItem;takeItem=function(a,it){const g=a.isP&&GUNS.includes(it.k),r=_take24(a,it);if(r&&g)tutMark('gn');return r;};
+const _land24=landP;landP=function(...a){$('hint').hidden=true;TUT.own=false;TUT.land=true;TUT.hp=P.hp;$('coach').hidden=true;return _land24(...a);};
+const tutNeed=k=>!(selfTut[k]>=1)&&(TUT.n[k]||0)<2&&(k=='gn'?WAK.act:k=='at'?!!curGun(P):true);
+// 「うつ」は、近くの敵が見えた時に出す（敵のいない所で出ても、ためせない）。武器をもって25秒たっても会わなければ出す
+function tutFoe(){if(TUT.gun>25)return true;if(T-TUT.st>.2||T<TUT.st){TUT.st=T;
+    TUT.see=BOTS.some(b=>b.alive&&!(P.team&&b.team==P.team)&&Math.hypot(b.x-P.x,b.z-P.z)<40&&los(P.x,P.y+1.4,P.z,b.x,b.y+1.2,b.z));}return TUT.see;}
+function tutStep(dt){
+  const co=$('coach'),off=()=>{co.hidden=true;tutUnhint();};
+  if(!selfTut||state!='play'||!P.alive){if(!co.hidden||TUT.own)off();TUT.cur='';return;}
+  const bn=performance.now()-TUT.bn<2000;
+  if(P.phase!='ground'){co.hidden=true;if(P.phase=='fly'&&!bn&&(TUT.own||$('hint').hidden))tutHint(TUTX.jo);else tutUnhint();return;}
+  if(P.hp<TUT.hp-.01)TUT.hurt=T;TUT.hp=P.hp;
+  const hot=T-TUT.hurt<3&&T>=TUT.hurt||outZone(P);
+  const busy=bn||P.heal>0||!!P.car||(!TUT.own&&!$('hint').hidden)||!$('pick').hidden||!$('drive').hidden||!$('chgoal').hidden;
+  if(P.guns.some(g=>g))TUT.gun+=dt;
+  let c=TUT.cur;
+  if(c&&!tutNeed(c)){c='';TUT.end=T;}
+  if(c&&TUT.t>=(c=='cv'?TUT.CV:TUT.CAP)){TUT.n[c]=(TUT.n[c]||0)+1;if(c=='cv')tutMark('cv');TUT.s[c]=0;c='';TUT.end=T;if(!selfTut)return off();}
+  if(hot&&c&&c!='at'){TUT.s[c]=TUT.t;c='';TUT.end=T;}   // あぶない時は引っこめる（見た秒数はとっておき、あとで続きから）
+  if(!c&&(T-TUT.end>TUT.GAP||T<TUT.end)){
+    // まだ出していない物が先、時間切れの物はその後
+    for(const n of[0,1]){c=TUTK.find(k=>(TUT.n[k]||0)==n&&tutNeed(k)&&(!hot||k=='at')&&(k!='cv'||P.guns.some(g=>g))&&(k!='at'||tutFoe()))||'';if(c)break;}
+    TUT.t=TUT.s[c]||0;}
+  TUT.cur=c;
+  const el=TUTEL[c],show=!!c&&!busy;
+  for(const k in TUTEL)$(TUTEL[k]).classList.toggle('done',k!=c);
+  co.hidden=!(show&&el);co.classList.remove('away');if(show&&el)catText();
+  if(show&&!el)tutHint(TUTX[c]);else tutUnhint();
+  if(show)TUT.t+=dt;
+}
+const _up24=update;update=function(dt){_up24(dt);tutStep(dt);kcPlace();};
+const _st24=start;start=function(...a){Object.assign(TUT,{cur:'',t:0,n:{},end:-9,hurt:-9,bn:-9,own:false,s:{},gun:0,st:-9,see:false});const r=_st24(...a);
+  // 前の試合の説明が残らないように
+  $('coach').hidden=true;return r;};
+{const st=document.createElement('style');st.textContent='#coach .coach{transition:none}#kcam{max-width:calc(100% - 16px)}body.kcm #sbase,body.kcm #slots{transition:none!important}#kcam.mv{transition:left .22s var(--ease),top .22s var(--ease)}';document.head.appendChild(st);}
+
+/* ================= やられた後の札を相手の体からよける（横持ちだけ・周045） ================= */
+const KP={i:-1,v:new THREE.Vector3()};
+// 物（足もと x,y,z・半分の幅 r・高さ h）が画面でしめる四角。うしろなら null
+function kpBox(x,y,z,r,h){const W=VW(),H=VH(),v=KP.v,f=H/2/Math.tan(cam.fov*Math.PI/360);let a=1e9,b=1e9,c=-1e9,d=-1e9,n=0;
+  for(let i=0;i<8;i++){v.set(x+(i&1?r:-r),y+(i&2?h:0),z+(i&4?r:-r)).applyMatrix4(cam.matrixWorldInverse);if(v.z>-.1)continue;n++;
+    const px=W/2+v.x/-v.z*f,py=H/2-v.y/-v.z*f;a=Math.min(a,px);c=Math.max(c,px);b=Math.min(b,py);d=Math.max(d,py);}
+  return n?[a,b,c,d]:null;}
+const KPO=['tl','top','pause','pingb','vwb','mm','feed','kskip','fsgo'];
+function kpUi(){const o=[];for(const i of KPO){const e=$(i);if(!e||e.hidden)continue;const r=e.getBoundingClientRect();if(r.width<1||r.height<1)continue;
+    o.push(ROT.on?[r.top,innerWidth-r.right,r.bottom,innerWidth-r.left]:[r.left,r.top,r.right,r.bottom]);}return o;}
+function kcPlace(){const el=$('kcam');
+  if(el.hidden||VH()>VW()){if(KP.i!=-1){KP.i=-1;el.classList.remove('mv');el.style.left=el.style.top=el.style.bottom='';}return;}
+  const k=lastKiller;if(!k||!k.g)return;cam.updateMatrixWorld();
+  const W=VW(),H=VH(),w=el.offsetWidth,h=el.offsetHeight;
+  if(!KP.ins){const q=document.createElement('i');q.style.cssText='position:absolute;visibility:hidden;left:var(--el);right:var(--er);top:var(--tt);bottom:var(--bb)';$('hud').appendChild(q);KP.ins=q;}
+  const q=KP.ins,L=q.offsetLeft,Tp=q.offsetTop,R=L+q.offsetWidth,B=Tp+q.offsetHeight;
+  const car=inKart(k),a=kpBox(k.x,k.y,k.z,car?1.3:.6,car?2.3:2.1),b=kpBox(P.x,P.y,P.z,.6,1),ui=kpUi();
+  // 「タップで つぎへ」は少し後に出る。先に場所をあけておく
+  {const e=B+(H-B<=8?H-B:0)-H*.18+48;ui.push([W/2-74,e-36,W/2+74,e]);}
+  const ov=(x,y,r,m)=>{if(!r)return 0;const u=Math.min(x+w+m,r[2])-Math.max(x-m,r[0]),v=Math.min(y+h+m,r[3])-Math.max(y-m,r[1]);return u>0&&v>0?u*v+200:0;};
+  let bs=1e12,bi=0,bx=0,by=0;const xs=[L,R-w,(W-w)/2];
+  for(let i=0;i<18;i++){const c=i%3,j=i/3|0,x=xs[c],y=B-h-(B-h-Tp)*j/5;
+    let s=j*12+(c==2?30:0)+(i==KP.i?-30:0)+ov(x,y,a,8)*20+ov(x,y,b,4)*.1;for(const r of ui)s+=ov(x,y,r,4)*20;
+    if(s<bs){bs=s;bi=i;bx=x;by=y;}}
+  if(KP.i!=-1&&bi!=KP.i)el.classList.add('mv');
+  KP.i=bi;el.style.left=(bx+w/2).toFixed(1)+'px';el.style.top=by.toFixed(1)+'px';el.style.bottom='auto';
+  KP.box=a;KP.at=[bx,by,bx+w,by+h];KP.ui=ui;}
+window.__T24={TUT,KP,tut:()=>selfTut,box:kpBox};
 }
 </script>
 </body></html>

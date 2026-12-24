@@ -90,6 +90,15 @@ footer{color:var(--sub);font-size:13px;text-align:center;margin-top:20px}
 .day .i{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#ffe6ef;color:var(--ac-d)}
 .day .ok .i{background:#fff;color:#1c7c4a}
 .day .i svg{width:18px;height:18px}
+/* ヘッダーの「友だちに送る」。縦はご意見ボタンの下、横は左どなり。結果はその場のふきだしに出す */
+.snd{position:absolute;z-index:3;top:calc(env(safe-area-inset-top,0px) + 58px);right:calc(env(safe-area-inset-right,0px) + 10px);width:44px;height:44px;padding:2px;border:0;border-radius:50%;background:none;color:var(--ac-d);cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.snd span{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#fff;box-shadow:0 3px 0 rgba(42,22,48,.18);transition:transform .12s cubic-bezier(.23,1,.32,1),box-shadow .12s}
+.snd svg{width:22px;height:22px}
+.snd:active span{transform:translateY(2px) scale(.92);box-shadow:0 1px 0 rgba(42,22,48,.18)}
+.sndm{position:absolute;z-index:4;top:calc(env(safe-area-inset-top,0px) + 108px);right:calc(env(safe-area-inset-right,0px) + 12px);max-width:min(300px,calc(100% - 24px));pointer-events:none}
+.sndm p{pointer-events:auto;margin:0;padding:10px 14px;border-radius:16px;background:var(--ink);color:#fff;font-size:14px;font-weight:800;line-height:1.5;box-shadow:0 4px 14px rgba(42,22,48,.25);animation:pop .18s cubic-bezier(.23,1,.32,1)}.sndm p:empty{display:none}
+.sndm .url{display:block;margin-top:6px;padding:10px 12px;border-radius:10px;background:#fff;color:var(--ink);font-weight:500;word-break:break-all;user-select:all;-webkit-user-select:all;-webkit-touch-callout:default}
+@keyframes pop{from{opacity:0;transform:translateY(-6px) scale(.96)}}
 .hasday header{padding:16px 20px 87px;text-align:left}.hasday h1{font-size:32px;text-shadow:0 3px 0 #d93a6c}.hasday .lead{display:none}
 /* 題・クマ・「今日の問題」の左はしを同じ線にそろえる（広い画面では中央の列の左はし） */
 .hasday h1{margin-left:max(0px,calc(50% - 376px))}.hasday .bears{justify-content:flex-start;padding-left:max(20px,calc(50% - 376px))}
@@ -98,24 +107,33 @@ footer{color:var(--sub);font-size:13px;text-align:center;margin-top:20px}
 @media (max-width:359px){.day .row{gap:8px}.day .d{padding-left:8px}.day .i{width:20px;height:20px}.day .i svg{width:15px;height:15px}}
 /* 横にしたスマホでは、前回のゲームのボタンが最初の画面に入るように見出しを低くする */
 @media (orientation:landscape) and (max-height:500px){.back header{padding:12px 20px 40px}.back h1{font-size:28px;text-shadow:0 3px 0 #d93a6c}.back .lead,.back .bears{display:none}.back main{padding-top:14px}
-.day:not([hidden]){display:flex;align-items:center;gap:12px;margin-bottom:10px}.day h2{margin:0}.day h2 span{display:block;margin:0}.day .row{flex:1}.day .d{min-height:46px;padding-block:3px}.back.hasday header{padding:8px 20px 34px}.back.hasday h1{font-size:24px}.back.hasday main{padding-top:10px}.back.hasday .ggfb-fab{top:calc(env(safe-area-inset-top,0px) + 2px)!important}}
+.day:not([hidden]){display:flex;align-items:center;gap:12px;margin-bottom:10px}.day h2{margin:0}.day h2 span{display:block;margin:0}.day .row{flex:1}.day .d{min-height:46px;padding-block:3px}.back.hasday header{padding:8px 20px 34px}.back.hasday h1{font-size:24px}.back.hasday main{padding-top:10px}.back.hasday .ggfb-fab{top:calc(env(safe-area-inset-top,0px) + 2px)!important}
+.snd{top:calc(env(safe-area-inset-top,0px) + 10px);right:calc(env(safe-area-inset-right,0px) + 111px)}.sndm{top:calc(env(safe-area-inset-top,0px) + 58px)}.back.hasday .snd{top:env(safe-area-inset-top,0px)}.back.hasday .sndm{top:calc(env(safe-area-inset-top,0px) + 48px)}}
 /* 横にしたスマホで初めて開いた人（.back も .hasday も付かない人）。題と説明を1段にまとめ、「まずはこれ」の「あそぶ」まで最初の画面に入れる。
    min-width は、縦持ちでキーボードが出て横長と判定された時に形を変えないため */
 @media (orientation:landscape) and (max-height:500px) and (min-width:480px){
-html:not(.back):not(.hasday) header{display:flex;align-items:center;gap:16px;height:80px;padding:0 120px 28px max(20px,calc(50% - 376px));text-align:left}
+html:not(.back):not(.hasday) header{display:flex;align-items:center;gap:16px;height:80px;padding:0 164px 28px max(20px,calc(50% - 376px));text-align:left}
 html:not(.back):not(.hasday) h1{flex:none;font-size:28px;text-shadow:0 3px 0 #d93a6c}
 html:not(.back):not(.hasday) .lead{margin:0;max-width:none;font-size:14px;line-height:1.35}
 html:not(.back):not(.hasday) .lead small{margin:0;font-size:13px}
 html:not(.back):not(.hasday) .bears{display:none}
 html:not(.back):not(.hasday) main{padding-top:14px}
 html:not(.back):not(.hasday) .ggfb-fab{top:calc(env(safe-area-inset-top,0px) + 6px)!important}
-html:not(.back):not(.hasday) .g .pic{aspect-ratio:auto;height:104px}}
-/* 1列の幅では、絵を左・文を右にして1枚を低くする */
+html:not(.back):not(.hasday) .snd{top:calc(env(safe-area-inset-top,0px) + 4px)}
+/* 前回のゲームは分からないが、今日の問題は出る人（古い記録だけの人）も .back と同じ低い見出しに */
+html.hasday:not(.back) header{padding:8px 20px 34px}html.hasday:not(.back) h1{font-size:24px;text-shadow:0 3px 0 #d93a6c}html.hasday:not(.back) .bears{display:none}html.hasday:not(.back) main{padding-top:10px}
+html.hasday:not(.back) .ggfb-fab{top:calc(env(safe-area-inset-top,0px) + 2px)!important}html.hasday:not(.back) .snd{top:env(safe-area-inset-top,0px)}html.hasday:not(.back) .sndm{top:calc(env(safe-area-inset-top,0px) + 48px)}
+/* 前回のゲームが分からない人は、遊んだことのあるゲームを先に見せる（横だけ） */
+html:not(.back) .g[data-state=cont]{order:-1}
+.g .pic{aspect-ratio:auto;height:104px}}
+/* 今日の問題の段がある時は、2列の絵を少し低くしてボタンに余裕を作る */
+@media (orientation:landscape) and (max-height:500px) and (min-width:700px){.hasday .g .pic{height:88px}}
+/* 初めての人も戻ってきた人も、1列の幅では、絵を左・文を右にして1枚を低くする */
 @media (orientation:landscape) and (max-height:500px) and (min-width:480px) and (max-width:699px){
-html:not(.back):not(.hasday) .g{display:grid;grid-template-columns:40% minmax(0,1fr)}
-html:not(.back):not(.hasday) .g .pic{height:auto;min-height:100%}
-html:not(.back):not(.hasday) .g .pic img{position:absolute;inset:0}}
-@media (prefers-reduced-motion:reduce){.bears svg{animation:none}.g,.day a.d,.me button,.share button,.box>summary .chev{transition:none}}
+.g{display:grid;grid-template-columns:40% minmax(0,1fr)}
+.g .pic{height:auto;min-height:100%}
+.g .pic img{position:absolute;inset:0}}
+@media (prefers-reduced-motion:reduce){.bears svg,.sndm p{animation:none}.snd span,.g,.day a.d,.me button,.share button,.box>summary .chev{transition:none}}
 </style>
 <script src="net/mqtt.min.js"></script><script src="net/feedback.js" defer></script><script src="net/transfer.js" defer></script></head>
 <body>
@@ -124,6 +142,8 @@ html:not(.back):not(.hasday) .g .pic img{position:absolute;inset:0}}
   <p class="lead jp">スマホで遊べる、<wbr>グミのゲーム集<small class="jp">登録なし・無料。<wbr>すぐ遊べます。</small></p>
   <div class="bears" aria-hidden="true" id="bears"></div>
 </header>
+<button type="button" class="snd" id="snd" aria-label="友だちに送る"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 7.5L12 3.5l4 4M5 12v6.5a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5V12"/></svg></span></button>
+<div class="sndm" role="status" aria-live="polite"><p class="jp" id="sndm"></p></div>
 <main><div class="wrap">
   <section class="day" id="day" aria-labelledby="dayh" hidden></section>
   <div class="list" id="list"></div>
@@ -249,28 +269,36 @@ const clr=()=>{if(down){down.classList.remove('down');down=null}};
 list.addEventListener('pointerdown',e=>{const a=e.target.closest('.g');if(!a)return;clr();down=a;a.classList.add('down')});
 ['pointerup','pointercancel','pointerleave'].forEach(t=>list.addEventListener(t,clr));
 addEventListener('scroll',clr,{passive:true});
-/* 友だちに送る。共有シート → だめならコピー → それもだめならリンクの字を見せる */
-const shr=document.getElementById('shr'),shrs=document.getElementById('shrs');let shrT=0,shrAt=0;
-if(!navigator.share)document.getElementById('shrt').textContent='リンクをコピー';
-const copyLink=async url=>{
- try{await navigator.clipboard.writeText(url);shrs.textContent='コピーしました';shrT=setTimeout(()=>shrs.textContent='',4000)}
+/* 友だちに送る。共有シート → だめならコピー → それもだめならリンクの字を見せる。
+   入口は2つ（ヘッダーの丸ボタンと下の説明の中）で処理は1つ。結果は押したボタンのそばの out に出す */
+const shr=document.getElementById('shr'),snd=document.getElementById('snd'),shrs=document.getElementById('shrs'),sndm=document.getElementById('sndm');let shrT=0,shrAt=0;
+const say=(out,t,ms)=>{clearTimeout(shrT);shrs.textContent=sndm.textContent='';out.textContent=t;if(ms)shrT=setTimeout(()=>out.textContent='',ms)};
+/* 字は「押した時にすること」と必ず同じに。あとから共有が使えるようになることもあるので、開く時と押す時にも見なおす */
+const shrLabel=()=>{document.getElementById('shrt').textContent=navigator.share?'リンクを送る':'リンクをコピー'};
+shrLabel();shr.closest('details').addEventListener('toggle',shrLabel);
+const copyLink=async(url,out)=>{
+ try{await navigator.clipboard.writeText(url);say(out,'リンクをコピーしました。友だちにはりつけて送ってね',4000)}
  catch(e){
-  shrs.textContent='下のリンクを長押しでコピーして、友だちに送ってね';
-  const u=document.createElement('span');u.className='url';u.textContent=url;shrs.append(u);
+  say(out,'下のリンクを長押しでコピーして、友だちに送ってね');
+  const u=document.createElement('span');u.className='url';u.textContent=url;out.append(u);
   try{getSelection().selectAllChildren(u)}catch(e){}
  }};
-shr.addEventListener('click',async()=>{
+const send=async out=>{
  const url=location.href.split(/[?#]/)[0];
- clearTimeout(shrT);
+ shrLabel();
  if(navigator.share){
   /* 二度押しの2回目は InvalidStateError。シートはもう開いているので何もしない。
      時間がたっても同じエラーなら、前の共有が終わらないままなのでコピーに回す */
   const t=Date.now(),again=t-shrAt<3000;if(!again)shrAt=t;
-  shrs.textContent='';
+  say(out,'');
   try{await navigator.share({title:'グミゲーム',url});shrAt=0;return}
-  catch(e){const n=e&&e.name;if(n==='AbortError'){shrAt=0;return}if(n==='InvalidStateError'&&again)return;shrAt=0}
+  catch(e){const n=e&&e.name;if(n==='AbortError'){shrAt=0;say(out,'送らずにとじました',2500);return}if(n==='InvalidStateError'&&again)return;shrAt=0}
  }
- clearTimeout(shrT);await copyLink(url)});
+ await copyLink(url,out)};
+shr.addEventListener('click',()=>send(shrs));
+snd.addEventListener('click',()=>send(sndm));
+/* ヘッダーのふきだしは、ほかの所を押したら消す */
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#sndm,#snd'))sndm.textContent=''});
 const nm=document.getElementById('nm'),st=document.getElementById('st'),nmv=document.getElementById('nmv');
 let cur='';try{cur=localStorage.getItem('gg_name')||''}catch(e){}
 nm.value=cur;nm.placeholder='いちごグミ12';nmv.textContent=cur||'未設定';

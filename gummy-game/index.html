@@ -58,7 +58,9 @@ svg{display:block}
 #home{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;transition:opacity .2s var(--ease)}
 #home.off{opacity:0;pointer-events:none}
 #top{display:flex;align-items:center;gap:8px;padding:calc(10px + var(--sa-t)) 14px 6px}
-#top .sp{flex:1}
+#top .sp{flex:1}#top .pill b,#top .pill i{white-space:nowrap;font-style:normal}
+@media (max-width:430px){#top .pill:first-child i{display:none}}/* 右の「ご意見」の丸ボタン（net）に数字がかくれない幅にする */
+@media (max-width:350px){#top{gap:5px}#top .pill{padding:0 7px 0 6px;gap:3px;font-size:14px;word-spacing:-2px}#top .pill .star{width:17px;height:17px}}
 .view{flex:1;display:flex;flex-direction:column;min-height:0}
 #vHome{align-items:center;justify-content:flex-end;padding:0 18px 18px;gap:14px}
 #vHome .logo{margin-bottom:auto;margin-top:6vh}
@@ -772,6 +774,7 @@ const SFX={
  clank:()=>{tone(1900,1500,.1,'square',.05);tone(2600,2500,.25,'sine',.06)},
  max:()=>{tone(1047,1568,.08,'sine',.08);buzz(8)},
  woosh:p=>{noise(.22,.08+p*.12,1800+p*2500);tone(220+p*200,900+p*700,.2,'sine',.12)},
+ ff:()=>{tone(260,720,.3,'sine',.045);noise(.35,.05,1500)},
  pop:()=>{tone(900,1600,.12,'sine',.16);noise(.06,.1,4000)},
  boom:()=>{noise(.45,.35,900);tone(160,50,.4,'sine',.3);buzz(25)},
  ability:()=>tone(600,1400,.15,'triangle',.14),
@@ -822,7 +825,7 @@ function load(i){
  // 動く足場：mv:[[ブロック番号, 横のゆれ幅, 縦のゆれ幅, 周期(フレーム), 位相(0〜1), 'c'なら円]]
  (s.mv||[]).forEach(([bi,dx,dy,per,ph=0,md=''])=>{const b=B[bi];if(b){const m=b.mv={x0:b.x,y0:b.y,dx,dy:-dy,per,ph,c:md==='c'};b.fix=true;const a=ph*Math.PI*2;b.x=m.x0+Math.sin(a)*dx;b.y=m.y0+(m.c?Math.cos(a):Math.sin(a))*m.dy}});
  E=s.e.map(([x,y,k='n',dx=0],i)=>{const d=EK[k];return{x,y:G-y-d.r,r:d.r,hp:k==='b'&&s.bhp||d.hp,max:k==='b'&&s.bhp||d.hp,k,vy:0,hit:0,sour:0,ph:Math.random()*6,bl:Math.random()*200,bal:k==='f'?1:0,bx:x,by:G-y-d.r,dx,dir:-1,hop:(i*37)%90,sq:0}});
- B0=B.length+OFF.length;P=[];FX=[];TX=[];trail=[];lastTrail=[];bag=s.free?owned():s.bag.slice();used=bag.map(()=>0);cur=0;shots=0;state='aim';still=0;
+ B0=B.length+OFF.length;P=[];LV=[];ffK=1;ffA=ffOK=ffC=0;FX=[];TX=[];trail=[];lastTrail=[];bag=s.free?owned():s.bag.slice();used=bag.map(()=>0);cur=0;shots=0;state='aim';still=0;
  clueNew();$('stTag').textContent=s.free?s.n:`ステージ ${i+1}　${s.n}　★3はグミ${parOf(i)}個`;if(VS)vsTag();$('bRe').classList.toggle('hidden',!!VS);
  showHome(false);$('res').classList.remove('on');
  renderTray();updHud();combo=0;hs=0;slow=0;zp=0;zhold=0;cont=0;won=wonS=0;fxEnd();hpMark=hpSum();
@@ -1366,7 +1369,7 @@ function drawFI(c){const L=c.L,x=c.x,y=c.y;ctx.save();const g=ctx.createRadialGr
 function gumOn(p,a){const L=Math.max(p.r+12,Math.hypot(p.x-a.x,p.y-a.y));p.gum={a,L,t:0};a.on=p;(p.gmU||(p.gmU=new Set())).add(a);sfx('tap');callout(a.x,a.y-34,'ぺたっ','#e0559a');burst(a.x,a.y,'#ff9fca',8,3);
  const dx=p.x-a.x,dy=p.y-a.y,d=Math.hypot(dx,dy)||1,vr=(p.vx*dx+p.vy*dy)/d;p.vx-=vr*dx/d;p.vy-=vr*dy/d;if(p.main){$('tapcue').textContent='タップで はなす！';$('tapcue').classList.add('on')}}
 const lifeOf=p=>p.k==='tough'?480:420;// 1発が飛べるコマ数
-const outL=()=>Math.min(0,-ox/sc)-10;// これより左へ出た弾は終わり
+const outL=()=>-10;// これより左へ出た弾は終わり（画面の幅では変えない＝どの端末でも同じ結果。広い画面で まだ見えている弾は LV が絵だけ続ける）
 const gumV=p=>{const sp=Math.hypot(p.vx,p.vy),k=sp>.5?Math.max(1.15,13/sp):1;return{x:p.x,y:p.y,vx:p.vx*k,vy:p.vy*k}};// はなした時の速さ（線と 本物で 同じ式）
 // ガムで回る間、線の先が ねらう物（敵・こわせる板・ボム・ななめ板・燃えている時の板チョコ）に当たる向きの所だけ、回りをゆっくりにする。向きが続く間を GUMN コマほどに のばす。
 // 物理の1コマ（base）は前と同じ道のまま、進む速さ ts だけを変えて 間を補う（f＝次の1コマまでの割合）。だから タップしない時の道と 離れる角度は 変わらない。乱数と画面の大きさは使わない（協力の2台で同じになる）
@@ -1449,10 +1452,43 @@ function idleL(p,c){if(!(p.vx<0)||p.pull>0||p.whip>0||p.stuck||p.bub||p.gum)retu
 let mvN=0;/* 前のコマで 何かが動いたか */
 const calmW=()=>!(VS||mvN||WD.length||MG.length||WP.length||BB.length||CN.length||PEN.length||BOOM.length)&&[...B,...OFF,...DOORS].every(b=>b.dead||!b.mv&&!b.vx&&!b.vy&&b.t!=='v')&&E.every(e=>e.dead||!e.vx&&!e.vy&&!e.bal&&e.k!=='w'&&e.k!=='p'&&!(e.sour>0)&&!(e.weak>0));
 // 画面の左へ見えなくなったら すぐ、見えている間は 床についた所で けむりを出して終わる。早く終えられない面でも、見えない弾に「タップで…！」は出さない
-function goneL(p){if(VS||state!=='fly'||won)return;const calm=calmW();if(!idleL(p,calm)){p.go=0;return}const out=p.x+p.r<-ox/sc-4;p.go=(p.go||0)+1;
+function goneL(p){if(VS||state!=='fly'||won)return;const calm=calmW();if(!idleL(p,calm)){p.go=0;return}const out=p.x+p.r<58;/* 縦画面の左はし62の少し外。どの画面でも同じ所で決める */p.go=(p.go||0)+1;
  if(p.main&&(out||p.go>12))cueOff();
  if(P.some(q=>q!==p&&q.alive)||!calm)return;
- if(out)p.alive=0;else if((p.go>20||p.t>180)&&p.ft===p.t){p.alive=0;for(let i=-2;i<3;i++)FX.push({puff:1,x:p.x+i*7,y:G-6,vx:i*1.1,vy:-1.2+Math.abs(i)*.3,l:24,c:'rgba(255,255,255,.95)',s:13,rot:0})}}
+ if(out){p.alive=0;leave(p)}else if((p.go>20||p.t>180)&&p.ft===p.t){p.alive=0;for(let i=-2;i<3;i++)FX.push({puff:1,x:p.x+i*7,y:G-6,vx:i*1.1,vy:-1.2+Math.abs(i)*.3,l:24,c:'rgba(255,255,255,.95)',s:13,rot:0})}}
+// 終わった弾の絵だけ：横画面などで まだ見えている間、そのまま左へ飛んで消える（当たりも結果もない）
+let LV=[];
+function leave(p){if(p.x+p.r>-ox/sc)LV.push(Object.assign({},p,{l:50}))}
+function stepLV(){if(!LV.length)return;LV.forEach(p=>{p.l--;p.vy+=GR;p.x+=p.vx;p.y+=p.vy;p.a+=p.vx*.02;if(p.sq>0)p.sq=Math.max(0,p.sq-.03);if(p.y+p.r>G){p.y=G-p.r;if(p.vy>0)p.vy*=-p.e;p.vx*=.96}});LV=LV.filter(p=>p.l>0&&p.x+p.r>-ox/sc)}
+// ---------- 早送り：もう何にも当たらない弾を待つ間だけ、1コマに進める step の数をふやす ----------
+// step の中身も順番も同じなので、軌道と勝ち負けは変わらない。対戦・協力、決着の後、タップの力が まだ役に立つ弾、これから何かに当たる弾では しない
+let ffK=1,ffA=0,ffOK=0,ffC=0,ffS=-999;
+function ffSafe(p){if(p.pull>0||p.whip>0||p.dash>0||p.stuck||p.bub||p.gum||p.stomp||p.fizz>0)return 0;
+ let R=p.k==='kaju'?145:p.grow?GU.bear.r*2.6:Math.max(p.r,p.rT||0);const tap=p.main&&!p.used&&GU[p.k].tap;
+ if(tap){if(!TR[p.k]||p.k==='marosh'||p.k==='bear')return p.vx<0&&idleL(p,calmW());R=Math.max(R,TR[p.k])}/* 忍者めし・分かれるグミ・真下へ落ちるマロッシュ・大きくなって道が変わるベアは、左へ それていく時だけ */
+ const c=calmW(),lx=leftX(c),box=c&&!(GM.length||SH.length||WT.length||DF.length||FI.length),bs=box?[...B,...OFF,...DOORS].filter(b=>!b.dead):[],es=box?E.filter(e=>!e.dead):[];
+ const wide=tap||p.grow||p.k==='kaju';/* タップの力が とどく広さで見る時は、余白も大きく。ただの弾は 本番と同じ計算なので ぴったり（余白3） */
+ let {x,y,vx,vy,t}=p,sl=0;const e=p.e,end=lifeOf(p);
+ for(;t<=end;t++){vy+=GR;const v=Math.hypot(vx,vy),m=R+(wide?12+v/2:3);
+  for(let i=0;i<4;i++){x+=vx/4;y+=vy/4;
+   if(x+m>=lx){if(!box)return 0;
+    for(const b of bs)if(x+m>b.x&&x-m<b.x+b.w&&y+m>b.y&&y-m<b.y+b.h)return 0;
+    for(const q of es)if(Math.hypot(x-q.x,y-q.y)<m+q.r)return 0}
+   if(y+p.r>G){y=G-p.r;if(vy>0)vy*=-e;vx*=.96}if(x+p.r>W+5&&vx>0){vx*=-e;x=W+5-p.r}}
+  if(x<outL()-p.r)break;if(v<1.4){if(++sl>75)break}else sl=0}
+ return 1}
+// 1コマに進める step の数。だんだん速く、だんだん もどす。弾が速い時は ひかえめ（目で追える速さまで）、頂上では 4倍、床でひくく はねる間は 7倍まで。動く物がある面は 2.5倍と 4倍まで
+// 弾のほかで何かが動く・落ちる・すっぱくなっている間は、たおれる所を見せたいので ふつうの速さ
+const ffStill=()=>!mvN&&E.every(e=>e.dead||!(e.sour>0)&&Math.abs(e.vy||0)<.5);
+function ffTick(){const m=!VS&&state==='fly'&&!won&&!hs&&!(slow>0)&&P.length&&P.every(p=>p.alive&&p.t>14)?P.find(p=>p.main)||P[0]:null;
+ if(!m||!ffStill()){ffOK=ffC=0}else if(ffC>0)ffC--;else{const was=ffOK;ffOK=P.every(ffSafe)?1:0;ffC=5;if(ffOK){if(!was&&Math.abs(frame-ffS)>300){ffS=frame;sfx('ff')}cueOff()}}
+ const v=m?Math.max(...P.map(p=>Math.hypot(p.vx,p.vy))):0,lo=m&&P.every(p=>p.ft),to=ffOK?Math.min(calmW()?lo?7:4:lo?4:2.5,Math.max(1.6,(lo?60:40)/(v+1))):1;
+ ffK=state!=='fly'?1:ffK+Math.max(ffOK?-.3:-1.2,Math.min(.12,to-ffK));ffA+=ffK;const n=Math.floor(ffA+1e-9);ffA-=n;return n}
+function tick(){for(let n=ffTick(),i=0;i<n;i++){const s0=state;step();if(state!==s0||hs>0){ffA=0;break}}}
+// 早送りの印：弾の横の小さな三角2つ。画面の上へ出た弾は、上のはしの しるしで場所を見せる
+function drawFF(){if(state!=='fly')return;const p=P.find(p=>p.main&&p.alive);if(!p||p.x+p.r*.5<-ox/sc)return;/* 画面の左へ出た弾の印だけが残らないように */const u=1/sc,a=Math.min(1,(ffK-1)*1.4),T=(-oy+66)*u/* 上の札の下のはし */,up=p.y+p.r*.5<T,Y=(-oy+(cw>ch?96:166))*u;
+ if(up){const s=Math.max(.55,1-(T-p.y)/500);ctx.save();ctx.translate(p.x,Y);ctx.scale(s*u,s*u);ctx.fillStyle='rgba(59,20,48,.8)';ctx.beginPath();ctx.moveTo(0,-26);ctx.lineTo(9,-14);ctx.lineTo(-9,-14);ctx.fill();ctx.beginPath();ctx.arc(0,0,16,0,7);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.stroke();ctx.fillStyle=GU[p.k].c;ctx.beginPath();ctx.arc(0,0,9,0,7);ctx.fill();ctx.restore()}
+ if(a>.05){const y=up?Y:p.y,Q=(cw-ox)*u;let X=p.x+(up?24*u:p.r+12*u);if(X+26*u>Q)X=p.x-(up?46*u:p.r+34*u);/* 右で切れる時は 弾の左へ */ctx.save();ctx.globalAlpha=a;ctx.translate(X,y);ctx.scale(u,u);ctx.fillStyle='#fff';ctx.strokeStyle='#5a2440';ctx.lineWidth=3;ctx.lineJoin='round';for(const d of[0,11]){ctx.beginPath();ctx.moveTo(d,-8);ctx.lineTo(d+11,0);ctx.lineTo(d,8);ctx.closePath();ctx.stroke();ctx.fill()}ctx.restore()}}
 function stepP(p){
  if(p.gum&&gumTick(p))return;stepP1(p);if(p.gum&&p.alive&&p.gum.q){gumLook(p);gumMid(p)}if(p.alive&&p.vx<0)goneL(p)}
 function stepP1(p){
@@ -1551,7 +1587,7 @@ function stepP1(p){
  const sp=Math.hypot(p.vx,p.vy),act=p.pull>0||p.whip>0||p.dash>0||!!p.gum;
  if(!act&&sp<.5)p.rest++;else p.rest=0;
  if(!act&&sp<1.4)p.slow=(p.slow||0)+1;else p.slow=0;
- if(p.rest>20||p.slow>75||p.t>lifeOf(p)||p.x<outL()-p.r||p.y>G+300)p.alive=0;/* 画面の左に出たらすぐ終わり */
+ if(p.rest>20||p.slow>75||p.t>lifeOf(p)||p.y>G+300)p.alive=0;if(p.x<outL()-p.r){p.alive=0;leave(p)}/* 画面の左に出たらすぐ終わり */
 }
 function supported(o,l,r,bot){
  if(bot>=G-.5)return G;
@@ -1677,7 +1713,7 @@ function step(){
  if(hs>0){hs--;shake=Math.max(0,shake-1);return}
  const q0=won&&state==='result',k0=shake;hush=q0;/* 結果のうしろで動き続ける物は、音とゆれを出さない */
  if(wonS){slow=wonS;wonS=0}
- coopStep();clueIn();P.forEach(stepP);const PP=P;P=P.filter(p=>p.alive);
+ coopStep();clueIn();stepLV();P.forEach(stepP);const PP=P;P=P.filter(p=>p.alive);
  const mv=mvN=physWorld();clueOut(PP);hush=false;if(q0)shake=Math.min(shake,k0);if(won)cueOff();B=B.filter(b=>!b.dead);tiltStep();E.forEach(eyeStep);
  if(zhold>0){zhold--;zp+=(zt-zp)*.12}
  FX.forEach(f=>{f.l--;if(f.heal){f.y-=.8}else if(!f.ring&&!f.die){if(f.puff){f.vx*=.88;f.vy*=.88;f.s*=1.04}else if(!f.ng)f.vy+=.22;f.x+=f.vx;f.y+=f.vy;f.rot+=.2}});FX=FX.filter(f=>f.l>0);
@@ -1790,7 +1826,8 @@ function draw(){
  if(ghost&&state==='aim')drawGhost();
  sling();gumLine();
  BB.forEach(drawBBPath);
- P.forEach(p=>{shadow(rideX(p,p.y),p.y,p.r);ridden(p,()=>drawG(ctx,p))});
+ LV.forEach(p=>{ctx.save();ctx.globalAlpha=Math.min(1,p.l/20);shadow(p.x,p.y,p.r);drawG(ctx,p);ctx.restore()});
+ P.forEach(p=>{shadow(rideX(p,p.y),p.y,p.r);ridden(p,()=>drawG(ctx,p))});drawFF();
  BB.forEach(drawBB);
  WT.forEach(w=>{const g=ctx.createLinearGradient(0,w.y,0,w.y+w.h);g.addColorStop(0,'rgba(90,200,255,.42)');g.addColorStop(1,'rgba(30,120,220,.5)');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(w.x,w.y+w.h);
   for(let x=w.x;x<=w.x+w.w;x+=10)ctx.lineTo(x,w.y+Math.sin(x*.06+frame*.07)*3);ctx.lineTo(w.x+w.w,w.y+w.h);ctx.closePath();ctx.fill();
@@ -1840,7 +1877,7 @@ function hero(){
  ctx.restore();
 }
 let acc=0,last=performance.now();
-function loop(now){acc+=Math.min(100,now-last)*(slow>0?.35:1);last=now;while(acc>=16.67){step();acc-=16.67}draw();requestAnimationFrame(loop)}
+function loop(now){acc+=Math.min(100,now-last)*(slow>0?.35:1);last=now;while(acc>=16.67){tick();acc-=16.67}draw();requestAnimationFrame(loop)}
 window.__step=step;
 // 自動テスト用（遊びには影響なし）
 window.__api={
@@ -1946,7 +1983,7 @@ function mapPath(){if(!mapPts)return;const{pts,H}=mapPts,w=$('mapWrap').clientWi
 addEventListener('resize',mapPath);
 function renderHome(){
  const tgt=nextStage();
- $('starSum').textContent=`${Object.values(stars).reduce((a,b)=>a+b,0)} / ${NSTG*3}`;
+ $('starSum').innerHTML=`${Object.values(stars).reduce((a,b)=>a+b,0)}<i> / ${NSTG*3}</i>`;
  $('play').innerHTML=`<svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><path d="M7 4.5v15l13-7.5z"/></svg>あそぶ<small>${ST[tgt].free?'おためし広場':'ステージ '+(tgt+1)}</small>`;
  $('play').onclick=()=>{sfx('tap');load(tgt)};
  $('bSnd').innerHTML=snd?'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>':'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';

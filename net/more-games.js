@@ -44,6 +44,22 @@
     var b = Date.now() < dailyBy && document.querySelector(DAILY[APP]);
     if (b) b.click();
   }
+  /* ポータルの「つづき」から ?go=1 だけで来た時、ホームが見えたらそのゲームの「あそぶ」（続きの面）を1回だけ押す。
+     ほかの印（daily・more・xfer など）や # が付いたリンクでは何もしない。
+     印は開いてすぐ消すので、読みこみ直しや「戻る」「進む」ではホームが出る。先に自分でさわったら、代わりには押さない */
+  var GO = { 'gummy-game': '#play', 'gumi-bridge': '#playBig', 'gummy-stick': '#playBtn', 'gummy-escape': '#hPlay' };
+  var wantGo = false, goBy = Date.now() + 10000;
+  if (Q.has('go')) {
+    wantGo = Q.toString() === 'go=1' && !location.hash && !!GO[APP];
+    Q.delete('go');
+    try { var gq = Q.toString(); history.replaceState(history.state, '', location.pathname + (gq ? '?' + gq : '') + location.hash); } catch (e) {}
+    ['pointerdown', 'touchstart', 'keydown'].forEach(function (t) { window.addEventListener(t, function () { wantGo = false; }, { capture: true, passive: true, once: true }); });
+  }
+  function goPlay() {
+    wantGo = false;
+    var b = Date.now() < goBy && document.querySelector(GO[APP]);
+    if (b) { fab.hidden = true; window.GG_GO = 1; b.click(); window.GG_GO = 0; }  // GG_GO: 脱出は最初にさわるまで時間を止めて待つ
+  }
   var FONT = '"M PLUS Rounded 1c",system-ui,"Hiragino Sans",sans-serif';
 
   var css = '' +
@@ -195,6 +211,7 @@
     if (on) place();
     if (!on && isOpen) close();
     if (on && wantDaily) goDaily();
+    if (on && wantGo) goPlay();
   }
   function place() {
     var pos = POS[APP]; if (!pos || !pos.below) return;

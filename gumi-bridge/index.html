@@ -112,6 +112,7 @@ body{font-variant-numeric:tabular-nums}
 #stars svg:nth-child(2){width:92px;height:92px;margin-bottom:12px}
 #rt{font-size:36px;margin:2px 0 6px}
 #rp{font-weight:800;margin:0 0 20px;color:#6b4a3a}
+#rp .how{display:block;margin:0 0 6px;font-weight:900;font-size:17px;color:var(--ink)}
 #rp .why{display:block;width:max-content;max-width:100%;margin:8px auto 0;padding:5px 12px;border-radius:999px;background:#fff1d6;color:#8a5a12;font-size:14px}
 #sheet .cta{margin:0 auto}
 #mute.off svg .w{display:none}
@@ -221,6 +222,7 @@ body{font-variant-numeric:tabular-nums}
 /* low and wide: the gummy shelf fits beside the buttons, so the board keeps its height */
 @media(max-height:430px) and (min-width:540px){#bot.many #tray{flex:1 1 auto;order:0;margin-bottom:0}}
 @media(max-height:430px){#res .cta{display:flex;flex-direction:row;gap:12px;width:min(460px,100%)}#res .cta .b3{flex:1;white-space:nowrap;margin:0;min-width:0;padding-left:8px;padding-right:8px}}
+@media(max-height:430px){#res:not(.brk) #resS{padding-top:22px;padding-bottom:calc(10px + env(safe-area-inset-bottom))}#res:not(.brk) #stars{height:62px;margin:2px 0 4px}#res:not(.brk) #stars svg{width:50px;height:50px}#res:not(.brk) #stars svg:nth-child(2){width:60px;height:60px;margin-bottom:4px}#res:not(.brk) #rt{font-size:30px;margin:0 0 2px}#res:not(.brk) #rp{margin-bottom:8px;line-height:1.35}#rp .how{margin:0 0 2px;font-size:16px}#rp .why{display:inline-block;margin:0 0 0 8px;padding:2px 10px;vertical-align:middle}}
 @media(max-height:600px){#res.brk #brkC{height:84px;margin:4px auto 6px}#res.brk #rp{font-size:14px;line-height:1.35;margin-bottom:8px}#road{margin-bottom:6px}}
 @media(max-height:700px){#res.brk.road #brkC{height:122px}}
 @media(max-height:430px){#res.brk.road #resS{padding-top:26px;padding-bottom:calc(10px + env(safe-area-inset-bottom))}#res.brk.road #brkC{display:inline-block;vertical-align:middle;width:48%;height:84px}#res.brk.road #road{display:inline-flex;vertical-align:middle;width:50%}}
@@ -686,6 +688,8 @@ const sfx={
  soft:(n=0)=>{if(!au())return;const t=ac.currentTime;mallet(chordTone(n%3+2,72),.09,.16,t,null,.3,.5);mallet(chordTone(n%3+1,72),.07,.2,t+.06,null,.35,.4)},
  // this bridge meets a spike: two short low chord tones, a remark and not a buzzer
  near:()=>{if(!au())return;const t=ac.currentTime;mallet(chordTone(1,60),.13,.16,t,null,.25,.5);mallet(chordTone(0,60),.13,.26,t+.11,null,.3,.5)},
+ // the two hearts meet: a low and a high note close in, then ring together
+ join:()=>{if(!au())return;const t=ac.currentTime+.06;mallet(chordTone(0,72),.13,.16,t,null,.3,.6);mallet(chordTone(4,72),.13,.16,t+.08,null,.3,.6);for(const k of [2,3,5])mallet(chordTone(k,72),.17,.6,t+.19,null,.5)},
  boing:()=>{if(!au())return;boingS(170,.22,.3)},
  hop:()=>{if(!au())return;boingS(240,.16,.22)},
  deny:()=>{if(!au())return;const t=ac.currentTime;tone(196,.09,'square',.06);tone(185,.12,'square',.06,0,.1)},
@@ -830,7 +834,7 @@ function goalHtml(){const t=(mode=='stage'||mode=='daily')?tryRec():{f:0,h:0};
  return ropeGoal()?[`<em>${S.par}本</em>・1回で★3`,`<em>${S.par}本1回</em>★3`]:['<em>1回で</em>わたれば★3','<em>1回で</em>★3']}
 function startStage(i,keep){mode='stage';cur=i;begin(STAGES[i],keep)}
 function startDaily(keep){mode='daily';if(!keep)dailyOpen=Date.now();begin(getDaily(),keep)}
-function begin(stg,keep){limClear();stopM=null;sayKeep=null;tipWait=false;resShown=0;flashRope=null;planWait=0;planReset(stg);physWorker();tapRope=null;memo=keep&&stg===S?failMem:null;failMem=null;runPath=[];lastBrk=null;brkAll=[];brkWhy=null;lastEnd=null;if(stg!==S)fails=0;S=stg;state='build';tFail=0;tutT=0;ghost=null;closeOv();
+function begin(stg,keep){linkReset();fallCatch=0;limClear();stopM=null;sayKeep=null;tipWait=false;resShown=0;flashRope=null;planWait=0;planReset(stg);physWorker();tapRope=null;memo=keep&&stg===S?failMem:null;failMem=null;runPath=[];lastBrk=null;brkAll=[];brkWhy=null;lastEnd=null;if(stg!==S)fails=0;S=stg;state='build';tFail=0;tutT=0;ghost=null;closeOv();
  if(!keep)placed=[];stock={...(S.myStock||S.stock||S.budget)};for(const p of placed)stock[p.type]-=cost(p);
  w=mkWorld(S,[]);w.blocks.forEach(b=>b.h=H);w.won=false;w.onBreak=onBreak;w.onPop=onPopC;w.onCandy=onCandy;w.onHop=c=>{c.sq=-.7;c.air=0;sfx.hop();pop(c.x,c.y-22,'ぴょん','#fff');dust(c.x,c.y+c.R,6)};failWhy='';
  for(const p of placed){const r=mkRope(peg(p.a),peg(p.b),p.type);if(keep)r.cutSaid=1;w.ropes.push(r)}
@@ -881,12 +885,18 @@ $('tray').onclick=e=>{const b=e.target.closest('.gum');if(b&&!b.disabled){limCle
 $('undo').onclick=()=>{if(state!='build'||!placed.length)return;limClear();offStale();const p=placed.pop();pegHit(p.b,.8);stock[p.type]+=cost(p);const mine=w.ropes.filter(r=>!r.theirs);w.ropes.splice(w.ropes.indexOf(mine[mine.length-1]),1);sfx.boing();vib(8);ui()};
 $('reset').onclick=()=>{if(state!='build'||!placed.length)return;const keep=placed.slice();begin(S);toast('橋をぜんぶ外しました',5000,()=>{placed=keep;begin(S,true)})};
 $('go').onclick=()=>{au();if(state!='build'||lockT)return;if(goStop())return;if(mode=='coop'&&mp){mp.r.presence({goAt:Date.now()+900});toast('GO！みんなの橋でスタート',1500);return}state='run';w.go=true;w.live=true;startRun();ghost=null;sfx.go();vib(15);w.px=null;w.pt=0;for(const c of chars(w)){c.sq=-.6;c.jv=-300;c.dist=0;c.air=0}pop(w.ch.x,w.ch.y-34,'いくよ！','#fff');hideToast();ui();{const p=pops[pops.length-1];p.fit=1;popKeep(p)}};
-// hint: shows the next rope of a known answer as a dashed outline
-function useHint(){if(state!='build')return false;if(best.h<=0){toast('ヒントがありません。今日の問題をクリアすると1つ増えます');return false}
- const sol=S.sol||[];const nxt=sol.find(([a,b,t])=>!placed.some(p=>(p.a==a&&p.b==b)||(p.a==b&&p.b==a)));
- if(!nxt){toast('今の橋で渡れるはず。GOを押してみよう');return false}
- if(placed.some(p=>!sol.some(([a,b])=>(p.a==a&&p.b==b)||(p.a==b&&p.b==a)))){const keep=placed.slice();begin(S);toast('ヒントのために橋を外しました',5000,()=>{placed=keep;begin(S,true)})}
- best.h--;save();tryRec().h=1;ghost={a:nxt[0],b:nxt[1],type:nxt[2]};if(hasStock(nxt[2]))sel=nxt[2];sfx.place();ui();return true}
+// hint: shows one bridge of a known answer that is not up yet (same pegs and same gummy) and names its gummy. Bridges that are right stay up,
+// only the others are taken off. A bridge that was already shown in this try is shown again for free. All up = nothing is used
+function sameRope(p,q){return p.type==q.type&&((p.a==q.a&&p.b==q.b)||(p.a==q.b&&p.b==q.a))}
+function useHint(){if(state!='build')return false;
+ const sol=(S.sol||[]).map(([a,b,type])=>({a,b,type})),up=allRopes().map(p=>p.type?p:{...p,type:(sol.find(q=>sameRope({...q,type:0},{...p,type:0}))||{}).type}),nxt=sol.find(q=>!up.some(p=>sameRope(p,q))),bad=placed.filter(p=>!sol.some(q=>sameRope(p,q)));
+ if(!nxt){toast(bad.length?'正解の橋は ぜんぶあるよ。ほかの橋を外してGO！':'正解の橋が ぜんぶ置けてるよ。GO！');return false}
+ const tr=tryRec(),seen=(tr.g||[]).some(q=>sameRope(q,nxt));
+ if(!seen&&best.h<=0){toast('ヒントがありません。今日の問題をクリアすると1つ増えます');return false}
+ const name=TYPES[nxt.type].name,show=()=>{ghost=nxt;if(hasStock(nxt.type))sel=nxt.type;ui()};if(!seen){best.h--;save();(tr.g=tr.g||[]).push(nxt)}tr.h=1;
+ if(bad.length){const keep=placed.slice(),put=l=>{placed=l;begin(S,true);if(mode=='coop'&&mp){mp.lastTheirs=null;syncCoop()}show()};put(placed.filter(p=>!bad.includes(p)));toast('つぎは「'+name+'」 ちがう橋は外したよ',6000,()=>put(keep))}
+ else{show();toast('点線に「'+name+'」をかけよう',4200)}
+ sfx.place();return true}
 $('hint').onclick=()=>useHint();
 // ---- input ----
 function toW(e){const r=cv.getBoundingClientRect(),bx=((e.clientX-r.left)-ox)/sc,by=((e.clientY-r.top)-oy)/sc;if(Math.abs(cam.z-1)<.001)return {x:bx,y:by};const F=camF();return {x:F.x+(bx-CAMC.x)/cam.z,y:F.y+(by-CAMC.y)/cam.z}}
@@ -1006,7 +1016,7 @@ function result(ok){const used=placed.length;if(mode=='vs'||mode=='coop')return 
    postDaily(st,used);if(first){if(best.dk==yKey())best.ds=(best.ds||0)+1;else if(best.dk!=today())best.ds=1;best.dk=today();best.h++;extra='　ヒント+1・連続'+best.ds+'日'}
    const ks=Object.keys(best.dd).sort();if(ks.length>60)delete best.dd[ks[0]]}
   else best[cur]=Math.max(best[cur]||0,st);save();
-  $('stars').innerHTML=[0,1,2].map(i=>STAR.replace('FILL',i<st?'#ffb81c':'#e6d5c2')).join('');$('rt').textContent=st==3?'パーフェクト！':'クリア！';$('rp').innerHTML='使ったグミ '+used+'本'+extra+(why.length?'<span class="why">'+why.join('・')+'</span>':'');
+  $('stars').innerHTML=[0,1,2].map(i=>STAR.replace('FILL',i<st?'#ffb81c':'#e6d5c2')).join('');$('rt').textContent=st==3?'パーフェクト！':'クリア！';$('rp').innerHTML=(S.fall&&fallCatch?'<b class="how">切れて おちた先を 下の橋が うけた！</b>':'')+'使ったグミ '+used+'本'+extra+(why.length?'<span class="why">'+why.join('・')+'</span>':'');
   const last=!daily&&cur==STAGES.length-1;
   $('rb1').textContent=daily?'今日の問題にもどる':last?'マップへ':'つぎのステージ';$('rb1').onclick=()=>{if(daily)setTab('daily');else if(last)setTab('map');else startStage(cur+1)};
   $('rb2').textContent=st<3?'★3をねらう':'もう一回';$('rb2').onclick=()=>daily?startDaily():startStage(cur);
@@ -1014,7 +1024,7 @@ function result(ok){const used=placed.length;if(mode=='vs'||mode=='coop')return 
  else{fails++;$('stars').innerHTML='';const bk=brkShown(),le=bk?null:lastEnd;$('rt').textContent=bk?brkHead(bk):{steep:le&&!le.up?'とまった…':'のぼれない…',spike:'トゲでぱちん…',candy:'あめが残った…',heavy:'ぽちゃん…',fall:'ぽちゃん…'}[failWhy]||'とまった…';
   $('rp').textContent=failWhy=='steep'?'この坂はグミンにはのぼれないよ。坂をゆるくするか、たるまない橋にしよう':failWhy=='spike'?'グミンがトゲにさわったよ。トゲから離れた道を通ろう':failWhy=='candy'?'あめを全部取らないとゴールできないよ。グミンが通る道を考えよう':'橋のかけ方を変えてみよう';if(le)losSheet(le);else brkSheet(bk);
   $('rb1').textContent='橋をなおす';$('rb1').onclick=()=>daily?startDaily(true):startStage(cur,true);$('rb2').textContent='もう一回';const t0=performance.now();$('rb2').onclick=()=>{if(performance.now()-t0<450)return;daily?startDaily():startStage(cur)}; // it sits where GO was: a late tap on GO must not clear the bridges
-  if(fails>=2&&S.sol&&best.h>0){$('rh').hidden=false;$('rh').textContent='ヒントを使う（のこり'+best.h+'）';$('rh').onclick=()=>{placed=[];daily?startDaily():startStage(cur);useHint()}}}
+  if(fails>=2&&S.sol&&best.h>0){$('rh').hidden=false;$('rh').textContent='ヒントを使う（のこり'+best.h+'）';$('rh').onclick=()=>{daily?startDaily(true):startStage(cur,true);useHint()}}}
  $('rx').setAttribute('aria-label',ok?'とじる':'とじて橋をなおす');openOv('res');if(!ok){if(brkShown())brkDraw(brkShown());else if(lastEnd)losDraw(lastEnd)}}
 // ---- how far it got: this run beside the run before, on a small road from the start to the goal ----
 // A gummy only ever walks to the right, so the farthest place it stood on is how much of the way it covered. The road is left out where that
@@ -1187,7 +1197,7 @@ function draw(){if(!VW||view=='daily'||view=='dex'||view=='opt')return;
  for(const rp of w.ropes)drawRope(rp);
  if(flashRope&&S.pegs[flashRope[0]]&&S.pegs[flashRope[1]]){const a=S.pegs[flashRope[0]],b=S.pegs[flashRope[1]];cx.save();cx.globalAlpha=Math.min(1,flashRope[2])*(.5+.5*Math.sin(time*30));cx.strokeStyle='#ff2d4f';cx.lineWidth=14;cx.lineCap='round';cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);cx.stroke();cx.restore()}
  drawJelly();drawMemo();
- if(ghost&&state=='build'){const a=peg(ghost.a),b=peg(ghost.b),t=TYPES[ghost.type];cx.save();cx.globalAlpha=.55+.3*Math.sin(time*5);cx.setLineDash([10,10]);cx.lineDashOffset=-time*30;cx.strokeStyle=t.col;cx.lineCap='round';cx.lineWidth=7;cx.beginPath();cx.moveTo(a.x,a.y);cx.quadraticCurveTo((a.x+b.x)/2,(a.y+b.y)/2+14,b.x,b.y);cx.stroke();cx.restore()}
+ if(ghost&&state=='build'&&!allRopes().some(p=>sameRope(p,ghost))){const a=peg(ghost.a),b=peg(ghost.b),t=TYPES[ghost.type];cx.save();cx.globalAlpha=.85+.15*Math.sin(time*5);cx.setLineDash([12,14]);cx.lineDashOffset=-time*30;cx.lineCap='round';for(const [c,lw] of [['#fff',13],[t.col,8]]){cx.strokeStyle=c;cx.lineWidth=lw;cx.beginPath();cx.moveTo(a.x,a.y);cx.quadraticCurveTo((a.x+b.x)/2,(a.y+b.y)/2+14,b.x,b.y);cx.stroke()}cx.restore()}
  const lim=drag&&!tapRope&&state=='build'?limNow(drag):null,la=limAlpha();if(lim)drawLimit(lim,1);else if(la)drawLimit(limFx,la);lackUI(!!lim&&lim.k=='rest'||la>0&&limFx.k=='rest');
  shyStep();if(drag&&!tapRope)drawDrag(lim);
  if(retract){const a=peg(retract.a),x=retract.x.v,y=retract.y.v,L=Math.hypot(x-a.x,y-a.y),t=TYPES[retract.type];if(L>2){gummy([a,{x,y}],t.col,t.hi,thick(retract.type,Math.max(L,40)));cx.fillStyle=t.col;cx.beginPath();cx.arc(x,y,thick(retract.type,Math.max(L,40))*.7,0,7);cx.fill()}}
@@ -1361,16 +1371,37 @@ function drawCandies(){if(!w.candies)return;for(const k of w.candies){if(k.got)c
  cx.fillStyle='rgba(255,255,255,.8)';cx.beginPath();cx.arc(-3,-3,2.4,0,7);cx.fill();cx.restore()}}
 
 // なかよしくぎ（ハートのくぎ）: 同じ色のハートどうしを 1本の橋で直接つなぐ
-let linkFlash=0;const LKC=['#ff5fa2','#8a5cff','#18b3a0'];
-function linkOn(k){const [a,b]=S.link[k];return placed.some(r=>(r.a==a&&r.b==b)||(r.a==b&&r.b==a))}
+// apart: each peg wears one half of a heart, and an empty place for one bridge lies between them. Joined (the same question GO asks, linkBad over
+// all bridges): the halves run together into one heart, it rings, and both pegs wear the whole heart with a tick. The second pair is striped, so colour is not the only sign
+let linkFlash=0,linkS=null,linkWas=[],linkT=[];const LKC=['#ff5fa2','#8a5cff','#18b3a0'],JOIN_T=.24;
+function linkOn(k){return !linkBad({link:[S.link[k]]},allRopes())}
+function linkReset(){linkS=null}
+function linkStep(){const on=S.link.map((q,k)=>linkOn(k));if(linkS!==S){linkS=S;linkT=[];linkWas=on;return on}
+ on.forEach((v,k)=>{if(v&&!linkWas[k])linkJoin(k);else if(!v)linkT[k]=null});linkWas=on;return on}
+function linkJoin(k){const [a,b]=S.link[k];linkT[k]=time;sfx.join();vib([14,60,26]);pegHit(a,1.2);pegHit(b,1.2)}
 function heartP(x,y,s){cx.beginPath();cx.moveTo(x,y+s*.9);cx.bezierCurveTo(x-s*1.4,y-s*.1,x-s*.7,y-s*1.2,x,y-s*.45);cx.bezierCurveTo(x+s*.7,y-s*1.2,x+s*1.4,y-s*.1,x,y+s*.9);cx.closePath()}
-function drawLinks(){if(!S.link)return;if(linkFlash>0)linkFlash=Math.max(0,linkFlash-1/70);
- S.link.forEach(([a,b],k)=>{const A=S.pegs[a],B=S.pegs[b],on=linkOn(k),c=LKC[k%3];if(on&&state!='build')return;cx.save();
-  if(!on){cx.globalAlpha=.55+.35*Math.sin(time*3)+linkFlash*.4;cx.strokeStyle=c;cx.lineWidth=3+linkFlash*3;cx.setLineDash([3,9]);cx.lineDashOffset=-time*18;cx.lineCap='round';cx.beginPath();cx.moveTo(A[0],A[1]);cx.lineTo(B[0],B[1]);cx.stroke();cx.setLineDash([]);
-   const mx=(A[0]+B[0])/2,my=(A[1]+B[1])/2,s=6+Math.sin(time*4)*.8;cx.globalAlpha=.9;cx.fillStyle='#fff';heartP(mx,my,s+2.5);cx.fill();cx.fillStyle=c;heartP(mx,my,s);cx.fill()}
+// side: 0 = whole, -1 / 1 = only the left / right half is filled, the other half stays an empty outline
+function heartD(x,y,s,k,side){const c=LKC[k%3];cx.save();cx.fillStyle='#fff';heartP(x,y,s+2.8);cx.fill();heartP(x,y,s);if(side){cx.strokeStyle=c;cx.lineWidth=1.4;cx.stroke();cx.save();cx.beginPath();cx.rect(side<0?x-s*2:x,y-s*2,s*2,s*4);cx.clip();heartP(x,y,s)}
+ cx.fillStyle=c;cx.fill();if(k%3){cx.clip();cx.fillStyle='#fff';for(let j=0;j<k%3;j++)cx.fillRect(x-s*2,y-s*.32+j*s*.5,s*4,s*.26)}if(side)cx.restore();cx.restore()}
+function linkSide(k,i){const [a,b]=S.link[k],o=i==a?b:a;return S.pegs[i][0]-S.pegs[o][0]||i-o}
+function drawLinks(){if(!S.link)return;if(linkFlash>0)linkFlash=Math.max(0,linkFlash-1/70);const O=linkStep();
+ S.link.forEach(([a,b],k)=>{const A=S.pegs[a],B=S.pegs[b],on=O[k],c=LKC[k%3];if(state!='build')return;cx.save();
+  if(!on){const L=Math.hypot(B[0]-A[0],B[1]-A[1]),g=Math.atan2(B[1]-A[1],B[0]-A[0]),h=8;cx.save();cx.translate(A[0],A[1]);cx.rotate(g);
+    cx.globalAlpha=.26+linkFlash*.4;cx.fillStyle=c;rr(0,-h,L,h*2,h);cx.fill();cx.globalAlpha=.95;cx.setLineDash([7,6]);cx.lineDashOffset=RM?0:-time*8;cx.lineCap='round';
+    for(const [q,lw] of [['#fff',4.5+linkFlash*2],[c,2.2+linkFlash*2]]){cx.strokeStyle=q;cx.lineWidth=lw;rr(0,-h,L,h*2,h);cx.stroke()}cx.restore();if(stopM&&stopM.S===S&&stopM.link.includes(k))return cx.restore();// the words 1本でつなぐ stand there
+    // 「1本」: stands on the empty place, off pegs, spikes, candies and the x of a bridge
+    const z=sc*cam.z,f=Math.max(12,11.5/z),bw=f*2.5,bh=f*1.55,X=S.pegs.concat((w.spikes||[]).map(q=>[q.x,q.y]),(w.candies||[]).map(q=>[q.x,q.y]),w.ropes.filter(r=>!r.theirs).map(cutAt));let P=null,bs=-1e9;
+    for(const t of [.5,.42,.58,.34,.66,.27,.73]){const x=A[0]+(B[0]-A[0])*t,y=A[1]+(B[1]-A[1])*t,s=Math.min(30,...X.map(q=>Math.hypot(q[0]-x,q[1]-y)))-Math.abs(t-.5)*12;if(s>bs+.5){bs=s;P=[x,y]}}
+    cx.setLineDash([]);cx.globalAlpha=1;cx.translate(P[0],P[1]);cx.fillStyle=c;rr(-bw/2,-bh/2,bw,bh,bh/2);cx.fill();cx.strokeStyle='#fff';cx.lineWidth=f/6;cx.stroke();
+    cx.fillStyle='#fff';cx.font='900 '+f+'px "M PLUS Rounded 1c",sans-serif';cx.textAlign='center';cx.fillText('1本',0,f*.36)}
+  else if(linkT[k]!=null&&time-linkT[k]<1){const t=time-linkT[k],mx=(A[0]+B[0])/2,my=(A[1]+B[1])/2-24,l=linkSide(k,a)<0?A:B,r=l===A?B:A;
+    if(t<JOIN_T&&!RM){const u=(t/JOIN_T)**2;for(const [q,sd] of [[l,-1],[r,1]])heartD(q[0]+(mx-q[0])*u,q[1]-14+(my-q[1]+14)*u,11,k,sd)}
+    else{const v=RM?1:t-JOIN_T,s=RM?16:16*(1+.45*Math.exp(-9*v)*Math.cos(v*26));if(!linkT['p'+k+linkT[k]]){linkT['p'+k+linkT[k]]=1;ring(mx,my,c,1.2);if(!RM)sparkle(mx,my,6)}
+     cx.globalAlpha=Math.min(1,(1-t)*4);heartD(mx,my-(RM?0:v*14),s,k,0)}}
   cx.restore()})}
-function drawHeartBadge(i,x,y){let k=-1;S.link.forEach(([a,b],j)=>{if(a==i||b==i)k=j});if(k<0)return;const c=LKC[k%3],on=linkOn(k),bx=x-13,by=y-14,s=on?8.5+Math.max(0,Math.sin(time*6))*1.2:8;
- cx.save();cx.fillStyle='#fff';heartP(bx,by,s+2.6);cx.fill();cx.fillStyle=c;heartP(bx,by,s);cx.fill();if(on){cx.fillStyle='rgba(255,255,255,.85)';cx.beginPath();cx.arc(bx-2.5,by-2.5,1.8,0,7);cx.fill()}cx.restore()}
+function drawHeartBadge(i,x,y){let k=-1;S.link.forEach(([a,b],j)=>{if(a==i||b==i)k=j});if(k<0)return;const on=linkOn(k),bx=x-13,by=y-14,t=linkT[k]!=null?time-linkT[k]-JOIN_T:9;
+ if(!on||(t<0&&!RM))return heartD(bx,by,9,k,linkSide(k,i)<0?-1:1);const s=RM||t>1?1:1+.5*Math.exp(-7*t)*Math.cos(t*22);heartD(bx,by,9.5*s,k%3,0);
+ cx.save();cx.translate(bx-8,by+7);cx.scale(s,s);cx.fillStyle='#3dbb5a';cx.beginPath();cx.arc(0,0,6,0,7);cx.fill();cx.strokeStyle='#fff';cx.lineWidth=1.6;cx.stroke();cx.lineWidth=2;cx.lineCap=cx.lineJoin='round';cx.beginPath();cx.moveTo(-2.8,.2);cx.lineTo(-.7,2.3);cx.lineTo(3,-2);cx.stroke();cx.restore()}
 // ---- the first bridge that broke: what happened (facts only), its picture on the result sheet, its mark on the board ----
 // called from onBreak() inside step(): nothing here writes to the world, so the run is not changed
 function brkRecord(r,x,y){const i=r.springs.findIndex(q=>{if(q.ok)return false;const A=r.nodes[q.a],B=r.nodes[q.b];return (A.x+B.x)/2===x&&(A.y+B.y)/2===y}),sp=r.springs[i],A=r.nodes[sp.a],B=r.nodes[sp.b],n=r.nodes,e=n[n.length-1];
@@ -1386,7 +1417,9 @@ function line(o,p,k,q=o.nodes,z=q[q.length-1],f=k/(q.length-1)){return Math.abs(
 // where everything is right now, for the picture on the result sheet
 function picSnap(r){return {me:w.ropes.indexOf(r),ropes:w.ropes.map(o=>({type:o.type,th:o.th,melt:o.melt,nodes:o.nodes.map((p,k)=>line(o,p,k)),springs:o.springs.map(q=>({a:q.a,b:q.b,ok:q.ok}))})),
    chars:chars(w).map(c=>({x:c.x,y:c.y,vx:0,vy:0,R:c.R,big:c.big,dead:c.dead,sq:0,rot:0,gr:null,sweat:1})),candies:(w.candies||[]).map(k=>({...k}))}}
-function brkRode(){for(const c of chars(w))if(c.gr){c.stood=c.gr.r||0;if(c.stood)c.stood.rode=1}}
+// fallCatch: a bridge broke under a gummy and the next thing it stood on was another whole bridge, clearly lower
+let fallCatch=0;
+function brkRode(){for(const c of chars(w))if(c.gr){const r=c.gr.r||0,p=c.stood;if(r&&p&&r!==p&&p.broken&&!r.broken&&c.y-c.stoodY>20&&brkAll.some(k=>k.rope===p&&k.on.includes(!!c.big)))fallCatch=1;c.stood=r;c.stoodY=c.y;if(r)r.rode=1}}
 // is a broken bridge the reason of this loss? Only when the gummy that lost had it under its feet last, or left its last footing
 // right where the broken bridge used to begin. A bridge that broke somewhere else is not the reason, and is not shown.
 let brkAll=[],brkWhy=null;

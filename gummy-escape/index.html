@@ -66,6 +66,9 @@ svg{display:block}
 .cube{width:1.1rem;height:1.1rem;border-radius:.3rem;background:#fff;box-shadow:inset -3px -3px 0 #c9d2e6,0 0 10px rgba(255,255,255,.55);transform:rotate(45deg) scale(.8);flex:none}
 #hud .sp{flex:1}
 .ib{pointer-events:auto;width:2.75rem;height:2.75rem;border-radius:50%;display:grid;place-items:center}
+#goWait{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 10.6rem);transform:translate(-50%,0);pointer-events:none;color:#fff;font-weight:900;font-size:1.05rem;padding:.7rem 1.3rem;border-radius:999px;white-space:nowrap;animation:goW 1.1s ease-in-out infinite alternate}@keyframes goW{to{transform:translate(-50%,0) scale(1.06)}}
+@media (orientation:landscape){#goWait{bottom:calc(env(safe-area-inset-bottom) + 1.6rem)}}
+@media (prefers-reduced-motion:reduce){#goWait{animation:none}}
 #toast{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 4rem);pointer-events:none;color:#fff;font-weight:900;font-size:.95rem;padding:.5rem 1rem;border-radius:999px;white-space:nowrap;opacity:0;letter-spacing:.01em}
 #banner{position:absolute;inset:0 0 30% 0;display:grid;place-content:center;text-align:center;pointer-events:none;opacity:0}
 #banner.show{animation:bn 1.8s both}
@@ -306,6 +309,7 @@ body.gw #sClear .mb,body.gw #sClear .rkChip,body.gw #pop .mb{opacity:.45;transfo
   </div>
 
   <div id="toast" class="glass"></div>
+  <div id="goWait" class="glass" hidden>さわると スタート</div>
   <div id="pad">
    <div id="dpad" aria-label="左右移動">
     <span id="dL" class="glass"><svg width="30" height="30" viewBox="0 0 30 30"><path d="M19 5 8 15l11 10" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
@@ -1472,7 +1476,11 @@ function abilityUI(){
  if(!has('s'))setStick(false)}
 function seen(a){if(L&&L.nw===a&&!save.seen[a]){save.seen[a]=1;persist()}$(a==='q'?'#kSquash':'#kStick').classList.remove('new')}
 
-function start(i){ac();state='play';for(const k in sheets)closeSheet(k);closePop();load(i);if(i<LEVELS.length&&save.last!==i){save.last=i;persist()}setPlaying(true);abilityUI();
+/* ゲーム一覧の「つづき」から来た時（net/more-games.js が GG_GO を立てる）は、最初にさわるまで時間と敵を止めて待つ */
+let goWait=false;
+function goHold(on){goWait=on;$('#goWait').hidden=!on}
+['pointerdown','touchstart','keydown'].forEach(t=>addEventListener(t,()=>{if(goWait)goHold(false)},{capture:true,passive:true}));
+function start(i){goHold(!!window.GG_GO);window.GG_GO=0;ac();state='play';for(const k in sheets)closeSheet(k);closePop();load(i);if(i<LEVELS.length&&save.last!==i){save.last=i;persist()}setPlaying(true);abilityUI();
  kL=kR=tL=tR=0;In.jump=In.sq=false;syncLR();
  const b=$('#banner');$('#bnK').textContent=i>=100?`きょうりょく ${i-99}　${L.sub}`:`STAGE ${i+1}　${L.sub}`;$('#bnT').textContent=L.name;b.classList.remove('show');void b.offsetWidth;b.classList.add('show');bnR=null;requestAnimationFrame(()=>{placeBanner();const r=$('#bnT').getBoundingClientRect(),q=$('#bnK').getBoundingClientRect(),c=cv.getBoundingClientRect(),w=Math.max(r.width,q.width);bnR={X:r.left+r.width/2-c.left,Y:(q.top+r.bottom)/2-c.top-6,wd:w,ht:r.bottom-q.top+12,t:performance.now()+1700}});
  const nw=L.nw&&!save.seen[L.nw]?L.nw:null;
@@ -1631,7 +1639,7 @@ $('#pad').addEventListener('contextmenu',e=>e.preventDefault());
 
 /* ---------- ループ ---------- */
 let last=performance.now(),acc=0;
-function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;acc+=dt;let n=0;
+function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;acc=goWait?0:acc+dt;let n=0;
  while(acc>=1/120&&n<12){step(1/120);acc-=1/120;n++}if(n>=12)acc=0;
  musTick();render(dt);uiFrame(Math.min(dt,.05));netFrame(Math.min(dt,.1));drawPreview();requestAnimationFrame(frame)}
 

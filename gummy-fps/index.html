@@ -2630,7 +2630,8 @@ function killCam(dt){
   // 自分のいた場所の赤い輪
   kcRing.visible=e>.5&&state=='dead';kcRing.position.set(P.x,P.y+.08,P.z);kcRing.scale.setScalar(Math.max(1,dl/14));
   if(!KC.shown&&t>.12){KC.shown=true;const g=curGun(k);const el=$('kcam');
-    $('kcnm').textContent=k.name;$('kcd').textContent=Math.round(dl)+'m';$('kcw').textContent=inKart(k)?'グミカート':g?WP[g.t].n:'グミパンチ';
+    // 距離は、結果の「○mから」と同じ、さいごの1発の数字（game21.js）
+    $('kcnm').textContent=k.name;{const z=LN.ev[LN.ev.length-1];$('kcd').textContent=(z&&z.src===k&&!P.alive?z.d:Math.round(dl))+'m';}$('kcw').textContent=inKart(k)?'グミカート':g?WP[g.t].n:'グミパンチ';
     document.body.classList.add('kcm');el.hidden=false;el.classList.remove('in');void el.offsetWidth;el.classList.add('in');sfx('crouch');}
   return true;
 }
@@ -3701,7 +3702,7 @@ window.__DB={list:DB,cfg:DBT,pops:()=>dbN,parts,scene:S,clear:dbClear};
 // ② 「もう一回」は気球を省き、武器の近くの上空から落ちる。省いた秒数（QFF）だけ島の時計・気球・ベア・嵐を先に進め、敵との時間関係は変えない
 // ③ 「最高順位！」は同じ参加数（チャレンジは同じステージ）の自分の記録とだけ比べ、最下位では出さない
 const SKIP_AT=.95,QFF=4.5,QY=40,QUMB=13;
-let deadAt=0,deadW='',quick=false,ovLock=0,ovPid=null,mash=false,tapAt=0,mashEnd=0,tapC=null,qPit=null;
+let deadAt=0,deadW='',quick=false,ovLock=0,ovPid=null,mash=false,tapAt=0,mashEnd=0,tapC=null;
 const skipOk=()=>state=='dead'&&!P.alive&&!teamOn()&&!CO.on;
 const skipReady=()=>skipOk()&&performance.now()-deadAt>=SKIP_AT*1000;
 const dieClr=()=>{for(const t of dieTms)clearTimeout(t);dieTms.length=0;};
@@ -3711,8 +3712,7 @@ const _die20=die;die=function(t,src,head){
   if(t.isP){dieClr();deadAt=performance.now();const g=src&&src!==P&&curGun(src);deadW=!src||src===P?'':inKart(src)?'グミカート':g?WP[g.t].n:'グミパンチ';}
   return _die20(t,src,head);};
 const _up20=update;update=function(dt){_up20(dt);
-  // カサが開いたら目線を前へもどす（自分で見回したらやめる）。着いた時に武器が正面に見える
-  if(P.umbY&&P.phase=='fall'&&state=='play'&&qPit!=null){if(Math.abs(P.pitch-qPit)>1e-4)qPit=null;else if(P.umb)qPit=P.pitch+=(-.16-P.pitch)*Math.min(1,dt*2.6);}
+  // カサが開いたら目線を前へもどすのは game26.js（周062で気球からの降下とまとめた）
   const h=!skipReady();if(kskip.hidden!==h)kskip.hidden=h;};
 function skipDead(pid){ovPid=pid;tapAt=performance.now();sfx('tap');vib(8);gameOver(false);}
 // 見回すためのスワイプでは飛ばさない。短くさわって、ほとんど動かさずに指をはなした時だけ
@@ -3780,7 +3780,7 @@ function quickDrop(){
     for(const b of A)if(!b.isP&&b.alive){if(b.phase=='fly'){if(f>=b.ai.jumpAt)botJump(b);}else if(b.phase=='fall')botStep(b,dt);}}
   const s=dropSpot();if(!s)return;   // 見つからない時は気球のまま（とびおりるボタンが出ている）
   jumpOut();Object.assign(P,{x:s.x,z:s.z,y:QY,vx:0,vz:0,vy:-12,umb:false,umbY:QUMB});
-  P.yaw=Math.atan2(-(s.it.x-s.x),-(s.it.z-s.z));qPit=P.pitch=-.75;cam.position.set(P.x,P.y+1.6,P.z);
+  P.yaw=Math.atan2(-(s.it.x-s.x),-(s.it.z-s.z));P.pitch=-.75;cam.position.set(P.x,P.y+1.6,P.z);
   hint('左で行き先を調整できるよ',2200);}
 const _st20=start;start=function(...a){
   const q=quick;quick=false;dieClr();kskip.hidden=true;P.umbY=0;
@@ -3820,10 +3820,10 @@ function lnMake(){
     const s=Math.round(LN.out);return[s>=2?'嵐の 中に '+s+'びょう いた':'嵐で たおれた','早めに 白い円へ'];}
   // さいごの撃ち合い: 8秒いじょう間があかずに続いた、ベアからのダメージ
   const F=[];for(let i=E.length-1,t=now;i>=0;i--){const e=E[i];if(!e.src)continue;if(t-e.t>LN.gap)break;F.unshift(e);t=e.t;}
-  // 向きと距離は、上の行に名前が出る「たおした相手」の最初の1発。s=撃ち合いの始まり
+  // 向きと距離は、たおした相手の さいごの1発（z）＝やられた時の札と同じ数字（周062）。f=その相手の最初の1発、s=撃ち合いの始まり
   const s=F[0],f=F.find(e=>e.src===z.src),len=now-s.t,n=new Set(F.map(e=>e.src)).size,back=LN.shot>=s.t-3,noHeal=!!(CH&&CH.heal===false);
   if(z.car)return['グミカートに '+z.dir+'から はねられた','カートを よこに よける'];
-  const lead=f.car?'グミカートに '+f.dir+'から はねられた':f.fist&&f.d<4?f.dir+'から なぐられた':f.dir+' '+f.d+'mから うたれた';
+  const lead=z.fist&&z.d<4?z.dir+'から なぐられた':z.dir+' '+z.d+'mから うたれた';
   if(!z.armed)return[lead+'。ぶきが なかった','先に ぶきを ひろう'];
   if(z.healing)return[lead+'。回復グミを つかう とちゅうだった','かくれてから 回復グミ'];
   if(z.heals>0&&s.hp<=60)return[lead+'。回復グミが '+z.heals+'こ のこってた','先に 回復グミを つかう'];
@@ -3835,7 +3835,7 @@ function lnMake(){
   if(n>1)return[lead+'。あいては '+n+'体','かくれて 1体ずつ たおす'];
   if(z.kart)return[lead+'。カートに のってた','おりてから うつ'];
   if(!z.gun)return[lead+'。ぶきを もってなかった','ぶきに もちかえる'];
-  if(f.dir=='うしろ')return[lead,'ときどき うしろも 見る'];
+  if(f.dir=='うしろ')return[z.dir=='うしろ'?lead:'はじめに うしろから おそわれた','ときどき うしろも 見る'];
   if(z.gun=='shotgun'&&z.d>WP.shotgun.range)return[lead+'。ショットガンは とどかない','かくれて 近づく'];
   if(!back)return[lead+'。うちかえして いない',f.dir=='まえ'&&len>=1.5?'すぐ うちかえす':'すぐ かくれる'];
   if(z.d>=25&&LN.ads<s.t-3)return[lead+'。ねらわずに うった','「ねらう」で うつ'];
@@ -4082,6 +4082,76 @@ const _take25=takeItem;takeItem=function(a,it){const r=_take25(a,it);if(r&&!a.is
 const _up25=update;update=function(dt){_up25(dt);tkStep(dt);};
 const _st25=start;start=function(...a){tkOff();for(const f of TK.fly)S.remove(f.m);TK.fly.length=0;TK.ev.clear();TK.last=-99;return _st25(...a);};
 window.__T25={TK,el:TKE};
+/* ================= 26: 撃たれた時に「どの相手が・どこから」を見せる（周062） ================= */
+// 撃たれた時だけ、撃った相手に印を1つ。印は最後に当てられてから HBL 秒
+// ・画面に見えている: 体を角わくで囲み、頭の上に 名前と距離。体にかぶる赤い弧は出さない
+// ・画面の外: 太い赤い弧（向きを変えると回る。真上に来たら正面）と、弧のそばに 名前と距離
+// ・壁にかくれた・画面の外へ出た: 最後に見えた所（見えていなければ、当てられた時の場所）で止まる＝壁の向こうは追わない（点線のわく）
+// 見た目だけ。ダメージ・AI・乱数には さわらない。時計は T
+const HBL=2.5,HB={on:false,a:null,t:-99,t0:-99,x:0,y:0,z:0,see:false,ls:-9,ox:0,oy:0,fix:false,w:0,h:0,d:-1,ex:[],n:0,mode:''};
+const HBE=document.createElement('div'),HBD=document.createElement('div'),HBX=document.createElementNS('http://www.w3.org/2000/svg','svg');
+HBE.id='hb';HBE.hidden=true;HBE.innerHTML='<b></b><em></em>';HBD.id='hbd';HBD.hidden=true;HBD.innerHTML='<div class="dir nw"></div>';HBX.id='hbx';HBX.style.display='none';HBX.innerHTML='<path class="o"/><path class="i"/>';
+$('hud').append(HBX,HBD,HBE);
+{const st=document.createElement('style');st.textContent='#hb{position:absolute;left:0;top:0;pointer-events:none;box-sizing:border-box;display:flex;align-items:center;gap:5px;padding:2px 9px;border-radius:12px;background:rgba(74,15,42,.9);border:2px solid #ff1f4f;color:#fff;font-size:13px;font-weight:800;line-height:18px;white-space:nowrap}#hb[hidden],#hbd[hidden]{display:none}#hb em{font-style:normal;color:#ffd23f;min-width:30px;text-align:right;font-variant-numeric:tabular-nums}#hb.pop{animation:tkp .16s cubic-bezier(.3,1.6,.5,1)}#hbd{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none}#hbx{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}#hbx path{fill:none;stroke-linecap:round;stroke-linejoin:round}#hbx .o{stroke:#fff;stroke-width:6.5}#hbx .i{stroke:#ff1f4f;stroke-width:3.5}#hbx.gh{opacity:.75}#hbx.gh .o{stroke-width:5}#hbx.gh .i{stroke-dasharray:1 6}@media (prefers-reduced-motion:reduce){#hb.pop{animation:none}}body.kcm :is(#hb,#hbd,#hbx),body.spec :is(#hb,#hbd,#hbx){display:none!important}';document.head.appendChild(st);}
+const hbArc=HBD.firstChild;
+function hbArcs(a,v){for(const e of $('dirs').children)if(e.nwSrc===a)e.style.visibility=v;const o=NW.arc.get(a);if(o)o.el.style.visibility=v;}
+function hbOff(){if(!HB.on)return;hbArcs(HB.a,'');HB.on=false;HB.a=null;HB.mode='';HBE.hidden=HBD.hidden=true;HBX.style.display='none';}
+function hbHit(a){
+  if(state!='play'||!P.alive||P.phase!='ground'||!a||a===P||tkAlly(a))return;
+  const same=HB.on&&HB.a===a;
+  // 2体に同時に撃たれた時: 出したばかりの印を すぐ入れかえない（ちらついて どちらも読めなくなる）。もう1体は 今までの細い弧で分かる
+  if(HB.on&&!same&&HB.a.alive&&T-HB.t0<1&&T>=HB.t0)return;
+  if(!same){hbOff();Object.assign(HB,{on:true,a,t0:T,fix:false,d:-1});HB.n++;
+    HBE.firstChild.textContent=a.name;HBE.lastChild.textContent='00m';HBE.hidden=false;HBE.classList.remove('pop');void HBE.offsetWidth;HBE.classList.add('pop');HB.w=HBE.offsetWidth;HB.h=HBE.offsetHeight;}
+  HB.t=T;HB.ls=-9;HB.x=a.x;HB.y=a.y;HB.z=a.z;HB.car=!!inKart(a);tkOff();}
+function hbStep(dt){
+  if(!HB.on)return;const a=HB.a,left=HBL-(T-HB.t);
+  if(left<=0||T<HB.t||!a.alive||state!='play'||!P.alive||P.phase!='ground'){hbOff();return;}
+  if(TK.on)tkOff();                       // 札は一度に1つ。撃たれた方が先
+  cam.updateMatrixWorld();const W=VW(),H=VH(),rect=r=>ROT.on?[r.top,innerWidth-r.right,r.bottom,innerWidth-r.left]:[r.left,r.top,r.right,r.bottom];
+  if(T-HB.ls>.1||T<HB.ls){HB.ls=T;HB.see=tkSee(a.x,a.y+1.5,a.z)||tkSee(a.x,a.y+.8,a.z);if(!WAK.act)waScan();
+    HB.ex.length=0;for(const i of['healm','kpop',...($('bn').classList.contains('show')?['bt','bs']:[])]){const e=$(i);if(!e||e.hidden||i=='kpop'&&!e.classList.contains('on'))continue;const r=e.getBoundingClientRect();if(r.width>1)HB.ex.push(rect(r));}}
+  if(HB.see){HB.x=a.x;HB.y=a.y;HB.z=a.z;HB.car=!!inKart(a);}
+  const q=tkPos(HB.x,HB.y+1,HB.z),b=q.on&&kpBox(HB.x,HB.y,HB.z,HB.car?1.2:.45,HB.car?2.2:1.8),mode=b?HB.see?'see':'gh':'out',w=HB.w,h=HB.h;
+  if(mode!=HB.mode){if((mode=='out')!=(HB.mode=='out'))HB.fix=false;HB.mode=mode;HBX.style.display=b?'':'none';HBX.setAttribute('class',mode);HBD.hidden=!!b;}
+  hbArcs(a,'hidden');
+  const d=Math.round(Math.hypot(HB.x-P.x,HB.z-P.z));if(d!=HB.d){HB.d=d;HBE.lastChild.textContent=d+'m';}
+  const bx=HB.ex.slice();let gx,gy;
+  if(WAK.act&&!WA.hidden)for(const e of WA.className.startsWith('kg')?[WAL,$('wat')]:[WA]){const r=e.getBoundingClientRect();if(r.width>1)bx.push(rect(r));}   // 武器の案内は毎コマ動く
+  if(b){let[l,t,r,u]=b;const mx=(l+r)/2,my=(t+u)/2,hw=Math.max(13,(r-l)/2+4),hh=Math.max(17,(u-t)/2+4);l=mx-hw;r=mx+hw;t=my-hh;u=my+hh;
+    const c=Math.min(16,hw*.55),f=n=>n.toFixed(1),D=`M${f(l)} ${f(t+c)}V${f(t)}H${f(l+c)}M${f(r-c)} ${f(t)}H${f(r)}V${f(t+c)}M${f(r)} ${f(u-c)}V${f(u)}H${f(r-c)}M${f(l+c)} ${f(u)}H${f(l)}V${f(u-c)}`;
+    HBX.children[0].setAttribute('d',D);HBX.children[1].setAttribute('d',D);bx.push([l-3,t-3,r+3,u+3]);gx=mx;gy=t-h/2-7;}
+  else{const dx=HB.x-P.x,dz=HB.z-P.z,fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),g=Math.atan2(dz*fx-dx*fz,dx*fx+dz*fz);hbArc.style.transform=`rotate(${g.toFixed(3)}rad)`;
+    for(const[o,R,s]of[[-.7,101,15],[-.35,101,15],[0,101,15],[.35,101,15],[.7,101,15],[0,130,20]]){const x=W/2+Math.sin(g+o)*R,y=H/2-Math.cos(g+o)*R;bx.push([x-s,y-s,x+s,y+s]);}
+    gx=W/2+Math.sin(g)*(152+w/2);gy=H/2-Math.cos(g)*(152+h/2);}
+  gx=Math.max(w/2+8,Math.min(W-w/2-8,gx));gy=Math.max(h/2+8,Math.min(H-h/2-8,gy));
+  const bad=(x,y)=>{let s=waHit(x,y,w,h,2);for(const o of bx){const u=Math.min(x+w/2,o[2])-Math.max(x-w/2,o[0]),v=Math.min(y+h/2,o[3])-Math.max(y-h/2,o[1]);if(u>0&&v>0)s+=u*v;}return s;};
+  let ox=0,oy=0;
+  if(bad(gx,gy)>0){const kx=HB.fix?HB.ox:0,ky=HB.fix?HB.oy:0;
+    if(HB.fix&&(kx||ky)&&bad(gx+kx,gy+ky)==0&&Math.hypot(kx,ky)<150){ox=kx;oy=ky;}
+    else{let m=1e12;for(let j=-20;j<=20;j++)for(let i=-10;i<=10;i++){const c=Math.hypot(i*16,j*12)+Math.hypot(i*16-kx,j*12-ky)*.2;if(c>=m||c>300)continue;const s=bad(gx+i*16,gy+j*12)*30+c;if(s<m){m=s;ox=i*16;oy=j*12;}}}}
+  const k=HB.fix&&!RM?Math.min(1,dt*16):1;HB.ox+=(ox-HB.ox)*k;HB.oy+=(oy-HB.oy)*k;if(bad(gx+HB.ox,gy+HB.oy)>0){HB.ox=ox;HB.oy=oy;}HB.fix=true;
+  HBE.style.translate=`${Math.round(gx+HB.ox-w/2)}px ${Math.round(gy+HB.oy-h/2)}px`;
+  const op=Math.min(1,left/.3).toFixed(2);HBE.style.opacity=HBD.style.opacity=op;HBX.style.opacity=mode=='gh'?op*.75:op;}
+const _hf26=hurtFx;hurtFx=function(amt,src,...r){const x=_hf26(amt,src,...r);if(amt>0)hbHit(src);return x;};
+
+/* ---------- 着地の目線（周062）: 降りる時は下を見ている。カサが開いたら前へもどす ----------
+   自分で見回した人は そのまま。地面の近く（7m）まで来て .35秒 さわっていなければもどす。着地の後も 1秒まで続け、上下を動かす・見回す指を置く・撃つ・ねらう で終わり */
+const LV={p:null,tc:-9,man:false,g:0,done:true};
+const lvGo=()=>{Object.assign(LV,{p:P.pitch,tc:-9,man:false,g:0,done:false});};
+function lvStep(dt){
+  if(LV.done)return;if(state!='play'||!P.alive||P.car||P.phase=='fly'){if(P.phase!='fly')LV.done=true;return;}
+  const gr=P.phase=='ground',hold=look.id!=null;
+  if(Math.abs(P.pitch-LV.p)>1e-4||hold){LV.tc=T;LV.man=true;}
+  if(gr){LV.g+=dt;if(hold&&LV.g>.1||firing||adsOn||LV.g>1){LV.done=true;return;}}
+  if((gr||P.umb&&P.y-(P.gy||0)<(LV.man?7:10))&&!hold&&(!LV.man||T-LV.tc>.35)&&P.pitch<-.12)P.pitch+=(-.1-P.pitch)*Math.min(1,dt*(gr?6:2.8));
+  LV.p=P.pitch;}
+const _jo26=jumpOut;jumpOut=function(...a){const f=P.phase=='fly',r=_jo26(...a);if(f&&P.phase=='fall')lvGo();return r;};
+const _up26=update;update=function(dt){_up26(dt);hbStep(dt);lvStep(dt);};
+const _st26=start;start=function(...a){hbOff();LV.done=true;const r=_st26(...a);if(state=='play'&&P.phase=='fall')lvGo();return r;};
+const _tt26=toTitle;toTitle=function(...a){hbOff();return _tt26(...a);};
+const _go26=gameOver;gameOver=function(...a){hbOff();return _go26(...a);};
+window.__T26={HB,LV,off:hbOff};
 }
 </script>
 </body></html>

@@ -3242,8 +3242,8 @@ function onEv(e){
   case 'st':if(CO.role=='g')guestStart(e);break;
   case 'il':for(const q of e.l)itMake(q);break;
   case 'ia':itMake(e.q,e.v);break;
-  case 'ir':{const it=NID.get(e.n);if(it&&it.alive)_ri17(it);break;}
-  case 'tk':{const it=NID.get(e.n);if(it&&it.alive)removeItem(it);break;}
+  case 'ir':{const it=NID.get(e.n);if(it&&it.alive){_ri17(it);tkNet(it);}break;}
+  case 'tk':{const it=NID.get(e.n);if(it&&it.alive){removeItem(it);tkTaken(MATE,it);}break;}
   case 'dr':if(CO.role=='h'&&CO.live){const g=GUNS.includes(e.t)&&e.g?{t:e.t,mag:e.g[0]|0,res:e.g[1]|0}:undefined;addItem(e.t,e.x,e.z,e.y,{gun:g,vy:e.vy||3});}break;
   case 'hi':if(CO.role=='h'&&CO.live&&MATE.net){const b=fromH(e.t);if(b&&b.alive&&b!==MATE&&b!==P&&b.phase=='ground')damage(b,e.a,MATE,!!e.h,b.x,b.y+(e.h?1.4:.8),b.z);}break;
   case 'hu':if(CO.role=='g'&&CO.live&&P.alive){const s=fromH(e.s);damage(P,e.a,s,!!e.h);}break;
@@ -3538,9 +3538,11 @@ function navStep(){
     while(NV.i<w.length-1){const q=w[NV.i],n=w[NV.i+1],d=Math.hypot(q.x-P.x,q.z-P.z);
       if(Math.abs(q.y-P.y)<1&&(d<.45||(d<1.6||q.k==n.k)&&sees(n,.42)))NV.i++;else break;}
     if(!NV.s&&T-NV.t>.6&&P.y<=(P.gy||0)+.05&&!sees(w[NV.i])){navBegin();}}
+  // 階段の上の高さまで着いて、そこへまっすぐ歩ける時は、もう「のぼる」とは言わない（周053）
+  {const q=w[NV.i];NV.top=q.k=='うえへ'&&(Math.abs(P.y-q.y)<.35||NV.it.y-P.y<.6&&Math.hypot(NV.it.x-P.x,NV.it.z-P.z)<6);}for(let i=NV.i;i<w.length-1&&i<NV.i+3;i++){const q=w[i];if(q.k!='うえへ')continue;const y=Math.abs(P.y-q.y)<.35&&Math.hypot(q.x-P.x,q.z-P.z)<4?navWalk(P.x,P.z,P.y,q.x,q.z,.3):null;if(y!=null&&Math.abs(y-q.y)<.35){NV.i=i;NV.top=true;}break;}
   return w[NV.i];}
 function lkStep(){
-  if(LK.it&&!LK.it.alive){LK.it=null;hint('武器を 取られた！ つぎの 武器へ',1700);}
+  if(LK.it&&!LK.it.alive){const l=LK.it;LK.it=null;tkLost(l);}   // だれが取ったかを出す: game25.js
   // 10m より遠い時だけ見直す: 4m以内、または 9m以内で今より10m以上近い、まっすぐ行ける武器があれば、一言そえて近い方へ
   if(LK.it&&(T-LK.t>.25||T<LK.t)){LK.t=T;const D=Math.hypot(LK.it.x-P.x,LK.it.z-P.z);if(D>10){let m=null,md=1e9;for(const it of IT)if(it!==LK.it&&gunIt(it)&&Math.abs(it.y-P.y)<1.2){const d=Math.hypot(it.x-P.x,it.z-P.z);if(d>=4&&outZone(it)&&!outZone(LK.it))continue;if((d<4||d<9&&d<=D-10)&&d<md&&navWalk(P.x,P.z,P.y,it.x,it.z,.3)!=null){md=d;m=it;}}
     if(m){navClr();LK.it=m;NV.it=m;hint('近くに 武器がある！',1700);}}}
@@ -3564,7 +3566,7 @@ function arrStep(){
   if(!WAK.act||T-waT>.2||T<waT){waT=T;if(!WAK.act){WAK.act=true;WA.hidden=false;}waScan();}
   cam.updateMatrixWorld();const v=WAV.set(tg.x,tg.y+.55,tg.z).applyMatrix4(cam.matrixWorldInverse),cx=v.x,cz=v.z,back=cz>-.1;
   const f=H/2/Math.tan(cam.fov*Math.PI/360),px=back?0:W/2+cx/-cz*f,py=back?0:H/2-v.y/-cz*f,on=!back&&px>14&&px<W-14&&py>14&&py<H-14;
-  waSmall=on&&near<(waSmall?3.3:3);const how=!back&&via&&WAY[wp.k]||'';
+  waSmall=on&&near<(waSmall?3.3:3);const how=!back&&via&&!NV.top&&WAY[wp.k]||'';
   if(ringStep(tg,on,W,H,Math.round(!via?bd:Math.hypot(wp.x-P.x,wp.z-P.z)+wp.e-wp.f)))return;
   const sz=(D)=>waSmall?[34,34]:D=='d'||D=='u'?[88,how?76:60]:[122,how?42:32];let bx=0,by=0,bD='d',bK='',bs=1e12;
   const tryAt=(D,x,y,k)=>{const[w,h]=sz(D),a=waHit(x,y,w,h,k==waKey||k[0]=='d'&&waKey[0]=='d'?0:6);if(a<bs){bs=a;bx=x;by=y;bD=D;bK=k;}return a==0;};
@@ -3975,6 +3977,71 @@ function kcPlace(){const el=$('kcam');
   KP.i=bi;el.style.left=(bx+w/2).toFixed(1)+'px';el.style.top=by.toFixed(1)+'px';el.style.bottom='auto';
   KP.box=a;KP.at=[bx,by,bx+w,by+h];KP.ui=ui;}
 window.__T24={TUT,KP,tut:()=>selfTut,box:kpBox};
+
+/* ================= 武器を取られた時、だれが取ったかを見せる（周053） ================= */
+// ・案内の目当てが取られた: かならず出す（名前つきの一言＋札）。・目の前（10m以内・見えている・自分もほしい武器）: 札だけ、5秒に1回まで
+// ・札は、取ったベアが画面に見えている間だけ頭の上についていく。壁にかくれたら、最後に見えた所（見えていなければ武器のあった所）で止まる＝壁の向こうは追わない
+// ・見た目だけ。拾う決まり・AI・乱数の順番は変えない（音などが使う乱数は別の物にさしかえる）
+const TK={on:false,t:0,dur:0,a:null,x:0,y:0,z:0,w:0,h:0,ox:0,oy:0,fix:false,last:-99,ls:-9,see:false,fly:[],ev:new Map(),n:0},TKV=new THREE.Vector3();
+const TKE=document.createElement('div');TKE.id='tk';TKE.hidden=true;TKE.innerHTML='<b><i></i><span></span></b><em><svg viewBox="0 0 32 24"><use/></svg>取った！</em><svg class="ar" viewBox="0 0 24 24"><path d="M12 22 3 7h18z"/></svg>';$('hud').appendChild(TKE);
+{const st=document.createElement('style');st.textContent='#tk{position:absolute;left:0;top:0;pointer-events:none;box-sizing:border-box;padding:4px 10px 5px;border-radius:14px;background:rgba(74,15,42,.88);border:2px solid var(--c,#ff8fb8);color:#fff;font-weight:800;white-space:nowrap;line-height:17px;text-align:center}#tk[hidden]{display:none}#tk b{display:flex;align-items:center;justify-content:center;gap:4px;font-size:12px}#tk b i{width:10px;height:10px;border-radius:50%;background:var(--c);border:1.5px solid #fff;box-sizing:border-box}#tk em{display:flex;align-items:center;justify-content:center;gap:4px;font-style:normal;font-size:13px;color:#ffd23f}#tk em svg{width:26px;height:18px;fill:#fff}#tk .ar{position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px;overflow:visible;fill:var(--c,#ff8fb8);stroke:#fff;stroke-width:2;stroke-linejoin:round}#tk.pop{animation:tkp .22s cubic-bezier(.3,1.6,.5,1)}@keyframes tkp{from{scale:.4;opacity:0}}@media (prefers-reduced-motion:reduce){#tk.pop{animation:none}}body.kcm #tk,body.spec #tk{display:none}';document.head.appendChild(st);}
+let tkR=9;const tkRnd=f=>{const o=Math.random;Math.random=()=>{tkR=(tkR*1664525+1013904223)>>>0;return tkR/4294967296;};try{return f();}finally{Math.random=o;}};
+const tkAlly=a=>!!a&&(CO.live&&a===MATE||ally(a));
+// 画面のどこか（うしろなら back）
+function tkPos(x,y,z){const W=VW(),H=VH(),v=TKV.set(x,y,z).applyMatrix4(cam.matrixWorldInverse),f=H/2/Math.tan(cam.fov*Math.PI/360),back=v.z>-.1,px=back?0:W/2-v.x/v.z*f,py=back?0:H/2+v.y/v.z*f;
+  return{back,cx:v.x,px,py,on:!back&&px>10&&px<W-10&&py>10&&py<H-10};}
+const tkSee=(x,y,z)=>tkPos(x,y,z).on&&los(cam.position.x,cam.position.y,cam.position.z,x,y,z);
+function tkTaken(a,it){
+  if(a===P||!GUNS.includes(it.k)||state!='play'||P.phase!='ground'||!P.alive)return;
+  if(TK.ev.size>40)TK.ev.clear();TK.ev.set(it,a);
+  const d=Math.hypot(it.x-P.x,it.z-P.z);if(d>45)return;
+  a.wob=1;S.add(it.m);TK.fly.push({m:it.m,a,t:0,x:it.m.position.x,y:it.m.position.y,z:it.m.position.z,s:it.m.scale.x});
+  tkRnd(()=>soundAt('pop',it.x,it.z,.8));
+  if(it===LK.it||d>10||T-TK.last<5&&T>=TK.last||P.car||!wants(P,it))return;   // 目当ては tkLost が出す
+  cam.updateMatrixWorld();if(tkSee(it.x,it.y+.5,it.z))tkShow(a,it,1.5);}
+// 協力のゲスト: 「消えた」の知らせだけが来るので、すぐ近くのベアを取った相手とみる
+const tkWho=it=>{let b=null,m=2.5;for(const o of A){if(o===P||!o.alive||o.phase!='ground'||Math.abs(o.y-it.y)>2)continue;const d=Math.hypot(o.x-it.x,o.z-it.z);if(d<m){m=d;b=o;}}return b;};
+function tkNet(it){const a=tkWho(it);if(a)tkTaken(a,it);}
+function tkLost(it){const a=TK.ev.get(it)||tkWho(it);
+  hint(a?tkAlly(a)?a.name+'（なかま）が 取った！ つぎの 武器へ':a.name+'に 取られた！ つぎの 武器へ':'武器を 取られた！ つぎの 武器へ',1900);vib(12);
+  cam.updateMatrixWorld();tkShow(a,it,tkSee(it.x,it.y+.5,it.z)?1.9:2.4);waT=T-1;}
+function tkShow(a,it,dur){
+  Object.assign(TK,{on:true,t:0,dur,a,x:it.x,y:it.y+1,z:it.z,fix:false,last:T,see:false,ls:-9,key:0});TK.n++;
+  TKE.style.setProperty('--c',tkAlly(a)?'#39b8ff':a?'#'+a.col.toString(16).padStart(6,'0'):'#ff8fb8');
+  TKE.querySelector('span').textContent=a?a.name+(tkAlly(a)?'（なかま）':''):'だれか';TKE.querySelector('use').setAttribute('href',WP[it.k].ic);
+  TKE.hidden=false;TKE.classList.remove('pop');void TKE.offsetWidth;TKE.classList.add('pop');TK.w=TKE.offsetWidth;TK.h=TKE.offsetHeight;TKE.style.opacity=1;waScan();}
+function tkOff(){if(TK.on){TK.on=false;TKE.hidden=true;}}
+function tkStep(dt){
+  for(let i=TK.fly.length-1;i>=0;i--){const f=TK.fly[i];f.t+=dt/.24;const k=Math.min(1,f.t),e=k*k*(3-2*k);
+    f.m.position.set(f.x+(f.a.x-f.x)*e,f.y+(f.a.y+1.1-f.y)*e+Math.sin(k*Math.PI)*.9,f.z+(f.a.z-f.z)*e);f.m.scale.setScalar(f.s*(k<.5?1+k*.6:Math.max(.05,1.3-(k-.5)*2)));
+    if(k>=1){S.remove(f.m);TK.fly.splice(i,1);}}
+  if(!TK.on)return;TK.t+=dt;if(TK.t>=TK.dur||state!='play'||!P.alive||P.phase!='ground'){tkOff();return;}
+  cam.updateMatrixWorld();const a=TK.a,W=VW(),H=VH();
+  if(T-TK.ls>.1||T<TK.ls){TK.ls=T;TK.see=!!a&&a.alive&&tkSee(a.x,a.y+1.5,a.z);if(!WAK.act)waScan();}
+  if(TK.see&&a.alive){TK.x=a.x;TK.y=a.y+(inKart(a)?2.4:2);TK.z=a.z;}
+  const q=tkPos(TK.x,TK.y,TK.z),w=TK.w+16,h=TK.h+16;let gx,gy;
+  // 横の画面の外は高さを決めておく（向きを変えるたびに札が上下にとばない）
+  if(q.on){gx=q.px;gy=q.py-h/2-4;}else if(q.back||Math.abs(q.px-W/2)/W>=Math.abs(q.py-H/2)/H){const s=(q.back?q.cx:q.px-W/2)<0?-1:1;gx=W/2+s*W;gy=H*.4;}else{gx=q.px;gy=q.py;}
+  gx=Math.max(w/2+7,Math.min(W-w/2-7,gx));gy=Math.max(h/2+7,Math.min(H-h/2-7,gy));
+  // よける物: ボタン・説明（waB）と、つぎの武器の札・輪、取ったベアの体
+  const bx=[];if(WAK.act&&!WA.hidden)for(const e of WA.className.startsWith('kg')?[WAL,$('wat'),RGE]:[WA]){const r=e.getBoundingClientRect();if(!r.width)continue;let b=ROT.on?[r.top,innerWidth-r.right,r.bottom,innerWidth-r.left]:[r.left,r.top,r.right,r.bottom];
+    if(e===RGE)b=[RG.x-RG.R-10,RG.y-RG.R-10,RG.x+RG.R+10,RG.y+RG.R+10];bx.push(b);}
+  if(TK.see){const b=kpBox(a.x,a.y,a.z,.5,1.9);if(b)bx.push(b);}
+  const bad=(x,y)=>{let s=waHit(x,y,w,h,0);for(const b of bx){const u=Math.min(x+w/2,b[2])-Math.max(x-w/2,b[0]),v=Math.min(y+h/2,b[3])-Math.max(y-h/2,b[1]);if(u>0&&v>0)s+=u*v;}return s;};
+  let ox=0,oy=0;
+  if(bad(gx,gy)>0){let m=1e12;const kx=TK.fix?TK.ox:0,ky=TK.fix?TK.oy:0;
+    if(TK.fix&&(kx||ky)&&bad(gx+kx,gy+ky)==0&&Math.hypot(kx,ky)<150){ox=kx;oy=ky;}
+    else for(let j=-24;j<=24;j++)for(let i=-10;i<=10;i++){const c=Math.hypot(i*16,j*12)+Math.hypot(i*16-kx,j*12-ky)*.2;if(c>=m||c>330)continue;const b=bad(gx+i*16,gy+j*12)*6;if(b+c<m){m=b+c;ox=i*16;oy=j*12;}}}
+  const k=TK.fix?Math.min(1,dt*14):1;TK.ox+=(ox-TK.ox)*k;TK.oy+=(oy-TK.oy)*k;if(bad(gx+TK.ox,gy+TK.oy)>0){TK.ox=ox;TK.oy=oy;}TK.fix=true;
+  const x=gx+TK.ox,y=gy+TK.oy;
+  // 矢印: 札のふちから、相手（画面の外ならその向き）へ
+  const dx=q.back?(q.cx<0?-1:1):q.px-x,dy=q.back?0:q.py-y,l=Math.hypot(dx,dy)||1,ux=dx/l,uy=dy/l,r=Math.min((TK.w/2+5)/Math.max(.001,Math.abs(ux)),(TK.h/2+5)/Math.max(.001,Math.abs(uy)));
+  TKE.style.translate=`${Math.round(x-TK.w/2)}px ${Math.round(y-TK.h/2)}px`;TKE.lastElementChild.style.transform=`translate(${(ux*r).toFixed(1)}px,${(uy*r).toFixed(1)}px) rotate(${Math.round(Math.atan2(uy,ux)*180/Math.PI-90)}deg)`;
+  TKE.style.opacity=Math.min(1,(TK.dur-TK.t)/.25).toFixed(2);TK.at=[x,y,q.on,q.back];}
+const _take25=takeItem;takeItem=function(a,it){const r=_take25(a,it);if(r&&!a.isP)tkTaken(a,it);return r;};
+const _up25=update;update=function(dt){_up25(dt);tkStep(dt);};
+const _st25=start;start=function(...a){tkOff();for(const f of TK.fly)S.remove(f.m);TK.fly.length=0;TK.ev.clear();TK.last=-99;return _st25(...a);};
+window.__T25={TK,el:TKE};
 }
 </script>
 </body></html>

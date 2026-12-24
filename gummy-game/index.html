@@ -361,8 +361,8 @@ const ST=[
   b:[...tw(470,6,'c',40,50),[300,0,60,40,'s']],e:[[490,300,'h'],[330,40],[400,0,'w'],[560,0,'p']]},
  {n:'王の間の前',hint:'ボスの前の大部屋。全部の力を使おう',bag:['sour','shige','fettu','planet','kororo'],
   b:[...tb(320,260,80,'h','c'),...cg(380,140,70,'h',98)],e:[[450,98,'h'],[360,0,'h'],[450,0,'z'],[540,0,'h'],[560,180]]},
- {n:'虫歯キング',hint:'最後のボス！ 体力が多い。強いグミで畳みかけろ',bag:['planet','shige','bear','fettu','ramune','sour'],boss:1,
-  b:[[330,0,30,140,'h'],[550,0,30,140,'h'],[320,140,270,20,'h'],[420,160,70,40,'s']],e:[[455,0,'k'],[360,160,'h'],[550,160,'h'],[290,0,'c']]},
+ {n:'虫歯キング',hint:'最後のボス！ 王さまは 鉄の柱の間。低く うっても とどかないぞ',bag:['planet','shige','bear','fettu','ramune','sour'],boss:1,
+  b:[[340,0,26,200,'m'],[550,0,26,200,'m'],[300,200,106,18,'h'],[510,200,100,18,'h']],e:[[456,0,'k'],[345,218,'h'],[578,218,'h'],[290,0,'c']]},
  // ---- 練習 ----
 
  // ---- エリア4 ソーダの海：しかけ登場 ----
@@ -733,7 +733,7 @@ const ST=[
 const areaOf=i=>AREA.filter(a=>i>=a.from).length-1;
 const NSTG=ST.length-1;
 // 各面の最小グミ数（ソルバーで出した値）。この数以下でクリアした時だけ ★3（パーフェクト）
-const PAR=[1,1,1,1,1,1,1,1,1,2,2,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,2,1,1,3,1,1,1,1,1,2,1,1,1,2,2,1,1,1,1,1,1,2,1,2,1,1,1,2,2,2,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,2,2,2,5,1,1,1,1,2,1,1,2,2,1,2,2,3,1,1,3,1,1,1,1,1,1,1,2,1,2,1,1,1,1,1,2,2,2,2,2,1,2,2,2,2,1,1,1,1,1,2,2,1,3,1,2,1,1,2,3,1,1,1,1,2,2,1,2,1,1,1,1,2,1,1,3,1,2,2,1,1,1,2,1,2,1,3,3,1,1,1,2,1,1,2,1,3,3,3,2,1,2,3,2,3,4,1,5,1,1,1,1,1,2,2,2];const parOf=i=>Math.max(1,Math.min(PAR[i]||ST[i].bag.length,ST[i].bag.length));
+const PAR=[1,1,1,1,1,1,1,1,1,2,2,1,1,1,1,2,1,1,1,1,1,1,1,2,1,1,2,1,1,3,1,1,1,1,1,2,1,1,1,2,2,1,1,1,1,1,1,2,1,2,1,1,1,2,2,2,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,2,2,2,5,1,1,1,1,2,1,1,2,2,1,2,2,3,1,1,3,1,1,1,1,1,1,1,2,1,2,1,1,1,1,1,2,2,2,2,2,1,2,2,2,2,1,1,1,1,1,2,2,1,3,1,2,1,1,2,3,1,1,1,1,2,2,1,2,1,1,1,1,2,1,1,3,1,2,2,1,1,1,2,1,2,1,3,3,1,1,1,2,1,1,2,1,3,3,3,2,1,2,3,2,3,4,1,5,1,1,1,1,1,2,2,2];const parOf=i=>Math.max(1,Math.min(PAR[i]||ST[i].bag.length,ST[i].bag.length));
 const EK={n:{r:18,hp:5},h:{r:18,hp:9},b:{r:30,hp:20},k:{r:34,hp:28},f:{r:18,hp:5},w:{r:18,hp:5},p:{r:18,hp:5},d:{r:20,hp:8},z:{r:20,hp:4},c:{r:18,hp:6}};
 // 敵の種類（初登場のステージで紹介）
 const EN={h:'ヘルメット菌：かたい。重い一撃や爆発で',f:'ふうせん菌：風船を割ると落ちる',w:'てくてく菌：足場の上を歩きまわる',p:'ぴょんぴょん菌：リズムに合わせて跳ねる',d:'たて菌：正面のアメの盾でガード。上や後ろ、爆発でねらえ',z:'ばくだん菌：倒すと大爆発。まわりを巻きこむ',c:'ナース菌：ターンの終わりに仲間を回復。先に倒そう'};
@@ -1437,12 +1437,24 @@ const rideX=(o,y)=>o.x-(o.ra?Math.sin(o.ra)*(y-o.ry):0);
 function drawOnPlate(b){if(b.ra)return ridden(b,drawBlock);let d=0;if(!b.fix&&b.vy===0)for(const p of B)if(p.t==='p'&&p.on&&(b.t!=='r'||b.pl===p)&&Math.abs(b.y+b.h-p.y)<3&&b.x+b.w>p.x+3&&b.x<p.x+p.w-3)d=(p.dn||0)*4;if(!d)return drawBlock(b);ctx.save();ctx.translate(0,d);drawBlock(b);ctx.restore()}
 function plateCount(){const pl=B.filter(b=>b.t==='p');if(pl.length<2)return;const n=pl.filter(p=>p.on).length,all=n===pl.length;for(const d of DOPEN?DOORS:B.filter(b=>b.t==='d')){const x=d.x+d.w/2,y=d.y+36;ctx.save();ctx.fillStyle=all?'#3fc47c':n?'#fff3b8':'#fff';ctx.strokeStyle=all?'#14693d':'#b07d00';ctx.lineWidth=2.5;rr(ctx,x-27,y-16,54,32,16);ctx.fill();ctx.stroke();ctx.fillStyle=all?'#fff':'#5a3a00';ctx.font='21px Mochiy Pop One,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(n+'/'+pl.length,x,y+1);ctx.restore()}}
 function drawDoorOpen(b){ctx.save();ctx.globalAlpha=.55;ctx.strokeStyle='#d9304f';ctx.lineWidth=2.5;ctx.setLineDash([6,5]);rr(ctx,b.x+1,b.y+1,b.w-2,b.h-2,4);ctx.stroke();ctx.restore()}
-// もう何も起きない弾：能力がなく、残りの物が全部 右にあって止まっていて、弾は左へ はねていくだけ。3秒すぎたら次を撃てるようにする（25面で約8秒 待っていた）
-// 時間で動く物（動く台・歩く敵・風・じしゃく など）がある面と、対戦・協力では使わない＝結果は変わらない
-function goneL(p){if(VS||!(p.vx<0)||p.main&&!p.used&&GU[p.k].tap||P.some(q=>q!==p)||WD.length||MG.length||WP.length||BB.length||CN.length||PEN.length||BOOM.length)return 0;const x=p.x+p.r+20;
- return[...B,...OFF,...DOORS].every(b=>b.dead||!b.mv&&!b.vx&&!b.vy&&b.t!=='v'&&b.x>x)&&E.every(e=>e.dead||!e.vx&&!e.vy&&!e.bal&&e.k!=='w'&&e.k!=='p'&&!(e.sour>0)&&!(e.weak>0)&&e.x-e.r>x)&&[...GM.map(a=>a.x-a.L),...SH.map(q=>q.x-30),...WT.map(w=>w.x),...DF.map(d=>Math.min(d.x1,d.x2)-10)].every(v=>v>x)}
+// もう何も起きない弾：左へ はねていくだけで、これから当たる物も 曲げる物もない。タップの力（届く広さは TR）でも何も変わらない
+// leftX＝敵・物・しかけが これから先に いちばん左まで来る所（動く物は、動く はばの左はし。c＝全部 止まっている時は 今の場所）。TR に ない ラムネボトルグミは、アタリで もう1本ふえるので いつまでも「意味がある」
+const TR={kororo:125,shige:190,pure:200,planet:290,fettu:175,marosh:130,bear:75,ninja:0,poi:0,tsubu:0};
+const leftX=c=>Math.min(...[...B,...OFF,...DOORS].filter(b=>!b.dead).map(b=>b.mv?b.mv.x0-Math.abs(b.mv.dx):!c&&(b.t==='r'||b.vx)?Math.min(b.x,SX+60):b.x),...E.filter(e=>!e.dead).map(e=>(e.bal?e.bx-Math.abs(e.dx||0):c?e.x:Math.min(e.x,SX+140))-e.r),...PEN.map(q=>q.px-q.L-q.r),...GM.map(a=>a.x-a.L),...SH.map(q=>q.x-30),...WT.map(w=>w.x),...WD.map(w=>w.x),...DF.map(d=>Math.min(d.x1,d.x2)-10),...FI.map(c=>c.x-16),...MG.map(m=>m.x-m.R),...CN.map(c=>c.x-60),...WP.map(w=>Math.min(w.ax,w.bx)-32),...BB.map(b=>Math.min(b.x,b.x+b.dx)-60));
+function idleL(p,c){if(!(p.vx<0)||p.pull>0||p.whip>0||p.stuck||p.bub||p.gum)return 0;let R=p.r;
+ if(p.main&&!p.used&&GU[p.k].tap){if(!(p.k in TR))return 0;R=Math.max(R,TR[p.k]);
+  if(p.k==='poi'||p.k==='tsubu'){/* 分かれた粒が 右へ飛びうる急な角度の間は まだ */if(-p.vx<(p.k==='poi'?.35:.7)*Math.sqrt(p.vy*p.vy+2*GR*Math.max(0,G-p.y)))return 0}}
+ return p.x+R+20<leftX(c)}
+// 弾を早く終えてよいか。時間で動く物・はたらく物（動く台・歩く敵・風・じしゃく など）がある面と、対戦・協力では使わない＝結果は変わらない
+let mvN=0;/* 前のコマで 何かが動いたか */
+const calmW=()=>!(VS||mvN||WD.length||MG.length||WP.length||BB.length||CN.length||PEN.length||BOOM.length)&&[...B,...OFF,...DOORS].every(b=>b.dead||!b.mv&&!b.vx&&!b.vy&&b.t!=='v')&&E.every(e=>e.dead||!e.vx&&!e.vy&&!e.bal&&e.k!=='w'&&e.k!=='p'&&!(e.sour>0)&&!(e.weak>0));
+// 画面の左へ見えなくなったら すぐ、見えている間は 床についた所で けむりを出して終わる。早く終えられない面でも、見えない弾に「タップで…！」は出さない
+function goneL(p){if(VS||state!=='fly'||won)return;const calm=calmW();if(!idleL(p,calm)){p.go=0;return}const out=p.x+p.r<-ox/sc-4;p.go=(p.go||0)+1;
+ if(p.main&&(out||p.go>12))cueOff();
+ if(P.some(q=>q!==p&&q.alive)||!calm)return;
+ if(out)p.alive=0;else if((p.go>20||p.t>180)&&p.ft===p.t){p.alive=0;for(let i=-2;i<3;i++)FX.push({puff:1,x:p.x+i*7,y:G-6,vx:i*1.1,vy:-1.2+Math.abs(i)*.3,l:24,c:'rgba(255,255,255,.95)',s:13,rot:0})}}
 function stepP(p){
- if(p.gum&&gumTick(p))return;stepP1(p);if(p.gum&&p.alive&&p.gum.q){gumLook(p);gumMid(p)}}
+ if(p.gum&&gumTick(p))return;stepP1(p);if(p.gum&&p.alive&&p.gum.q){gumLook(p);gumMid(p)}if(p.alive&&p.vx<0)goneL(p)}
 function stepP1(p){
  const g=GU[p.k];p.t++;if(p.sq>0)p.sq=Math.max(0,p.sq-.03);
  if(p.stuck){p.st--;if(p.st<=0){blast(p.x,p.y,145,7,1.3,'#ffc27a');p.alive=0;callout(p.x,p.y-30,'果汁はじける！',g.c)}return}
@@ -1530,8 +1542,7 @@ function stepP1(p){
    if(p.ghost&&!p.used)p.ghost=0;
    if(p.stomp){blast(p.x,G-10,130,7,1.4,'#e8dcf5');p.stomp=0;callout(p.x,G-50,'ずしん！','#9a7ac8')}
    if(p.vy>3){p.sq=Math.min(.35,p.vy/30);sfx(p.k==='tough'?'boing':'thud')}
-   p.y=G-p.r;if(p.vy>0)p.vy=-p.vy*p.e;p.vx*=.96;
-   if(p.t>180&&goneL(p)){p.alive=0;for(let i=-2;i<3;i++)FX.push({puff:1,x:p.x+i*7,y:G-6,vx:i*1.1,vy:-1.2+Math.abs(i)*.3,l:24,c:'rgba(255,255,255,.95)',s:13,rot:0});return}
+   p.y=G-p.r;if(p.vy>0)p.vy=-p.vy*p.e;p.vx*=.96;p.ft=p.t;
    if(p.whip>0)p.vy=Math.min(p.vy,0);
   }
   if(p.x+p.r>W+5&&p.vx>0){p.vx=-p.vx*p.e;p.x=W+5-p.r}
@@ -1667,7 +1678,7 @@ function step(){
  const q0=won&&state==='result',k0=shake;hush=q0;/* 結果のうしろで動き続ける物は、音とゆれを出さない */
  if(wonS){slow=wonS;wonS=0}
  coopStep();clueIn();P.forEach(stepP);const PP=P;P=P.filter(p=>p.alive);
- const mv=physWorld();clueOut(PP);hush=false;if(q0)shake=Math.min(shake,k0);if(won)cueOff();B=B.filter(b=>!b.dead);tiltStep();E.forEach(eyeStep);
+ const mv=mvN=physWorld();clueOut(PP);hush=false;if(q0)shake=Math.min(shake,k0);if(won)cueOff();B=B.filter(b=>!b.dead);tiltStep();E.forEach(eyeStep);
  if(zhold>0){zhold--;zp+=(zt-zp)*.12}
  FX.forEach(f=>{f.l--;if(f.heal){f.y-=.8}else if(!f.ring&&!f.die){if(f.puff){f.vx*=.88;f.vy*=.88;f.s*=1.04}else if(!f.ng)f.vy+=.22;f.x+=f.vx;f.y+=f.vy;f.rot+=.2}});FX=FX.filter(f=>f.l>0);
  TX.forEach(t=>{t.l--;const a=-300*(t.s-1)-20*t.v;t.v+=a/60;t.s+=t.v/60;t.y-=.4});TX=TX.filter(t=>t.l>0);

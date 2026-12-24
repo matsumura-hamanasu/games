@@ -123,8 +123,6 @@ html:not(.back):not(.hasday) .snd{top:calc(env(safe-area-inset-top,0px) + 4px)}
 /* 前回のゲームは分からないが、今日の問題は出る人（古い記録だけの人）も .back と同じ低い見出しに */
 html.hasday:not(.back) header{padding:8px 20px 34px}html.hasday:not(.back) h1{font-size:24px;text-shadow:0 3px 0 #d93a6c}html.hasday:not(.back) .bears{display:none}html.hasday:not(.back) main{padding-top:10px}
 html.hasday:not(.back) .ggfb-fab{top:calc(env(safe-area-inset-top,0px) + 2px)!important}html.hasday:not(.back) .snd{top:env(safe-area-inset-top,0px)}html.hasday:not(.back) .sndm{top:calc(env(safe-area-inset-top,0px) + 48px)}
-/* 前回のゲームが分からない人は、遊んだことのあるゲームを先に見せる（横だけ） */
-html:not(.back) .g[data-state=cont]{order:-1}
 .g .pic{aspect-ratio:auto;height:104px}}
 /* 今日の問題の段がある時は、2列の絵を少し低くしてボタンに余裕を作る */
 @media (orientation:landscape) and (max-height:500px) and (min-width:700px){.hasday .g .pic{height:88px}}
@@ -207,6 +205,9 @@ const DAY={
  'gumi-bridge':d=>((J('gumi-bridge')||{}).dd||{})[d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()],
  'gummy-stick':d=>((J('kuttsuki-gummy-v1')||{}).daily||{})[`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`]};
 const dayOk=(p,d)=>{let v;try{v=DAY[p](d)}catch(e){}return typeof v==='number'&&v>0};
+/* 「つづき」を1回押すだけで続きの面が始まるゲーム。?go=1 は net/more-games.js が受けて、ホームの「あそぶ」を代わりに押す。
+   ファイトは面の続きがなく、押すとすぐ試合が始まってしまうので、ホームで止める */
+const GO=new Set(['gummy-game','gumi-bridge','gummy-stick','gummy-escape']);
 /* 最後に遊んだゲーム（net/more-games.js が書く）。知らない値やこわれた値は使わない */
 const LAST=()=>{const o=J('gg_last');return o&&typeof o==='object'&&G.some(g=>g.p===o.g)?{g:o.g,t:+o.t||0}:null};
 const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
@@ -231,14 +232,17 @@ function render(){
  const L=LAST(),last=L&&L.g;
  const S=G.map(g=>stat(g,last));
  const first=!S.some(s=>s.played);
- /* 前回のゲームだけ一番上へ。ほかの並びは変えない */
- const O=G.map((g,k)=>k).sort((a,b)=>(G[b].p===last)-(G[a].p===last)||a-b);
+ /* 前回のゲームだけ一番上へ。ほかの並びは変えない。
+    前回が分からない人（古い記録だけの人）は、つづきがあるゲーム→ぜんぶクリアしたゲーム→まだのゲームの順。「つづき」を最初の画面に入れるため */
+ const full=k=>G[k].all>0&&S[k].n>=G[k].all;
+ const rank=k=>last?+(G[k].p!==last):S[k].played?+full(k):2;
+ const O=G.map((g,k)=>k).sort((a,b)=>rank(a)-rank(b)||a-b);
  document.documentElement.classList.toggle('back',!!last);
  document.getElementById('list').innerHTML=O.map((k,i)=>{
-  const g=G[k],{n,played}=S[k],rec=first&&g.p===FIRST,prev=g.p===last,done=g.all>0&&n>=g.all,main=last?prev:played||rec;
+  const g=G[k],{n,played}=S[k],rec=first&&g.p===FIRST,prev=g.p===last,done=full(k),main=last?prev:played||rec;
   const tags=g.t.slice();
   if(n>0)tags[0]=g.all?`${n}/${g.all} クリア`:`${n}回プレイ`;
-  return `<a class="g${rec||prev?' rec':''}" href="./${g.p}/" data-game="${g.p}" data-state="${played?'cont':'new'}">`+
+  return `<a class="g${rec||prev?' rec':''}" href="./${g.p}/${played&&!done&&GO.has(g.p)?'?go=1':''}" data-game="${g.p}" data-state="${played?'cont':'new'}">`+
    `<div class="pic"><img src="./${g.p}/thumb.webp" alt="${esc(g.alt)}" width="640" height="240" ${i>1?'loading="lazy" ':''}decoding="async">`+
    (prev?'<span class="mark rec">前回のゲーム</span>':done?'<span class="mark cont">ぜんぶクリア</span>':played?`<span class="mark cont">${PLAY}つづきから</span>`:rec?'<span class="mark rec">まずはこれ</span>':'')+`</div>`+
    `<div class="tx"><h2 class="jp">${wb(g.n)}</h2><p class="jp">${wb(g.d)}</p>`+

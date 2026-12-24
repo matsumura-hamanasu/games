@@ -54,7 +54,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stro
 #hero{width:min(84vw,46vh,380px);aspect-ratio:1}
 .homeBtns{display:grid;gap:12px}
 .homeRow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.homeRow .btn2{display:flex;align-items:center;justify-content:center;gap:8px}
+.homeRow .btn2{display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
 .homeRow .btn2 b{font-size:.7rem;background:var(--acc);color:#fff;border-radius:9px;padding:0 6px;line-height:18px}
 /* マップ */
 #mapList{flex:1;overflow-y:auto;overflow-x:hidden;margin:0 -14px;padding:4px 14px 30px;scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-y}
@@ -89,7 +89,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stro
 .cchip canvas{width:26px;height:26px}
 .cols.two .cchip{height:27px;padding:0 8px 0 2px;gap:2px;font-size:.9rem}
 .cols.two .cchip canvas{width:24px;height:24px}
-@media(max-width:340px){.goal{padding-left:10px}.moves{min-width:56px}.goal .lv{gap:4px;font-size:.64rem}.goal .lv b{font-size:.95rem}}
+@media(max-width:340px){.homeRow .btn2{gap:3px;font-size:.85rem}.homeRow .btn2 b{font-size:.6rem;padding:0 4px}.goal{padding-left:10px}.moves{min-width:56px}.goal .lv{gap:4px;font-size:.64rem}.goal .lv b{font-size:.95rem}}
 .cchip.ok{background:var(--acc);color:#fff}
 .cchip.pop{animation:pop .45s var(--ease)}
 @keyframes pop{30%{transform:scale(1.25)}60%{transform:scale(.92)}}
@@ -192,7 +192,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stro
   <div id="heroWrap"><canvas id="hero"></canvas></div>
   <div class="homeBtns">
     <button class="btn" data-a="play" id="playBtn">あそぶ<small id="playSub">ステージ 1-1</small></button>
-    <div class="homeRow"><button class="btn2" data-a="map"><svg class="i" viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>ステージ</button><button class="btn2" data-a="daily"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>まいにち<b id="dNew" hidden>NEW</b></button></div>
+    <div class="homeRow"><button class="btn2" data-a="map"><svg class="i" viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>ステージ</button><button class="btn2" data-a="daily"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>今日の問題<b id="dNew" hidden>NEW</b></button></div>
   </div>
 </section>
 <section class="screen" id="map" hidden>
@@ -880,7 +880,7 @@ const GB=new Board($('cv'),{pad:20,onLayout:()=>{if(!GB.wait)scene()}});boards.a
 let G={i:0,L:null,used:0,hint:3,hinted:false,over:false,extra:0,daily:null};
 let startT=0;
 function startLevel(i,daily){partyEnd();const L=daily?DAILY[daily.k]:LV[i];G={i,L,used:0,hint:3,hinted:false,over:false,extra:0,daily};const g=G;hintGuard();hideHand();tipOff();hintAsk(false);if($('toast').textContent==='かんがえちゅう…')$('toast').classList.remove('on');
- GB.th=daily?null:TH[L.w];GB.wait=1;GB.load(L);GB.wait=0;G.n0=colCount();$('wName').textContent=daily?'まいにち':WORLDS[L.w].n;$('lvName').textContent=daily?daily.label:lvName(i);hud(true);fixHud();if(!$('game').hidden)GB.layout();// 札の高さが決まってから 1回だけ置く（後から盤を動かさない）
+ GB.th=daily?null:TH[L.w];GB.wait=1;GB.load(L);GB.wait=0;G.n0=colCount();$('wName').textContent=daily?'今日の問題':WORLDS[L.w].n;$('lvName').textContent=daily?daily.label:lvName(i);hud(true);fixHud();if(!$('game').hidden)GB.layout();// 札の高さが決まってから 1回だけ置く（後から盤を動かさない）
  go('game');
  clearTimeout(startT);startT=setTimeout(()=>{if(G!==g||scr!=='game')return;
   const w=daily?-1:L.w;if(w>=0&&!SV.seen[w]&&(i%10===0)){SV.seen[w]=1;save();showIntro(w,i===0?tutorial:null)}else if(!daily&&i===0)tutorial()},RM?10:300)}
@@ -1100,7 +1100,7 @@ addEventListener('pointerdown',e=>{const p=PT;if(!p||p.t<.3||e.target.closest&&e
 function win(){const g=G,st=starsFor(),wc=!G.daily&&G.i%10===9;if(scr!=='game')return;if(wc){winWorld(st);return}SFX.win();vib([20,40,30]);confetti();
  for(const id in GB.vis){const v=GB.vis[id];v.happy=3;v.pv=0}GB.cur.list.forEach((c,i)=>setTimeout(()=>c.ids.forEach(id=>{const v=GB.vis[id];if(v)v.pv=RM?0:12}),i*90));
  const last=!G.daily&&G.i===LV.length-1;
- setTimeout(()=>{if(G!==g||scr!=='game')return;openSheet(`<div class="ribbon">${G.daily?'まいにち '+G.daily.label:'ステージ '+lvName(G.i)}</div><div class="stars">${[0,1,2].map(k=>k<st?STAR:STAR0).join('')}</div><h2>${['','クリア！','いいね！','かんぺき！'][st]}</h2><p>${G.used}手でクリア（さいたん ${G.L.opt}手）${G.hinted?'・ヒントつき':''}</p>
+ setTimeout(()=>{if(G!==g||scr!=='game')return;openSheet(`<div class="ribbon">${G.daily?'今日の問題 '+G.daily.label:'ステージ '+lvName(G.i)}</div><div class="stars">${[0,1,2].map(k=>k<st?STAR:STAR0).join('')}</div><h2>${['','クリア！','いいね！','かんぺき！'][st]}</h2><p>${G.used}手でクリア（さいたん ${G.L.opt}手）${G.hinted?'・ヒントつき':''}</p>
   <div class="row"><button class="sq" data-a="retry" aria-label="もういちど">${ICON.retry}</button><button class="btn" data-a="next" data-nomodal>${G.daily||last?'ホームへ':'つぎへ'}</button></div>`);
   $('sheet').querySelectorAll('.stars svg').forEach((e,k)=>setTimeout(()=>{e.classList.add('on');if(k<st){SFX.star(k);vib(12)}},RM?0:250+k*220))},RM?100:700)}
 function winWorld(st){const g=G,w=G.L.w,fin=G.i===LV.length-1,nx=WORLDS[(G.i/10|0)+1],rest=LV.filter((_,i)=>!SV.stars[i]).length,sum=LV.reduce((a,_,i)=>a+(SV.stars[i]|0),0),T=t=>`<span>${t}</span>`;vib([20,40,30]);

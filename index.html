@@ -69,7 +69,7 @@ footer{color:var(--sub);font-size:13px;text-align:center;margin-top:20px}
 #st{font-weight:800}
 /* ご意見ボタンはヘッダー右上に置き、スクロールでカードに重ならないようにする（ポータルだけ） */
 .ggfb-fab{position:absolute!important;top:calc(env(safe-area-inset-top,0px) + 12px)!important;bottom:auto!important}
-/* 今日の問題（橋・くっつき）。ゲームの中での呼び名（デイリー／まいにち）をボタンに書き、押した先の見出しとつなげる。1つでもクリアしたことがあるゲームのぶんだけ出す。見出しの文を引っこめた分の高さに入れて、カードを下げない */
+/* 今日の問題（橋・くっつき）。ゲームの中の呼び名も同じ「今日の問題」。見出しで言うので、ボタンにはゲーム名とクリアしたかだけを書く。1つでもクリアしたことがあるゲームのぶんだけ出す。見出しの文を引っこめた分の高さに入れて、カードを下げない */
 .day{margin:0 0 14px}
 .day h2{margin:0 4px 6px;font-size:15px;line-height:1.3;font-weight:800}
 .day h2 span{margin-left:8px;color:var(--sub);font-weight:500;font-size:14px}
@@ -81,7 +81,6 @@ footer{color:var(--sub);font-size:13px;text-align:center;margin-top:20px}
 .day .d>span:first-child{flex:1}
 .day b{display:block;font-size:14px;line-height:1.3;font-weight:800;white-space:nowrap}
 .day small{display:block;font-size:13px;line-height:1.35;color:var(--sub);white-space:nowrap}
-.day small em{margin-right:1px;font-style:normal;font-weight:800;color:var(--ac-d)}
 .day .i{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#ffe6ef;color:var(--ac-d)}
 .day .ok .i{background:#fff;color:#1c7c4a}
 .day .i svg{width:18px;height:18px}
@@ -89,8 +88,8 @@ footer{color:var(--sub);font-size:13px;text-align:center;margin-top:20px}
 /* 題・クマ・「今日の問題」の左はしを同じ線にそろえる（広い画面では中央の列の左はし） */
 .hasday h1{margin-left:max(0px,calc(50% - 376px))}.hasday .bears{justify-content:flex-start;padding-left:max(20px,calc(50% - 376px))}
 @media (max-width:389px){.day small{font-size:12px}.day .d{gap:3px;padding:6px 6px 6px 10px}}
-/* 幅320でも横に2つ並べる。印の✓があるので「済み」は省く */
-@media (max-width:359px){.day .row{gap:8px}.day .d{padding-left:8px}.day .z{display:none}.day .i{width:20px;height:20px}.day .i svg{width:15px;height:15px}}
+/* 幅320でも横に2つ並べる */
+@media (max-width:359px){.day .row{gap:8px}.day .d{padding-left:8px}.day .i{width:20px;height:20px}.day .i svg{width:15px;height:15px}}
 /* 横にしたスマホでは、前回のゲームのボタンが最初の画面に入るように見出しを低くする */
 @media (orientation:landscape) and (max-height:500px){.back header{padding:12px 20px 40px}.back h1{font-size:28px;text-shadow:0 3px 0 #d93a6c}.back .lead,.back .bears{display:none}.back main{padding-top:14px}
 .day:not([hidden]){display:flex;align-items:center;gap:12px;margin-bottom:10px}.day h2{margin:0}.day h2 span{display:block;margin:0}.day .row{flex:1}.day .d{min-height:46px;padding-block:3px}.back.hasday header{padding:8px 20px 34px}.back.hasday h1{font-size:24px}.back.hasday main{padding-top:10px}.back.hasday .ggfb-fab{top:calc(env(safe-area-inset-top,0px) + 2px)!important}}
@@ -137,8 +136,8 @@ footer{color:var(--sub);font-size:13px;text-align:center;margin-top:20px}
 const G=[
  {p:'gummy-game',n:'グミ・ショット',d:'実在グミの能力で|飛ばして、|ブロックと|おじゃまグミを|くずす。',t:['192ステージ','部屋で同時対戦'],c:'#ff5f6d',all:192,alt:'紫のグミをパチンコで飛ばす画面'},
  {p:'gummy-fps',n:'グミファイト サバイバル',d:'グミ島に降りて|武器をひろい、|最後の1体まで|生きのこる|FPS。',t:['サバイバル','チャレンジ32'],c:'#3d7bff',all:0,alt:'3Dのグミ島とタイトル'},
- {p:'gumi-bridge',n:'グミのびーる橋',d:'グミを伸ばして|橋をかけ、|グミンを|ゴールへ。',t:['168ステージ','早解き対戦','デイリーランキング'],c:'#ffb81c',all:168,alt:'がけの間にグミの橋をかけた画面'},
- {p:'gummy-stick',n:'くっつきグミ',d:'スワイプで|全部のグミが|すべる。|同じ色を|くっつけて|ひとかたまりに。',t:['200ステージ','まいにち'],c:'#8a5cff',all:200,alt:'盤面のグミとチョコ'},
+ {p:'gumi-bridge',n:'グミのびーる橋',d:'グミを伸ばして|橋をかけ、|グミンを|ゴールへ。',t:['168ステージ','早解き対戦','今日の問題ランキング'],c:'#ffb81c',all:168,alt:'がけの間にグミの橋をかけた画面'},
+ {p:'gummy-stick',n:'くっつきグミ',d:'スワイプで|全部のグミが|すべる。|同じ色を|くっつけて|ひとかたまりに。',t:['200ステージ','今日の問題'],c:'#8a5cff',all:200,alt:'盤面のグミとチョコ'},
  {p:'gummy-escape',n:'ぷるぷる脱出',d:'グミになって|つぶれて|伸びて、|お菓子工場から脱出。',t:['88ステージ','ランキング','ゴースト'],c:'#1fb3c9',all:88,alt:'工場の床ではねる赤いグミ'}];
 /* どのゲームも記録がない人にだけ出すおすすめ。1回押すだけで始まり、指1本で引っぱって離すだけ、縦持ちのまま遊べる */
 const FIRST='gummy-game';
@@ -164,8 +163,6 @@ const SIDE={
 const DAY={
  'gumi-bridge':d=>((J('gumi-bridge')||{}).dd||{})[d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate()],
  'gummy-stick':d=>((J('kuttsuki-gummy-v1')||{}).daily||{})[`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`]};
-/* ゲームの中のボタンと盤の見出しに出る言葉。ゲーム側で変えたらここも直す */
-const DAYNAME={'gumi-bridge':'デイリー','gummy-stick':'まいにち'};
 const dayOk=(p,d)=>{let v;try{v=DAY[p](d)}catch(e){}return typeof v==='number'&&v>0};
 /* 最後に遊んだゲーム（net/more-games.js が書く）。知らない値やこわれた値は使わない */
 const LAST=()=>{const o=J('gg_last');return o&&typeof o==='object'&&G.some(g=>g.p===o.g)?{g:o.g,t:+o.t||0}:null};
@@ -180,8 +177,8 @@ let dayHtml='',dayT=0;
 function renderDay(){
  const d=new Date(),L=LAST(),A=G.filter(g=>DAY[g.p]&&stat(g,L&&L.g).cleared),el=document.getElementById('day');
  const h=A.length?`<h2 id="dayh">今日の問題<span>${d.getMonth()+1}/${d.getDate()}</span></h2><div class="row">`+A.map(g=>dayOk(g.p,d)
-  ?`<div class="d ok" data-day="${g.p}"><span><b>${esc(g.n)}</b><small><em>${DAYNAME[g.p]}</em> クリア<span class="z">済み</span></small></span><span class="i">${CHECK}</span></div>`
-  :`<a class="d" data-day="${g.p}" href="./${g.p}/?daily=1"><span><b>${esc(g.n)}</b><small><em>${DAYNAME[g.p]}</em> 未クリア</small></span><span class="i">${PLAY}</span></a>`).join('')+'</div>':'';
+  ?`<div class="d ok" data-day="${g.p}"><span><b>${esc(g.n)}</b><small>クリア済み</small></span><span class="i">${CHECK}</span></div>`
+  :`<a class="d" data-day="${g.p}" href="./${g.p}/?daily=1"><span><b>${esc(g.n)}</b><small>未クリア</small></span><span class="i">${PLAY}</span></a>`).join('')+'</div>':'';
  if(h!==dayHtml){el.innerHTML=dayHtml=h;el.hidden=!h;document.documentElement.classList.toggle('hasday',!!h)}
  /* 開いたまま0時をすぎたら新しい日にする */
  clearTimeout(dayT);if(h)dayT=setTimeout(renderDay,new Date(d.getFullYear(),d.getMonth(),d.getDate()+1)-d+500);

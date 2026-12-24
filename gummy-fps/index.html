@@ -239,7 +239,7 @@ body.healing :is(#hstxt,#coach){visibility:hidden}
 @keyframes ld{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
 #berr{font-size:15px;line-height:1.6;max-width:300px}
 #berr .candy{margin:16px auto 0;font-size:18px;min-height:52px;background:linear-gradient(#fff,#fff0f5);color:var(--deep);text-shadow:none}
-@media (prefers-reduced-motion:reduce){.bar i,.logo span,#start,.hand,.nb{animation:none!important}#bn.show{animation:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.bar i,.logo span,#start,.hand,.nb{animation:none!important}#bn.show{animation:bnr 2s forwards}}@keyframes bnr{0%,92%{opacity:1}100%{opacity:0}}
 @media (prefers-reduced-transparency:reduce){.glass,.lite{background:rgba(74,15,42,.9);-webkit-backdrop-filter:none;backdrop-filter:none}}
 
 .chalb{margin-top:12px;min-width:220px}
@@ -433,8 +433,14 @@ body .ggmo-fab{top:auto!important;bottom:calc(var(--sb) + 12px)!important;left:c
 @media (orientation:landscape) and (max-height:500px) and (max-width:820px){#feed{top:calc(var(--tt) + 111px);gap:3px}#feed .kf{height:24px}#feed .kf:nth-child(n+4){display:none}}
 @media (orientation:landscape) and (max-height:500px){body:has(#chgoal:not([hidden])) #feed{top:calc(var(--tt) + 111px);gap:3px}body:has(#chgoal:not([hidden])) #feed .kf{height:24px}body:has(#chgoal:not([hidden])) #feed .kf:nth-child(n+4){display:none}}
 @media (orientation:landscape) and (max-height:350px){#feed,body:has(#chgoal:not([hidden])) #feed{top:calc(var(--tt) + 94px)}#feed .kf:nth-child(n+3){display:none}}
-/* 「のこり ○ 体」は、背の高い縦の画面では倒した記録（4行）の下に出す（周056） */
-@media (orientation:portrait) and (max-width:520px) and (min-height:760px){#bn:has(#bs:empty){top:calc(var(--st) + 294px)}}
+/* 大きい字（のこり○体・嵐・金のベア）は、上の一言の下の1行ぶんを使う（周059）。背の高い縦は記録4行の下。低い縦は、字が出ている約2秒だけ記録を下げて行を減らす。横は一言と照準の間。照準にはかけない */
+@media (orientation:portrait) and (max-width:520px) and (min-height:760px){#bn:has(#bs:empty){top:calc(var(--st) + 298px)}}
+@media (orientation:portrait) and (max-width:520px) and (min-height:760px){#bn{top:calc(var(--st) + 298px)}#bs{margin-top:4px}}
+@media (orientation:portrait) and (max-height:759px){#bn{top:calc(var(--st) + 180px)}#bt{font-size:22px}#bs{margin-top:2px;padding:2px 12px}body.bnn #feed{top:calc(var(--st) + 208px)}body.bnn #feed .kf:nth-child(n+3){display:none}body.bnn:has(#bs:not(:empty)) #feed{top:calc(var(--st) + 236px)}}
+@media (orientation:portrait) and (max-height:619px){#feed .kf:nth-child(n+4),body.bnn #feed .kf:nth-child(n+2),body.bnn:has(#bs:not(:empty)) #feed .kf{display:none}#feed .kf{height:23px}}
+@media (orientation:landscape) and (max-height:500px){#bn{top:calc(var(--tt) + 112px)}#bt{font-size:32px}#bn:has(#bs:not(:empty)) #bt{font-size:24px}#bs{margin-top:2px;padding:2px 12px}}
+@media (orientation:landscape) and (max-height:500px) and (max-width:820px){#bn{padding-left:44px}#bn:has(#bs:not(:empty)) #bt{font-size:21px}}
+@media (orientation:landscape) and (max-height:350px){#bn{top:calc(var(--tt) + 93px)}#bt{font-size:24px}#bn:has(#bs:not(:empty)) #bt{font-size:18px}#bs{font-size:12px;margin-top:0;padding:1px 10px}}
 /* 結果の「ヘッドショット」を1行に。たおした時の札は、せまい画面で左右にはみ出さない */
 .stats{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr)}.stats span{white-space:nowrap}
 @media (max-width:389px){#kpop{font-size:13px;padding-left:10px;padding-right:10px;gap:6px}}
@@ -1910,7 +1916,7 @@ function feed(src,t,head){
   setTimeout(()=>{el.style.opacity=0;setTimeout(()=>el.remove(),450);},4500);
 }
 function bumpEl(id){const e=$(id);e.classList.remove('bump');void e.offsetWidth;e.classList.add('bump');}
-let bnT=0;function banner(t,s=''){const b=$('bn');$('bt').textContent=t;$('bs').textContent=s;b.classList.remove('show');void b.offsetWidth;b.classList.add('show');}
+let bnT=0;function banner(t,s=''){const b=$('bn');$('bt').textContent=t;$('bs').textContent=s;b.classList.remove('show');void b.offsetWidth;b.classList.add('show');document.body.classList.add('bnn');clearTimeout(bnT);bnT=setTimeout(()=>document.body.classList.remove('bnn'),1950);}
 const PINGS=[];function ping(a){if(a.isP)return;PINGS.push({x:a.x,z:a.z,t:1.6});if(PINGS.length>20)PINGS.shift();}
 function hint(t,ms=2600){const h=$('hint');h.textContent=t;h.hidden=false;clearTimeout(h._t);h._t=setTimeout(()=>h.hidden=true,ms);}
 
@@ -3695,7 +3701,7 @@ window.__DB={list:DB,cfg:DBT,pops:()=>dbN,parts,scene:S,clear:dbClear};
 // ② 「もう一回」は気球を省き、武器の近くの上空から落ちる。省いた秒数（QFF）だけ島の時計・気球・ベア・嵐を先に進め、敵との時間関係は変えない
 // ③ 「最高順位！」は同じ参加数（チャレンジは同じステージ）の自分の記録とだけ比べ、最下位では出さない
 const SKIP_AT=.95,QFF=4.5,QY=40,QUMB=13;
-let deadAt=0,deadW='',quick=false,ovLock=0,ovPid=null,mash=false,tapAt=0,mashEnd=0,mashHard=false,mashX=0,mashY=0,tapC=null,qPit=null;
+let deadAt=0,deadW='',quick=false,ovLock=0,ovPid=null,mash=false,tapAt=0,mashEnd=0,tapC=null,qPit=null;
 const skipOk=()=>state=='dead'&&!P.alive&&!teamOn()&&!CO.on;
 const skipReady=()=>skipOk()&&performance.now()-deadAt>=SKIP_AT*1000;
 const dieClr=()=>{for(const t of dieTms)clearTimeout(t);dieTms.length=0;};
@@ -3708,28 +3714,39 @@ const _up20=update;update=function(dt){_up20(dt);
   // カサが開いたら目線を前へもどす（自分で見回したらやめる）。着いた時に武器が正面に見える
   if(P.umbY&&P.phase=='fall'&&state=='play'&&qPit!=null){if(Math.abs(P.pitch-qPit)>1e-4)qPit=null;else if(P.umb)qPit=P.pitch+=(-.16-P.pitch)*Math.min(1,dt*2.6);}
   const h=!skipReady();if(kskip.hidden!==h)kskip.hidden=h;};
-function skipDead(pid){ovPid=pid;tapAt=performance.now();sfx('tap');vib(8);gameOver(false);mash=pid!=null;mashHard=false;}
+function skipDead(pid){ovPid=pid;tapAt=performance.now();sfx('tap');vib(8);gameOver(false);}
 // 見回すためのスワイプでは飛ばさない。短くさわって、ほとんど動かさずに指をはなした時だけ
 addEventListener('pointerup',e=>{const c=tapC;if(!c||c.id!==e.pointerId)return;tapC=null;if(skipReady()&&performance.now()-c.t<400&&Math.hypot(e.clientX-c.x,e.clientY-c.y)<14)skipDead(e.pointerId);},true);
-// 飛ばしたタッチの続き（指をはなす・連打）で、せり上がる結果画面のボタンを押してしまわないようにする。
-// ・連打 = 前のタッチから MASH_GAP ミリ秒たたないタッチが、結果が出る前から続いている間。とぎれた後の1回押しは、いつでもすぐ効く
-// ・飛ばした時の「もう一回」は約0.4秒から効く。「タイトルへ」などは連打が続くかぎり効かない。
-//   ただし、指を80px以上動かしてボタンをねらい直し、結果が出て1.2秒（0.4秒より速い連打の間は3秒）たっても押している人には効かせる（前は、同じ所の連打でも3秒で、0.4秒の間があけばすぐにタイトルへ行った。周056）
-// ・飛ばさずに結果が出た時（優勝・チーム戦・時間切れ）も、撃つための連打が残っていれば「もう一回」もふくめて押さない
-const MASH_GAP=600,FAST=400;let fast=false;
-addEventListener('pointerdown',e=>{const n=e.timeStamp;if(n-tapAt>MASH_GAP)mash=false;fast=n-tapAt<FAST;tapAt=n;if(state!='over'){mashX=e.clientX;mashY=e.clientY;}if(!skipReady())return;ac();tapC={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now()};},true);
+// 飛ばしたタッチの続き（指をはなす・連打）で、せり上がる結果画面のボタンを押してしまわないようにする（周059で作り直し）
+// ・連打 = 前のタッチから MASH_GAP ミリ秒たたないタッチが、結果が出る前から続いている間。とぎれた後の1回押しは、すぐ効く
+// ・ねらった押し = 結果の前の4秒に指を置いた、どの場所からも 80px 以上はなれた所（両手の連打でも、撃つ所・スティックの所は外れる）
+//   連打の間でも、結果から1.2秒（0.4秒より速い連打の間は3秒）たてば効く。連打せずに飛ばした人の「もう一回」は約0.4秒から効く
+// ・撃つ連打と同じ所で 0.6〜1.2秒 あいた時は、端末が重くて間がのびた連打かもしれないので、すぐ効かせず下の「待つ」にする
+// ・まだ効かない間の1回押しは、押した見た目のまま待ち、次のタッチが来なければ効く。来たら取り消し（＝連打では始まらない）
+//   待つのは、ねらった押しの2回目までと、連打せずに飛ばして結果を見てから（0.35秒〜）の1回目だけ。連打の最後の1回では始まらない
+const MASH_GAP=600,FAST=400,RSEE=350,PRE=[];let fast=false,aimed=true,chain=0,dens=0,pre=0,post=0,apost=0,overAt=0,kRep=false,slow=false,qB=null,qT=0;
+{const st=document.createElement('style');st.textContent='#over button.qd,#over button.qd:active{transform:scale(.95);filter:brightness(.88);transition:transform .08s,filter .08s}';document.head.appendChild(st);}
+function qOff(){clearTimeout(qT);if(qB)qB.classList.remove('qd');qB=null;}
+function tapNote(n,x,y,k){const g=n-tapAt,ov=state=='over';qOff();kRep=slow=false;if(ov){post++;aimed=!PRE.some(q=>q.k==k&&(k||Math.hypot(x-q.x,y-q.y)<80));if(aimed)apost++;}
+  if(g>MASH_GAP){slow=ov&&mash&&!aimed&&dens>2&&g<1200;chain=0;if(!slow)mash=false;}fast=g<FAST;tapAt=n;chain++;
+  if(!ov){while(PRE.length&&n-PRE[0].n>4000)PRE.shift();PRE.push({n,x,y,k});}}
+addEventListener('pointerdown',e=>{tapNote(e.timeStamp,e.clientX,e.clientY,0);if(!skipReady())return;ac();tapC={id:e.pointerId,x:e.clientX,y:e.clientY,t:performance.now()};},true);
+addEventListener('keydown',e=>{if(e.code!='Space'&&e.code!='Enter'&&e.code!='NumpadEnter')return;if(e.repeat)kRep=true;else tapNote(e.timeStamp,0,0,1);},true);
 for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(e.pointerId===ovPid){ovPid=null;ovLock=Math.max(ovLock,performance.now()+60);}},true);
-addEventListener('click',e=>{if(state!='over'||!e.isTrusted||!e.target.closest||!e.target.closest('#over'))return;const n=performance.now();
-  if(!e.detail&&n-tapAt>MASH_GAP)mash=false;   // キーボードの Enter は pointerdown が来ないので、ここで連打の終わりを見る
-  const aim=n>=mashEnd+(fast?1800:0)&&Math.hypot(e.clientX-mashX,e.clientY-mashY)>=80;
-  if(n<ovLock||(mash&&!aim&&(mashHard||!e.target.closest('#again')))){e.stopPropagation();e.preventDefault();}},true);
+addEventListener('click',e=>{if(state!='over'||!e.isTrusted||!e.target.closest||!e.target.closest('#over'))return;
+  const n=performance.now(),b=e.target.closest('button'),rep=!e.detail&&kRep;
+  if(!e.detail&&n-tapAt>MASH_GAP)mash=false;   // 読み上げなど、キーもタッチも来ない押し方
+  if(n>=ovLock&&!rep&&(!mash||aimed&&(pre<2&&b&&b.id=='again'||n>=mashEnd+(fast?1800:0)))){qOff();return;}
+  e.stopPropagation();e.preventDefault();if(!b)return;
+  const go=!rep&&(aimed&&apost<3||slow||post<2&&(!mash||pre<2)&&(!e.detail||tapAt-overAt>=RSEE));
+  qOff();qB=b;b.classList.add('qd');qT=setTimeout(()=>{qOff();if(go&&state=='over'&&b.isConnected&&!b.hidden)b.click();},go?Math.max(120,Math.max(tapAt+MASH_GAP,overAt+900)-n):140);},true);
 addEventListener('keydown',e=>{if(!e.repeat&&(e.code=='Space'||e.code=='Enter')&&skipReady()){e.preventDefault();e.stopPropagation();skipDead(null);}},true);
 
 const recKey=n=>CH?'c'+CHI:(teamOn()?'t':'')+n;
 const _go20=gameOver;gameOver=function(win){
   if(state=='over')return;
   dieClr();kskip.hidden=true;$('over').style.pointerEvents='';
-  {const n=performance.now();mash=mashHard=n-tapAt<MASH_GAP;mashEnd=n+1200;ovLock=n+400;}
+  {const n=performance.now();const g=n-tapAt;dens=PRE.filter(q=>n-q.n<2500).length;mash=g<MASH_GAP||g<1200&&dens>2;pre=mash?g<MASH_GAP?chain:dens:0;post=apost=0;overAt=n;mashEnd=n+1200;ovLock=n+400;while(PRE.length&&n-PRE[0].n>4000)PRE.shift();}
   let b0=null;try{b0=localStorage.getItem('gummybr-best');}catch(e){}
   const r=_go20(win);
   const n=teamOn()?new Set(A.filter(o=>!o.out).map(o=>o.team)).size:A.length,rank=win?1:P.rank||2,last=rank>=n;let nb=false;
@@ -3745,7 +3762,7 @@ const _go20=gameOver;gameOver=function(win){
   $('nbest').hidden=!nb;
   if(!win&&lastKiller&&deadW)$('okiller').textContent=$('okiller').textContent.replace('にやられた','の'+deadW.replace('グミ','')+'でやられた').replace(/（のこり (\d+) 体）/,'（のこり$1体）');
   return r;};
-const _tt20=toTitle;toTitle=function(...a){dieClr();kskip.hidden=true;quick=false;return _tt20(...a);};
+const _tt20=toTitle;toTitle=function(...a){dieClr();kskip.hidden=true;quick=false;qOff();return _tt20(...a);};
 
 // 上空から見て平らにあいた地面か（屋根・木箱・塀の上でない）
 function openSky(x,z){if(!pointFree(x,z,.9))return false;for(const[a,b]of[[0,0],[1,0],[-1,0],[0,1],[0,-1]])if(rayStatic(x+a,QY,z+b,0,-1,0,QY+1)<QY-.15)return false;return true;}
@@ -3767,7 +3784,7 @@ function quickDrop(){
   hint('左で行き先を調整できるよ',2200);}
 const _st20=start;start=function(...a){
   const q=quick;quick=false;dieClr();kskip.hidden=true;P.umbY=0;
-  clearTimeout($('chgoal')._t);tapC=null;   // 前の試合の目標表示が落下中に出ないように
+  clearTimeout($('chgoal')._t);tapC=null;qOff();PRE.length=0;$('bn').classList.remove('show');document.body.classList.remove('bnn');   // 前の試合の目標表示が落下中に出ないように
   $('over').style.pointerEvents='none';   // 閉じていく結果画面が、落下のはじめのスティックをふさがないように
   const r=_st20(...a);
   if(q&&state=='play'&&!INDOOR&&!teamOn()&&!CO.on&&route&&P.phase=='fly')quickDrop();
@@ -4050,10 +4067,10 @@ function tkStep(dt){
     if(e===RGE)b=[RG.x-RG.R-10,RG.y-RG.R-10,RG.x+RG.R+10,RG.y+RG.R+10];bx.push(b);}
   if(TK.see){const b=kpBox(a.x,a.y,a.z,.5,1.9);if(b)bx.push(b);}
   const bad=(x,y)=>{let s=waHit(x,y,w,h,0);for(const b of bx){const u=Math.min(x+w/2,b[2])-Math.max(x-w/2,b[0]),v=Math.min(y+h/2,b[3])-Math.max(y-h/2,b[1]);if(u>0&&v>0)s+=u*v;}return s;};
-  let ox=0,oy=0;
+  let ox=0,oy=0;   // すき間なしで置ける所がない時（せまい縦画面）は、ボタン・枠・照準に本当にかかる所を何より避ける（相手の体やすき間より先。周059）
   if(bad(gx,gy)>0){let m=1e12;const kx=TK.fix?TK.ox:0,ky=TK.fix?TK.oy:0;
     if(TK.fix&&(kx||ky)&&bad(gx+kx,gy+ky)==0&&Math.hypot(kx,ky)<150){ox=kx;oy=ky;}
-    else for(let j=-24;j<=24;j++)for(let i=-10;i<=10;i++){const c=Math.hypot(i*16,j*12)+Math.hypot(i*16-kx,j*12-ky)*.2;if(c>=m||c>330)continue;const b=bad(gx+i*16,gy+j*12)*6;if(b+c<m){m=b+c;ox=i*16;oy=j*12;}}}
+    else for(let j=-24;j<=24;j++)for(let i=-10;i<=10;i++){const c=Math.hypot(i*16,j*12)+Math.hypot(i*16-kx,j*12-ky)*.2;if(c>=m||c>330)continue;let b=bad(gx+i*16,gy+j*12)*6;if(b>0&&b+c<m)b+=waHit(gx+i*16,gy+j*12,TK.w,TK.h,0)*40;if(b+c<m){m=b+c;ox=i*16;oy=j*12;}}}
   const k=TK.fix?Math.min(1,dt*14):1;TK.ox+=(ox-TK.ox)*k;TK.oy+=(oy-TK.oy)*k;if(bad(gx+TK.ox,gy+TK.oy)>0){TK.ox=ox;TK.oy=oy;}TK.fix=true;
   const x=gx+TK.ox,y=gy+TK.oy;
   // 矢印: 札のふちから、相手（画面の外ならその向き）へ

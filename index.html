@@ -132,6 +132,35 @@ html.hasday:not(.back) .ggfb-fab{top:calc(env(safe-area-inset-top,0px) + 2px)!im
 .g{display:grid;grid-template-columns:40% minmax(0,1fr)}
 .g .pic{height:auto;min-height:100%}
 .g .pic img{position:absolute;inset:0}}
+/* 2回目からの一覧の低いカード（.s）: 絵を左、文を右に。前回のゲームのすぐ下に「次はこれ」と「つづき」を最初の画面のうちに入れるため。
+   前回のゲームが全面クリアずみ（.full）で途中の作がある時は、前回のカードも低くして「つづき」を先に見せる */
+.list .g.s{display:grid;grid-template-columns:36% minmax(0,1fr)}
+.g.s .pic{aspect-ratio:auto;min-height:96px}
+.g.s .pic img{position:absolute;inset:0}
+.g.s .mark{left:6px;top:6px;padding:0 8px;font-size:12px}
+.g.s .tx{align-content:center;gap:4px 8px;padding:9px 10px 11px 12px}
+.g.s h2{font-size:17px}
+.g.s .why{font-size:13px;line-height:1.4}
+.g.s .d1{display:none}
+.g.s .tags{margin:0}.g.s .tags span:nth-child(n+2){display:none}
+.g.s .go{grid-column:2;margin:0;padding:0 14px 0 10px}
+/* 幅がせまい時は、クリア数の字が切れないよう、低いカードのボタンは字だけにする */
+@media (max-width:389px),(orientation:landscape) and (max-height:500px) and (max-width:759px){.g.s .go svg{display:none}.g.s .go{padding:0 12px}.g.s .tags span{padding:3px 7px;font-size:11px}}
+@media (max-width:359px){.list .g.s{grid-template-columns:33% minmax(0,1fr)}.g.s .mark{left:4px;gap:2px;padding:0 6px;font-size:11px;white-space:nowrap}.g.s .mark svg{width:10px;height:10px}.g.s .tx{gap:4px 6px;padding-inline:10px 8px}.g.s h2{font-size:15px}.g.s .go{font-size:14px;padding:0 11px}
+.list.nx{gap:11px}.list.nx .g:first-child:not(.s) .d1{display:none}.list.nx .g:first-child:not(.s) .tx{padding:9px 12px 11px}}
+/* 2列の時: 前回のゲームの右に、低いカードを2枚重ねる。低いカードが1枚だけ（.solo）なら、ふつうの形で横に並べる */
+@media (min-width:700px),(orientation:landscape) and (max-height:500px) and (min-width:480px){
+.list.nx{grid-template-columns:1fr 1fr;align-items:start}
+.list.nx:not(.solo):not(.full) .g:first-child{grid-row:span 2}
+.list.nx:not(.full) .g:nth-child(-n+3){align-self:stretch}
+.list.nx .g:not(.s),.list.nx.solo .g.s{display:block}
+.list.nx .g:not(.s) .pic img,.list.nx.solo .g.s .pic img{position:static}
+.list.solo .g.s .pic{aspect-ratio:8/3;min-height:0}
+.list.solo .g.s h2{font-size:20px}}
+@media (orientation:landscape) and (max-height:500px) and (min-width:480px){
+.list.nx .g:not(.s) .pic,.list.solo .g.s .pic{aspect-ratio:auto;height:88px;min-height:0}
+.list.nx .g:not(.s) .tx,.list.solo .g.s .tx{padding:8px 12px 10px}
+.list.nx .g.s .pic{min-height:88px}}
 @media (prefers-reduced-motion:reduce){.bears svg,.sndm p{animation:none}.snd span,.g,.day a.d,.me button,.share button,.box>summary .chev{transition:none}}
 </style>
 <script src="net/mqtt.min.js"></script><script src="net/feedback.js" defer></script><script src="net/transfer.js" defer></script></head>
@@ -247,19 +276,24 @@ function render(){
  const old=k=>last?+(G[k].p!==last):S[k].played?+full(k):2;
  const by=(f,A)=>A.sort((a,b)=>f(a)-f(b)||a-b),ids=()=>G.map((g,k)=>k);
  /* 「次はこれ」のもとは前回のゲーム、分からなければ一番上のゲーム。初めての人と全作遊んだ人には出さず、並びも変えない。
-    出す時の並び: 前回→つづき→ぜんぶクリア→次はこれ→ほかのまだのゲーム */
+    出す時の並び: 前回（分からなければ一番上のゲーム）→次はこれ→つづき→ぜんぶクリア→ほかのまだのゲーム。
+    前回のゲームが全面クリアずみで途中の作がある時だけ、その「つづき」1枚を「次はこれ」より先に出し、濃いピンクのボタンもそちらに付ける */
  const from=first?null:last||G[by(old,ids())[0]].p;
  const next=from&&NEXT[from].find(([p])=>!S[G.findIndex(g=>g.p===p)].played);
- const O=by(next?k=>G[k].p===last?0:S[k].played?1+full(k):G[k].p===next[0]?3:4:old,ids());
+ const cont=!!last&&full(G.findIndex(g=>g.p===last))?ids().findIndex(k=>S[k].played&&!full(k)):-1,swap=cont>=0;
+ const O=by(next||swap?k=>G[k].p===(last||from)?0:k===cont?1:next&&G[k].p===next[0]?2:S[k].played?3+full(k):5:old,ids());
+ /* 低いカードにするのは「次はこれ」と、2枚目からの遊んだゲーム（.full の時は前回のゲームも） */
+ const low=(k,i)=>swap?S[k].played||!!next&&G[k].p===next[0]:!!next&&i>0&&(S[k].played||G[k].p===next[0]);
+ const cls={nx:!!next||swap,full:swap,solo:!swap&&O.filter(low).length===1},el=document.getElementById('list');for(const c in cls)el.classList.toggle(c,cls[c]);
  document.documentElement.classList.toggle('back',!!last);
  document.getElementById('list').innerHTML=O.map((k,i)=>{
-  const g=G[k],{n,played}=S[k],rec=first&&g.p===FIRST,prev=g.p===last,done=full(k),main=last?prev:played||rec,nx=!!next&&g.p===next[0];
+  const g=G[k],{n,played}=S[k],rec=first&&g.p===FIRST,prev=g.p===last,done=full(k),main=swap?k===cont:last?prev:played||rec,nx=!!next&&g.p===next[0];
   const tags=g.t.slice();
   if(n>0)tags[0]=g.all?`${n}/${g.all} クリア`:`${n}回プレイ`;
-  return `<a class="g${rec||prev?' rec':''}" href="./${g.p}/${played&&!done&&GO.has(g.p)?'?go=1':''}" data-game="${g.p}" data-state="${played?'cont':'new'}">`+
-   `<div class="pic"><img src="./${g.p}/thumb.webp" alt="${esc(g.alt)}" width="640" height="240" ${i>1?'loading="lazy" ':''}decoding="async">`+
+  return `<a class="g${rec||(swap?k===cont:prev)?' rec':''}${low(k,i)?' s':''}" href="./${g.p}/${played&&!done&&GO.has(g.p)?'?go=1':''}" data-game="${g.p}" data-state="${played?'cont':'new'}">`+
+   `<div class="pic"><img src="./${g.p}/thumb.webp" alt="${esc(g.alt)}" width="640" height="240" ${i>(cls.nx?2:1)?'loading="lazy" ':''}decoding="async">`+
    (prev?'<span class="mark rec">前回のゲーム</span>':done?'<span class="mark cont">ぜんぶクリア</span>':played?`<span class="mark cont">${PLAY}つづきから</span>`:rec?'<span class="mark rec">まずはこれ</span>':nx?'<span class="mark cont">次はこれ</span>':'')+`</div>`+
-   `<div class="tx"><h2 class="jp">${wb(g.n)}</h2>${nx?`<p class="why jp">${esc(next[1])}</p>`:''}<p class="jp">${wb(g.d)}</p>`+
+   `<div class="tx"><h2 class="jp">${wb(g.n)}</h2>${nx?`<p class="why jp">${esc(next[1])}</p>`:''}<p class="d1 jp">${wb(g.d)}</p>`+
    `<div class="tags">${tags.map((x,j)=>`<span${n>0&&j===0?' class="pr"':''}>${esc(x)}</span>`).join('')}</div>`+
    `<span class="go${main?'':' q'}" aria-hidden="true">${PLAY}${played&&!done?'つづき':'あそぶ'}</span></div></a>`}).join('');
  /* 絵が読めない時はゲームの色とクマに戻す */

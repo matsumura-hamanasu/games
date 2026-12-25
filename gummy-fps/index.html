@@ -77,6 +77,7 @@ input[type=range]{width:55%;accent-color:var(--pink);height:32px}
 .tg[aria-pressed=true]{background:var(--pink)}.tg[aria-pressed=true]::after{transform:translateX(20px)}
 .btns{display:grid;gap:12px;margin-top:16px}
 .scrim.pop .btns{grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr))}
+#pz .candy{white-space:nowrap;padding:0 10px}#pz #resume{font-size:22px}
 
 /* hud */
 #hud{position:fixed;inset:0;pointer-events:none}
@@ -4158,22 +4159,34 @@ window.__T26={HB,LV,off:hbOff};
 // ・来る前に知らせる: 一言・足音・小さい地図の赤い点・頭の上の「？」。はなれれば、ベアは前にいた所を見て帰る（今の場所は追わない）
 // ・着地から動いていない人は 11秒（12秒のゆうよの間に知らせ、ゆうよの間は今までどおり ねらわれない）、少し動いて止まった人は 30秒、歩いて物かげに よせている人は 60秒
 // ・見つけた後の強さ・ねらい・気づく時間は今までと同じ。乱数を使わないので、だれも呼ばれない試合は前とまったく同じになる
-const VS={R:4,first:11,open:30,hid:60,again:8,max:2,far:110,life:45,t0:-1,x:0,z:0,walk:0,px:0,pz:0,dmg:0,nx:0,L:[],st:0,pg:0,n:0,off:false,nb:false};
+const VS={R:4,first:11,open:30,hid:60,again:8,max:2,far:110,life:45,t0:-1,x:0,z:0,walk:0,px:0,pz:0,dmg:0,nx:0,L:[],st:0,pg:0,n:0,off:false,nb:false,gt:0,go:16,goN:0,ar:6,rd:3.5,nr:2,gn:0};
+// 気づかない時間（go / rd）は、合わせて前24/77・今30/79 で差が言えなかったので goN:0 で切ってある（1 で入る）
+// 素手・弾なしの人（周068）: 逃げる・ひろう間に呼ぶのは1体だけで、武器と反対がわから。知らせは武器の案内と同じ1つの指示にする。
+// 知らせの後に 3m 動いたら、呼ばれたベアは前にいた所を見るだけで、VS.go 秒のあいだ その人に気づかない（1試合に VS.goN 回まで）。
+// 知らせを読む VS.rd 秒も同じ。武器を持った VS.ar 秒後・なぐる/撃つ・ベアの VS.nr m以内に入る で終わり。動かない人には今までどおり来る。ほかのベアの動き・命中・体力・ダメージは同じ
+const vsArmed=()=>P.guns.some(g=>g&&g.mag+g.res>0);
+const vsGun=()=>P.guns.some(g=>g)?null:LK.it&&LK.it.alive?LK.it:null;   // 黄色い矢印が さしている武器
+const vsSkip=b=>b.ai.go>gameT&&vsOn();
+function vsGoEnd(b){b.ai.go=0;}
 const vsOn=()=>!VS.off&&STAGE===''&&!BIG&&nwSolo()&&P.alive&&P.phase=='ground';
 function vsEnd(v){const i=VS.L.indexOf(v);if(i>=0)VS.L.splice(i,1);if(v.tag&&v.tag.parent)v.tag.parent.remove(v.tag);if(v.tag&&v.tag.material){if(v.tag.material.map)v.tag.material.map.dispose();v.tag.material.dispose();}v.b.ai.look=null;v.b.ai.gk='';}
-const vsClr=()=>{while(VS.L.length)vsEnd(VS.L[0]);VS.t0=-1;VS.walk=0;VS.dmg=0;VS.nx=0;VS.n=0;};
+const vsClr=()=>{for(const b of BOTS)b.ai.go=b.ai.goA=b.ai.go0=0;while(VS.L.length)vsEnd(VS.L[0]);VS.t0=-1;VS.walk=0;VS.dmg=0;VS.nx=0;VS.n=0;VS.gn=0;};
 const vsHere=()=>{VS.t0=gameT;VS.x=P.x;VS.z=P.z;VS.nx=0;};
 // まだ歩き方を知らない はじめての人（操作の説明の「うごく」が まだ）は、読む時間を のばして 30秒
 const vsWait=()=>VS.walk<3?(VS.nb?VS.open:VS.first):nwHid()?VS.hid:VS.open;
 // その場所が、自分から見て どちらか
 function vsDir(b){const dx=b.x-P.x,dz=b.z-P.z,fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),a=Math.atan2(dz*fx-dx*fz,dx*fx+dz*fz),q=Math.abs(a);return q<=Math.PI/4?'まえ':q>=Math.PI*.75?'うしろ':a<0?'ひだり':'みぎ';}
-function vsCall(){let best=null,bd=VS.far;
-  for(const b of BOTS){if(!b.alive||b.phase!='ground'||b.car||b.ai.look||T<(b.ai.noLook||0)&&T>(b.ai.noLook||0)-21||b.hp<35||!b.guns.some(g=>g&&g.mag+g.res>0)||b.ai.st=='fight'&&b.ai.vis)continue;const d=Math.hypot(b.x-P.x,b.z-P.z);if(d<15&&graceNow())continue;if(d<bd){bd=d;best=b;}}
+function vsCall(){let best=null,bd=1e9;const bare=!vsArmed(),gun=bare?vsGun():null,gd=gun?Math.hypot(gun.x-P.x,gun.z-P.z):0;
+  for(const b of BOTS){if(!b.alive||b.phase!='ground'||b.car||b.ai.look||T<(b.ai.noLook||0)&&T>(b.ai.noLook||0)-21||b.hp<35||!b.guns.some(g=>g&&g.mag+g.res>0)||b.ai.st=='fight'&&b.ai.vis)continue;const d=Math.hypot(b.x-P.x,b.z-P.z);if(d>VS.far||d<15&&graceNow())continue;
+    const q=d+(gd>2?30*(1+((b.x-P.x)*(gun.x-P.x)+(b.z-P.z)*(gun.z-P.z))/(d*gd||1)):0)+(bare&&d<25?40:0);if(q<bd){bd=q;best=b;}}
   if(!best)return false;
-  const v={b:best,x:P.x,z:P.z,t:gameT,md:1e9,mt:gameT,near:false,step:0,tag:tagSprite('？')};v.tag.material.depthTest=true;v.tag.position.y=2.55;best.g.add(v.tag);
-  best.ai.look=v;best.ai.item=null;best.ai.wantK=null;best.ai.carCd=T+VS.life;best.ai.gk='';VS.L.push(v);VS.n++;
-  hint(vsDir(best)+'から ベアが くる！ 止まると 見つかるよ',3400);return true;}
-const _bt27=botThink;botThink=function(b){
+  const v={b:best,x:P.x,z:P.z,t:gameT,md:1e9,mt:gameT,near:false,step:0,bare,go:false,tag:tagSprite('？')};v.tag.material.depthTest=true;v.tag.position.y=2.55;best.g.add(v.tag);
+  best.ai.look=v;best.ai.item=null;best.ai.wantK=null;best.ai.carCd=T+VS.life;best.ai.gk='';VS.L.push(v);VS.n++;if(bare&&VS.gn<VS.goN){best.ai.go0=gameT;best.ai.goA=0;best.ai.go=gameT+VS.rd;}
+  hint(vsDir(best)+(gun?'から ベア！ 黄色い矢印の 武器を ひろおう':bare?'から ベアが くる！ 物かげへ はなれよう':'から ベアが くる！ 止まると 見つかるよ'),3400);return true;}
+const _bs27=botThink,_bt27=function(b){if(!vsSkip(b))return _bs27(b);
+  const i=A.indexOf(P);if(i>=0)A.splice(i,1);if(b.ai.tgt===P){b.ai.tgt=null;b.ai.vis=false;b.ai.cov=null;}
+  try{return _bs27(b);}finally{if(i>=0)A.splice(i,0,P);}};
+botThink=function(b){
   const ai=b.ai,v=ai.look;if(!v)return _bt27(b);
   const g=ai.goal,p=ai.path,k=ai.gk;
   // しらべに行く間は、遠くの ほかのベアの撃ち合いに 気を取られない（14m より近い相手・自分に当てた相手とは 今までどおり戦う）
@@ -4183,20 +4196,23 @@ const _bt27=botThink;botThink=function(b){
   try{_bt27(b);}finally{A.length=0;for(const o of all)A.push(o);}
   if(ai.st!='loot'||ai.vis)return;            // 戦い・嵐からにげる方が先
   ai.item=null;ai.wc=0;if(k==='look'&&p.length){ai.goal=g;ai.path=p;ai.gk=k;}else{ai.gk='';setGoal(b,v.x,v.z);ai.gk='look';}};
-const _dm27=damage;damage=function(t,amt,src,...r){const v=t&&t.ai&&t.ai.look;if(v&&src&&src!==t){v.by=src;v.bt=T;}return _dm27(t,amt,src,...r);};
+const _dm27=damage;damage=function(t,amt,src,...r){if(src===P&&t&&t.ai&&t.ai.go)vsGoEnd(t);const v=t&&t.ai&&t.ai.look;if(v&&src&&src!==t){v.by=src;v.bt=T;}return _dm27(t,amt,src,...r);};
 function vsStep(dt){
   if(!vsOn()){if(VS.L.length||VS.t0>=0){const w=VS.walk,n=VS.n;vsClr();VS.walk=w;VS.n=n;}return;}
-  if(VS.t0<0){vsHere();VS.px=P.x;VS.pz=P.z;VS.dmg=P.dmg;}
+  if(VS.t0<0){VS.gt=gameT;vsHere();VS.px=P.x;VS.pz=P.z;VS.dmg=P.dmg;}
   const m=Math.hypot(P.x-VS.px,P.z-VS.pz);if(m>.25){VS.walk+=m;VS.px=P.x;VS.pz=P.z;}
   if(Math.hypot(P.x-VS.x,P.z-VS.z)>VS.R||P.dmg>VS.dmg||LN.shot>VS.t0){VS.dmg=P.dmg;vsHere();}
+  if(P.heal>0||P.rel>0)VS.t0+=Math.max(0,gameT-VS.gt);VS.gt=gameT;   // 回復中・弾こめ中は待つ時間に入れない
   const w=gameT-VS.t0;
-  if(w>=vsWait()&&gameT>=VS.nx&&VS.L.length<VS.max)VS.nx=gameT+(vsCall()?VS.again:2);
+  for(const b of BOTS)if(b.ai.go>gameT){if(LN.shot>b.ai.go0||Math.hypot(b.x-P.x,b.z-P.z)<VS.nr)vsGoEnd(b);else if(vsArmed())b.ai.go=Math.min(b.ai.go,b.ai.goA=b.ai.goA||gameT+VS.ar);}
+  if(w>=vsWait()&&gameT>=VS.nx&&VS.L.length<(VS.L.some(v=>vsSkip(v.b))?1:VS.max))VS.nx=gameT+(vsCall()?VS.again:2);
   for(const v of VS.L.slice()){const b=v.b,d=Math.hypot(b.x-P.x,b.z-P.z);
+    if(v.bare&&!v.go&&VS.gn<VS.goN&&!vsArmed()&&Math.hypot(P.x-v.x,P.z-v.z)>3&&!(b.ai.tgt===P&&b.ai.vis)){v.go=true;VS.gn++;b.ai.go0=gameT;b.ai.goA=0;b.ai.go=gameT+VS.go;}
     if(d<v.md-1.5||b.ai.vis){v.md=Math.min(d,v.md);v.mt=gameT;}
     if(gameT-v.mt>6&&b.alive){b.ai.noLook=T+20;vsEnd(v);VS.nx=0;continue;}   // 6秒 近づけない（道がふさがっている）ベアは あきらめて、別のベアが来る
     if(!b.alive||gameT-v.t>VS.life||Math.hypot(b.x-v.x,b.z-v.z)<2.5&&!b.ai.vis){vsEnd(v);continue;}
     if(d<40){v.step-=dt*Math.hypot(b.vx||0,b.vz||0);if(v.step<=0){v.step=1.9;soundAt('land',b.x,b.z,.9);}
-      if(!v.near&&d<34){v.near=true;hint(vsDir(b)+'から 足音！ '+Math.round(d)+'m',2600);}}
+      if(!v.near&&d<34&&gameT-v.t>2.6){v.near=true;hint(vsDir(b)+'から 足音！ '+Math.round(d)+'m'+(vsArmed()?'':vsGun()?' 矢印の 武器へ':' 物かげへ'),2600);}}
     if(gameT-(v.pg||-9)>1.2){v.pg=gameT;ping(b);}}}
 const _up27=update;update=function(dt){_up27(dt);if(state!='pause')vsStep(dt);};
 const _st27=start;start=function(...a){vsClr();VS.nb=!!(selfTut&&!(selfTut.mv>=1));return _st27(...a);};

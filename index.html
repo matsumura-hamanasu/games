@@ -235,6 +235,18 @@ html.hasday:not(.back) .ggfb-fab{top:calc(env(safe-area-inset-top,0px) + 2px)!im
 @media (orientation:landscape) and (max-height:500px) and (min-width:480px) and (max-width:699px){
 #list.list:not(.nx) .g.g.g[data-game=gummy-fps] img{object-position:65% 50%}#list.list:not(.nx) .g.g.g[data-game=gumi-bridge] img{object-position:0 50%}#list.list:not(.nx) .g.g.g[data-game=gummy-escape] img{object-position:70% 50%}
 #list.list:not(.nx) .g.g.g[data-game=gummy-stick] img{height:115%;top:-4.2%;object-position:100% 50%}}
+/* 横にしたスマホのふつうのショットのカード: 絵が低くて3つの顔が全部は入らない時（横縦の比 13:4 以上）は、下の顔を半分で切らず、絵の上から70%（下の顔の耳のすぐ上）までを見せて上の2つを全部出す。
+   142.86% は 1/0.7。70% と組にすると、どの高さでも絵の70%の線が枠の下はしに来る。入る時は3つとも見えるよう下寄りに */
+@media (orientation:landscape) and (max-height:500px) and (min-width:480px){
+#list .g:is(:not(.s),.solo>*):not(.w)[data-game=gummy-game] .pic{container-type:size}
+/* 枠の高さが min-height だけで決まると、Chrome は比を高さ0で見てしまうので、高さで書く（見た目の大きさは同じ） */
+#list.nx.solo .g:nth-child(-n+2)[data-game=gummy-game] .pic{height:88px}
+#list .g:is(:not(.s),.solo>*):not(.w)[data-game=gummy-game] img{object-position:50% 80%}
+@container (min-aspect-ratio:13/4){#list .g:is(:not(.s),.solo>*):not(.w)[data-game=gummy-game] img{height:142.86%;object-position:50% 70%}}}
+/* 幅699までは絵が小さく、札がグミにかぶる。絵の角に付けて低くする（脱出は顔が左なので右の角） */
+@media (orientation:landscape) and (max-height:500px) and (min-width:480px) and (max-width:699px){
+#list .g:is(:not(.s),.up,.solo>*):not(.w) .mark{inset:0 auto auto 0;height:24px;padding:0 8px 0 10px;border-radius:0 0 12px 0;font-size:12px;box-shadow:none}
+#list .g:is(:not(.s),.up,.solo>*):not(.w)[data-game=gummy-escape] .mark.mark{inset:0 0 auto auto;padding:0 10px 0 8px;border-radius:0 0 0 12px}}
 @media (prefers-reduced-motion:reduce){.bears svg,.sndm p{animation:none}.snd span,.g,.day a.d,.me button,.share button,.box>summary .chev{transition:none}}
 </style>
 <script src="net/mqtt.min.js"></script><script src="net/feedback.js" defer></script><script src="net/transfer.js" defer></script></head>

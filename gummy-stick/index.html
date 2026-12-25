@@ -110,6 +110,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stro
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 #toast{position:absolute;top:6px;left:50%;translate:-50% 0;padding:8px 16px;border-radius:20px;background:var(--ink);color:#fff;font-weight:700;font-size:.85rem;white-space:nowrap;z-index:4;pointer-events:none;opacity:0;transition:opacity .2s var(--ease)}
 #toast.on{opacity:1}
+@media(max-width:340px){#toast{top:0;padding:5px 14px}}
 .acts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;flex:none;margin-top:6px}
 .act{height:64px;border-radius:22px;background:#fff;box-shadow:0 5px 0 #f0c9d8;display:grid;place-items:center;align-content:center;gap:2px;font-weight:800;font-size:.78rem;position:relative;transition:transform .08s var(--ease),box-shadow .08s var(--ease)}
 .act:active{transform:translateY(4px);box-shadow:0 1px 0 #f0c9d8}
@@ -119,6 +120,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stro
 .act .ask small{display:block;font-size:.7rem;opacity:.8;font-weight:700}
 .act.ask{box-shadow:0 5px 0 #f0c9d8,0 0 0 4px var(--acc)}
 .act.ask .ask,.act.slow .ask{opacity:1;scale:1}
+.act.ask.mute:not(.slow) .ask{opacity:0;scale:.85}
 .act .why{position:absolute;top:-13px;left:50%;translate:-50% 0;height:21px;border-radius:11px;padding:0 10px;background:var(--ink);color:#fff;font-size:.72rem;line-height:21px;white-space:nowrap;opacity:0;scale:.85;transition:opacity .2s var(--ease),scale .25s var(--ease);pointer-events:none}
 .act.dead{box-shadow:0 5px 0 #f0c9d8,0 0 0 3px var(--acc)}
 .act.dead .why{opacity:1;scale:1}
@@ -547,7 +549,7 @@ class Board{
   this.drawLinks();// 糸は グミの下を通す（顔にかけない）
   this.drawFalling();
   for(const c of list)this.drawComp(c,false);
-  this.drawOver();this.drawSwitchOn();this.drawStops();this.drawArrow();
+  this.drawOver();this.drawSwitchOn();this.drawStops();this.drawWhy();this.drawArrow();
   // 粒と文字
   for(const p of this.parts){const k=p.life/p.max;x.globalAlpha=1-k;x.fillStyle=p.c;
    if(p.ring){x.strokeStyle=p.c;x.lineWidth=s*.08*(1-k);x.beginPath();x.arc(p.x*s,p.y*s,s*(.3+k*.9),0,7);x.stroke()}
@@ -748,6 +750,16 @@ class Board{
     for(let i=0;i<T.length;i++){const a=i%W+.5,b=(i/W|0)+.5;if(!hit(a,b,X,Y,.25,.25))continue;if(c.ids[i]>=0&&mv.has(c.ids[i]))on=1;else if(T[i]!=='.'&&T[i]!=='#')q+=.4}
     if(!on)q+=.5;if(!best||q<best.q)best={X,Y,z,q}}}
   return this.aw={c,d,...(best||{X:W/2,Y:H/2,z:.5})}}
+ // ヒントの文に出てくる物を ふちどる（顔や印には かけない）。矢印と同じ間だけ出る。グミは白と こいピンク、床のしかけは 点線
+ drawWhy(){const y=this.why;if(this.arrow==null||!y||y.c!==this.cur)return;const x=this.x,s=this.s,W=this.W,p=RM?0:Math.sin(this.time*5)*.5+.5,m=s*(.01-.035*p);
+  const loop=(cells,dash)=>{const h=new Set(cells),has=(a,b)=>a>=0&&a<W&&h.has(b*W+a);x.beginPath();
+   for(const i of h){const a=i%W,b=i/W|0,X=a*s,Y=b*s,l=has(a-1,b)?0:m,r=has(a+1,b)?0:m,u=has(a,b-1)?0:m,d=has(a,b+1)?0:m;
+    // 辺ごと: となりが同じ組なら 線を引かない。へこんだ角は となりの辺と つながるまで のばす
+    const e=(dx,dy,nx,ny,x0,y0,x1,y1)=>{if(has(a+nx,b+ny))return;const o=s*.2,k0=has(a-dx,b-dy)?has(a-dx+nx,b-dy+ny)?m:0:-o,k1=has(a+dx,b+dy)?has(a+dx+nx,b+dy+ny)?m:0:-o;x.moveTo(x0-dx*k0,y0-dy*k0);x.lineTo(x1+dx*k1,y1+dy*k1)};
+    e(1,0,0,-1,X+l,Y+u,X+s-r,Y+u);e(1,0,0,1,X+l,Y+s-d,X+s-r,Y+s-d);e(0,1,-1,0,X+l,Y+u,X+l,Y+s-d);e(0,1,1,0,X+s-r,Y+u,X+s-r,Y+s-d)
+    const o=s*.2;for(const sx of[-1,1])for(const sy of[-1,1])if(!has(a+sx,b)&&!has(a,b+sy)){const cx=sx<0?X+m:X+s-m,cy=sy<0?Y+m:Y+s-m;x.moveTo(cx-sx*o,cy);x.quadraticCurveTo(cx,cy,cx,cy-sy*o)}}
+   x.setLineDash([]);x.strokeStyle='#fff';x.lineWidth=s*.15;x.stroke();if(dash)x.setLineDash([s*.14,s*.13]);x.strokeStyle='#d81b60';x.lineWidth=s*.075;x.stroke()};
+  x.save();x.lineCap='round';x.lineJoin='round';if(y.tiles.length)loop(y.tiles,1);for(const g of y.sets)loop(g);x.restore()}
  drawArrow(){if(this.arrow==null)return;const x=this.x,[dx,dy]=DXY[this.arrow],t=this.time,A=this.arrowAt(),s=this.s*A.z,b=Math.sin(t*7)*.12;
   const cx=A.X*this.s+dx*s*b,cy=A.Y*this.s+dy*s*b;x.save();x.translate(cx,cy);x.rotate(Math.atan2(dy,dx));x.globalAlpha=.92;
   x.fillStyle='#fff';x.strokeStyle='#ff4f8b';x.lineWidth=s*.12;x.lineJoin='round';x.beginPath();const L=s*1.1;x.moveTo(-L,-s*.22);x.lineTo(L*.2,-s*.22);x.lineTo(L*.2,-s*.55);x.lineTo(L,0);x.lineTo(L*.2,s*.55);x.lineTo(L*.2,s*.22);x.lineTo(-L,s*.22);x.closePath();x.stroke();x.fill();x.restore()}}
@@ -779,7 +791,7 @@ $('scrim').onclick=()=>{if(!$('sheet').querySelector('[data-nomodal]'))closeShee
 function toastPos(){const e=$('toast'),st=$('stage'),m=GB.s*.22,l=st.getBoundingClientRect().left+GB.ox-m-12;const side=GB.L&&innerWidth>innerHeight&&GB.oy-m<e.offsetHeight+8&&l>e.offsetWidth+8;
  e.style.left=side?GB.ox-m-12+'px':'';e.style.translate=side?'-100% 0':'';e.style.top=side?'calc(50% - 18px)':''}
 let tT;const toastOff=()=>{clearTimeout(tT);$('toast').classList.remove('on')};
-function toast(t,ms=1800){const e=$('toast');$('bHint').classList.remove('ask','slow');// 吹き出しは一度に1つだけ
+function toast(t,ms=1800){const e=$('toast');const h=$('bHint');h.classList.remove('slow');h.classList.add('mute');// 吹き出しは一度に1つだけ（2回目を待つ ふちどりは のこす）
  e.textContent=t;toastPos();e.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>e.classList.remove('on'),ms)}
 const ICON={x:'<svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',retry:'<svg class="i" viewBox="0 0 24 24"><path d="M20 12a8 8 0 11-2.3-5.7"/><path d="M20 4v5h-5"/></svg>',map:'<svg class="i" viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>'};
 const STAR='<svg viewBox="0 0 24 24"><path fill="#ffc21a" stroke="#d98e00" stroke-width="1.6" stroke-linejoin="round" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/><path fill="rgba(255,255,255,.6)" d="M9 8.5l1.5-3 1 2z"/></svg>';
@@ -936,8 +948,51 @@ function miniGum(cv,c){const x=cv.getContext('2d'),C=COL[c];x.clearRect(0,0,52,5
 // ---------- まだ解ける最後の形 ----------
 // 「i手すすめた形が、のこり手数(lim-i)で解けるか」は 手がすすむほど悪くなるだけ。だから境目は1つ: good=解けると分かっている一番あと、bad=解けないと分かっている一番まえ。
 // 手をうつたびに 裏（Worker）で新しい形だけ調べておくので、負けの紙もヒントも待たせない。Worker が無い時は 要る時だけその場で調べる。
-function fit(T,W,H,g0,r){if(solved(g0,W,H))return{n:0,d:-1};const seen=new Set([g0.join('')]);let fr=[[g0,-1]];
- for(let n=1;n<=r&&fr.length;n++){const nf=[];for(const[g,f]of fr)for(let d=0;d<4;d++){const m=move(T,W,H,g,d);if(!m.moved)continue;const s=m.g.join('');if(seen.has(s))continue;seen.add(s);const f1=f<0?d:f;if(solved(m.g,W,H))return{n,d:f1};nf.push([m.g,f1])}fr=nf}
+function fit(T,W,H,g0,r){if(solved(g0,W,H))return{n:0,d:-1};const seen=new Set([g0.join('')]);let fr=[[g0,'']];
+ for(let n=1;n<=r&&fr.length;n++){const nf=[];for(const[g,p]of fr)for(let d=0;d<4;d++){const m=move(T,W,H,g,d);if(!m.moved)continue;const s=m.g.join('');if(seen.has(s))continue;seen.add(s);const q=p+d;if(solved(m.g,W,H))return{n,d:+q[0],p:q};nf.push([m.g,q])}fr=nf}
+ return null}
+// ---------- ヒントの「なぜ」 ----------
+// 解ける道 path（'0'〜'3' の並び）を 本物のルールで走らせ、起きた事だけを言う。言う事は この手の一番だいじな1つだけ。
+// この手で目立つ事がない時は、つぎに目立つ事が起きる手のための 壁・みずあめ、それも無ければ「○手さきで」。向きは この手の矢印しか見せない。
+// 返す物: t=文 k=種類 at=何手さきの事か ids=光らせるグミ tiles=光らせる床（どちらも 今の盤の上）
+const CN={a:'あか',b:'きいろ',c:'みどり',d:'あお',e:'むらさき',o:'マシュマロ'};
+function hintKey(T,W,H,r){const{A,Z,F,ev}=r,at=(f,id)=>{const p=f.P.get(id);return p?p[1]*W+p[0]:-1},hit=[];
+ const on=(k,t,ids,tiles=[])=>hit.push({k,t,ids:[...ids],tiles:[...new Set(tiles)]}),col=id=>A.C.get(id),name=id=>CN[col(id)];
+ // くっついた: はじめ べつべつだった かたまりが、おわりに 1つ
+ const from=new Map();A.list.forEach((c,i)=>c.ids.forEach(id=>from.set(id,i)));
+ const join=Z.list.filter(c=>c.col!=='o').map(c=>({c,n:new Set(c.ids.map(id=>from.get(id)))})).filter(o=>o.n.size>1);
+ if(solved(Z.g,W,H)){on('solve','ぜんぶ そろうよ',join.flatMap(o=>o.c.ids));return hit[0]}
+ for(const e of ev)if(e.t==='fill'){const id=[...A.P.keys()].find(i=>col(i)==='o'&&!Z.P.has(i)&&r.at[i]===e.i);if(id!==undefined){on('fill','マシュマロが あなを うめるよ',[id],[e.i]);break}}
+ const open=f=>T.some((t,i)=>t==='%'&&f.g[i]!=='.'&&f.g[i]!=='x');
+ if(T.includes('=')&&open(Z)&&!open(A)){const i=T.findIndex((t,j)=>t==='%'&&Z.ids[j]>=0),id=Z.ids[i];on('switch',`${CN[Z.C.get(id)]}が スイッチを ふむよ`,Z.list.find(c=>c.ids.includes(id)).ids,[i])}
+ const dy=[...Z.C].filter(([id,c])=>c!==col(id)).map(e=>e[0]);
+ if(dy.length){const a=col(dy[0]),b=Z.C.get(dy[0]),q=dy.filter(id=>col(id)===a&&Z.C.get(id)===b);on('dye',`${CN[a]}が ${CN[b]}に かわるよ`,q,ev.filter(e=>e.t==='pow'&&e.c===b&&q.includes(e.id)).map(e=>e.i))}
+ const one=join.find(o=>Z.list.filter(c=>c.col===o.c.col).length===1);
+ if(one)on('whole',`${CN[one.c.col]}が ぜんぶ くっつくよ`,one.c.ids);
+ if(join.length)on('merge',`${CN[join[0].c.col]}どうしが くっつくよ`,join[0].c.ids);
+ const bk=ev.filter(e=>e.t==='brk').map(e=>e.i);if(bk.length){const[dx,dyy]=DIRS[r.d],w=bk[0],id=Z.ids[w-dyy*W-dx];if(id>=0)on('break',`${CN[Z.C.get(id)]}が ビスケットを わるよ`,Z.list.find(c=>c.ids.includes(id)).ids,[w])}
+ // 通りぬけた: 前も後も その上にいないのに、とちゅうで通った
+ const pass=(k,ok,say)=>{for(const id of Z.P.keys()){const i=F.map(f=>at(f,id)).find(i=>i>=0&&ok(T[i]));if(i!==undefined&&!ok(T[at(A,id)])&&!ok(T[at(Z,id)])){on(k,`${name(id)}が ${say}`,A.list[from.get(id)].ids,[i]);return}}};
+ pass('door',t=>t==='=','とびらを とおるよ');pass('gate',t=>t>='A'&&t<='E','のれんを くぐるよ');
+ return hit[0]||null}
+function hintRun(T,W,H,f,d){const m=move(T,W,H,f.g,d,f.ids,true),F=[f,...m.steps.map(s=>frameOf(s.g,s.ids,W,H))],at={},ev=[];// at: グミが さいごに入ったマス（あなに落ちた分も）
+ const[dx,dy]=DIRS[d];m.steps.forEach((s,k)=>{for(const e of s.ev)if(e.t==='fill')at[F[k].ids[e.i-dy*W-dx]]=e.i;ev.push(...s.ev.map(e=>({...e,id:F[k+1].ids[e.i]})))});
+ return{d,A:f,Z:F[F.length-1],F,ev,at}}
+// すべり終わった かたまり c を止めているのが ほかの1つの かたまりだけなら それ（取りのぞけば まだ すべる）
+function hintWall(T,W,H,r,c){const[dx,dy]=DIRS[r.d],Z=r.Z,A=r.A;if(c.stat||r.ev.some(e=>e.t==='brk')||!c.ids.some(id=>String(A.P.get(id))!==String(Z.P.get(id))))return null;let b=null;
+ for(const i of c.cells){const x=i%W+dx,y=(i/W|0)+dy;if(T[i]==='~'||x<0||y<0||x>=W||y>=H)return null;const j=y*W+x,t=T[j];if(t==='#'||t==='='||ARW[t]!==undefined&&ARW[t]!==r.d||t>='A'&&t<='E'&&t.toLowerCase()!==c.col||Z.g[j]==='x'||Z.g[j]==='h')return null;
+  if(Z.ids[j]<0)continue;const o=Z.list.find(k=>k.cells.includes(j));if(o===c)continue;if(b&&b!==o)return null;b=o}
+ return b}
+function hintWhy(T,W,H,cur,path){const R=[];let f=cur;for(const d of path){const r=hintRun(T,W,H,f,+d);R.push(r);f=r.Z;const k=hintKey(T,W,H,r);if(!k)continue;const j=R.length-1;
+  if(!j)return{...k,at:0,t:k.k==='solve'?'これで '+k.t:k.t};
+  const P=new Set(k.ids),touch=c=>c.ids.some(id=>P.has(id)),pos=(f,b)=>b.ids.map(id=>f.P.get(id)).join('|');
+  // この手で置いた物が、だいじな手に出るグミを（この手か、もっと先で）止める壁になる
+  for(let i=0;i<=j;i++)for(const c of R[i].Z.list){if(!touch(c))continue;const b=hintWall(T,W,H,R[i],c);if(!b||b.col===c.col)continue;
+   if(i&&(pos(R[0].A,b)===pos(R[0].Z,b)||R.slice(0,i+1).some(q=>pos(q.Z,b)!==pos(R[0].Z,b))))continue;
+   return{k:'wall',at:i,t:`${CN[b.col]}が ${CN[c.col]}を とめる かべに なるよ`,ids:[...b.ids,...c.ids],tiles:[],a:c.ids,b:b.ids}}
+  for(const c of R[0].Z.list)if(touch(c)&&!c.stat){const w=c.cells.filter(i=>T[i]==='~'&&R[0].ev.some(e=>e.t==='syr'&&e.i===i));if(!w.length)continue;
+   const m=move(T.map((t,i)=>w.includes(i)?'.':t),W,H,R[0].A.g,+path[0],R[0].A.ids);if(c.ids.some(id=>m.ids[c.cells[c.ids.indexOf(id)]]!==id))return{k:'syrup',at:0,t:`${CN[c.col]}が みずあめで とまるよ`,ids:c.ids,tiles:w}}
+  return{...k,at:j,t:(j===1?'この手の つぎに ':j+'手さきで ')+k.t}}
  return null}
 const FIT={w:undefined,q:null,no:0,good:0,bad:1e9,lim:0,g:null,ans:null,wait:[],L:null,act:0,cut:0,cutR:0,cutT:0,cutS:'',cutA:-1,
  worker(){if(this.w===undefined)try{const u=this.url=this.url||URL.createObjectURL(new Blob([`const DIRS=${JSON.stringify(DIRS)},ARW=${JSON.stringify(ARW)};${comps};${move};${solved};${fit};onmessage=e=>{const[id,T,W,H,g,r]=e.data;postMessage([id,fit(T,W,H,g,r)])}`],{type:'text/javascript'}));
@@ -954,7 +1009,7 @@ const FIT={w:undefined,q:null,no:0,good:0,bad:1e9,lim:0,g:null,ans:null,wait:[],
  rest(s,r){if(!this.cut)return false;if(s===this.cutS&&this.act===this.cutA)return true;
   return r>3&&this.cut>1&&r>this.cutR-Math.min(2,this.cut-1)&&performance.now()-this.cutT<15000*2**Math.min(6,this.cut-1)},
  take(q,r){const u=this.sync();if(q.g!==G||q.lim!==this.lim||q.i>u||q.s!==this.at(q.i).join(''))return;
-  if(r){this.good=Math.max(this.good,q.i);if(q.i===u)this.ans={s:q.s,n:r.n,d:r.d}}else this.bad=Math.min(this.bad,q.i);stuck()},
+  if(r){this.good=Math.max(this.good,q.i);if(q.i===u)this.ans={s:q.s,n:r.n,d:r.d,p:r.p}}else this.bad=Math.min(this.bad,q.i);stuck()},
  // つぎに調べる形: 分かっていない所の一番あと（のこり手数が少ないほど早くすむ）
  next(){const u=this.sync(),hi=Math.min(this.bad,u+1);if(this.good+1<hi)return hi-1;if(this.good===u&&this.wait.some(w=>w.path)&&!(this.ans&&this.ans.s===this.at(u).join('')))return u;return-1},
  pump(){for(;;){const i=this.next();if(i<0){const w=this.wait;this.wait=[];w.forEach(o=>o.f());return}
@@ -1045,6 +1100,7 @@ function press(b){AU.init();const a=b.dataset.a;SFX.tap();
   more:()=>{closeSheet(true);G.extra+=2;G.over=false;G.capped=true;hud();FIT.poke();toast('あと2手 がんばろう！')},
   close:()=>closeSheet(),undoLose:undoLose})[a]?.()}
 // ヒント: ★が減る時だけ、1回目は「もういちど おすと ヒント」の吹き出し → 2回目で使う。
+// 吹き出しは 4.5秒で引っこむが、ボタンの ふちどりが のこっている間（手をうつ・もどす・面を変えるまで）は 次の1回で使える。ゆっくり読んだ人を ふりだしにもどさない。
 // 「つぎへ」「やってみる」の連打が そのまま下のヒントに落ちた分は使わない。見分け方は 場所と間:
 // 前の画面でたたいていた所（24px以内）を、0.6秒より短い間で たたき続けている時だけ連打とみなす。
 // 指を動かして押した人・ひと呼吸おいた人は 待たせない。一覧から開いた面も待たせない。
@@ -1053,7 +1109,7 @@ addEventListener('pointerdown',e=>{const x=e.clientX,y=e.clientY;if(e.timeStamp-
  const b=e.target.closest&&e.target.closest('#bHint');if(b&&!b.disabled&&!RM)b.animate([{scale:1},{scale:.93,offset:.25},{scale:1.04,offset:.6},{scale:1}],{duration:220});// 使えない時も 押せた事は 指がふれた瞬間に見せる
  mash=guard.some(p=>Math.hypot(p[0]-x,p[1]-y)<=24);if(mash)guard.push([x,y]);taps.push([x,y]);if(taps.length>8)taps.shift();if(guard.length>16)guard.shift()},true);
 function hintGuard(){guard=scr==='map'?[]:taps.slice()}
-function hintAsk(on){const b=$('bHint');clearTimeout(askT);b.classList.remove('slow');b.classList.toggle('ask',!!on);if(on){toastOff();$('askTx').innerHTML='もういちど おすと ヒント<small>★は 2つまでに なるよ</small>';askT=setTimeout(()=>b.classList.remove('ask'),2600)}}
+function hintAsk(on){const b=$('bHint');clearTimeout(askT);b.classList.remove('slow');b.classList.toggle('ask',!!on);b.classList.remove('mute');if(on){toastOff();$('askTx').innerHTML='もういちど おすと ヒント<small>★は 2つまでに なるよ</small>';askT=setTimeout(()=>b.classList.add('mute'),4500)}}
 // 連打とみなした時: 使わないが、押せた事と どうすれば出るかは すぐ見せる
 function hintSlow(){hintAsk(false);toastOff();const b=$('bHint');$('askTx').innerHTML='ひといき おいて おしてね<small>れんだでは つかわないよ</small>';b.classList.add('slow');askT=setTimeout(()=>b.classList.remove('slow'),1200)}
 function hintCosts(){return!G.hinted&&!G.capped&&G.used<=G.L.opt}
@@ -1071,7 +1127,10 @@ function tipOff(){if(TIP&&$('toast').textContent===TIP.t)toastOff();TIP=null}
 function tipUndo(){if(!TIP||!TIP.back){if(TIP&&TIP.t!==TIPOK)tipOff();return}// 解ける形より前まで もどしすぎても「ここから とけるよ」は本当なので そのまま
  const n=FIT.known()?FIT.back():-1;tipOff();if(n>0)tip(`あと ${n}回 もどすと とけるよ`,2600,true);else if(!n)tip(TIPOK,1400)}
 function tellHint(){const n=FIT.back();if(n>0){tip(`あと ${n}回 もどすと とけるよ`,2600,true);return}
- const s=FIT.ans;if(!s||s.d<0)return;if(G.hintAt===GB.cur){GB.arrow=s.d;tip(`あと${s.n}手で とけるよ`);return}G.hintAt=GB.cur;G.hint--;G.hinted=true;GB.arrow=s.d;GB.lean.d=s.d;GB.lean.tgt=.5;setTimeout(()=>GB.lean.tgt=0,260);hud();tip(`あと${s.n}手で とけるよ`)}
+ const s=FIT.ans;if(!s||s.d<0)return;const again=G.hintAt===GB.cur;GB.arrow=s.d;
+ const y=hintWhy(GB.T,GB.W,GB.H,GB.cur,s.p),say=y?y.t:`あと${s.n}手で とけるよ`;if(y){const c=GB.cur,q=new Set(y.ids);GB.why={c,tiles:y.tiles,sets:c.list.map(k=>k.cells.filter(i=>q.has(c.ids[i]))).filter(k=>k.length)}}
+ if(again){tip(say,4500);return}// 同じ盤で もう一度おすと（ただ）同じ理由を もう一度
+ G.hintAt=GB.cur;G.hint--;G.hinted=true;GB.lean.d=s.d;GB.lean.tgt=.5;setTimeout(()=>GB.lean.tgt=0,260);hud();tip(say,4500)}
 // 指チュートリアル
 let handT=null;function tutorial(){hideHand();if(scr!=='game'||$('scrim').classList.contains('on'))return;const h=$('hand');h.style.display='block';// 指先(絵の22,20)を 左のグミの下のほうに置いて となりのグミまで。顔はかくさない
  const run=()=>{const r=$('cv').getBoundingClientRect(),a=GB.cur.g.findIndex(c=>c!=='.'),z=GB.cur.g.lastIndexOf(GB.cur.g[a]),X=i=>r.left+GB.ox+(i%GB.W+.5)*GB.s-22,y=r.top+GB.oy+((a/GB.W|0)+.86)*GB.s-20,x0=X(a),x1=X(z);h.animate([{transform:`translate(${x0}px,${y}px) scale(1)`,opacity:0},{transform:`translate(${x0}px,${y}px) scale(.9)`,opacity:1,offset:.2},{transform:`translate(${x1}px,${y}px) scale(.9)`,opacity:1,offset:.7},{transform:`translate(${x1}px,${y}px) scale(1)`,opacity:0}],{duration:1300,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'})};

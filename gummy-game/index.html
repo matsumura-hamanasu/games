@@ -315,7 +315,7 @@ const UNLOCK={0:'kororo',1:'shige',2:'poi',4:'tsubu',5:'fettu',7:'marosh',9:'gzl
 const START=['tough','kaju','pure'];
 const unlockStage=k=>{for(const i in UNLOCK)if(UNLOCK[i]===k)return +i;return -1};
 const KEYS=Object.keys(GU);let RND=Math.random;const GOLD='#e0a000';
-const BT={s:{hp:4,c:'#fffdf7',c2:'#efe4cf',e:'#d9cbb3'},c:{hp:9,c:'#93603c',c2:'#6d4127',e:'#4f2e1a'},h:{hp:16,c:'rgba(255,190,70,.85)',c2:'rgba(230,140,10,.85)',e:'#c97a00'},
+const BT={u:{hp:1e9,inv:1,c:'#8a94a6',c2:'#4d5769',e:'#2f3744'},/* おもり：こわれないが 固定ではない。シーソーで はね上がる */s:{hp:4,c:'#fffdf7',c2:'#efe4cf',e:'#d9cbb3'},c:{hp:9,c:'#93603c',c2:'#6d4127',e:'#4f2e1a'},h:{hp:16,c:'rgba(255,190,70,.85)',c2:'rgba(230,140,10,.85)',e:'#c97a00'},
  m:{hp:1e9,inv:1,fix:1,c:'#c9d3dc',c2:'#8e9aa6',e:'#5f6b77'},n:{hp:1e9,inv:1,fix:1,c:'#efe6ff',c2:'#cdb8f5',e:'#8a63d8'},k:{hp:1e9,inv:1,fix:1,c:'#8a5530',c2:'#6a3c1e',e:'#432410'},p:{hp:1e9,inv:1,fix:1,c:'#ffd23d',c2:'#e0a800',e:'#b07d00'},d:{hp:1e9,inv:1,fix:1,c:'#ff6f86',c2:'#d9304f',e:'#a51d38'},j:{hp:1e9,inv:1,fix:1,c:'#ff9ec4',c2:'#ff5f97',e:'#d93a76'},g:{hp:1e9,inv:1,fix:1,c:'#ffe08a',c2:'#ffc23d',e:'#c98a00'},
  i:{hp:1e9,inv:1,fix:1,c:'#dff6ff',c2:'#9fdcf5',e:'#5fb4dc'},r:{hp:1e9,inv:1,c:'#ff6b8e',c2:'#e0245a',e:'#a3123f'},x:{hp:1.5,c:'#4fb6ff',c2:'#1f86d6',e:'#1263a6'},o:{hp:1e9,inv:1,fix:1,c:'#ff4f6e',c2:'#d9304f',e:'#a51d38'},t:{hp:1e9,inv:1,fix:1,c:'rgba(255,255,255,.35)',c2:'rgba(255,255,255,.2)',e:'#fff'},b:{hp:.5,fix:1,c:'#ff5f6e',c2:'#d93a4a',e:'#a5202f'},q:{hp:1e9,inv:1,fix:1,c:'#ffd36b',c2:'#f0a020',e:'#b86b00'},v:{hp:1e9,inv:1,fix:1,c:'#6b7a8a',c2:'#4a5664',e:'#2f3842'},y:{hp:4,fix:1,c:'#b8f3ff',c2:'#5fd0f0',e:'#1f8fb8'}};
 // ステージの部品（x, 地面からの高さ, 幅, 高さ, 種類）
@@ -476,8 +476,8 @@ const ST=[
   b:[[410,0,14,330,'t','','ramune'],[440,30,150,14,'q']],e:[[330,0],[548,44,'h'],[574,44,'d']]},
  {n:'ふたつのシーソー',hint:'グミ3つで敵4ひき。ちらばるグミなら2つのシーソーを一度に',bag:['tough','tsubu','pure'],
   b:[[262,30,150,14,'q'],[440,30,150,14,'q']],e:[[392,44,'h'],[545,44,'h'],[572,44,'h'],[350,0,'w']]},
- {n:'落ちてくる敵',hint:'盾の敵はかごの中。ひもを切って、荷物と敵をシーソーに落とそう',bag:['tsubu','shige','tough'],
-  b:[[320,30,220,14,'q'],[335,230,56,18,'c','',430],[488,44,10,90,'t','','kororo'],[488,134,62,10,'t','','kororo'],[540,44,10,90,'t','','kororo']],e:[[363,248],[512,44,'d'],[528,44,'d'],[588,0,'p']]},
+ {n:'おもりと シーソー',hint:'敵は 右の あみの中。左には 重い おもり。シーソーで 敵を 飛ばそう',sk:'おもりは たたいても 動かない。シーソーの 板が 見えている 所は どこ？',nk:'q',bag:['tough','poi','gzl'],
+  b:[[240,30,350,14,'q'],[244,44,140,44,'u'],[404,60,12,190,'m','f'],[404,250,108,12,'m','f'],[510,44,8,52,'t','','marosh'],[510,96,80,8,'t','','marosh'],[590,0,10,440,'m','f'],[520,440,80,12,'m','f']],e:[[553,44,'h']]},
  {n:'シーソー公園の王さま',hint:'ボス！ 上のひもを切ろう。ボムが筒を落ちて、シーソーで王さまがとぶ',bag:['pure','bear','ninja','sour','fettu'],boss:1,bhp:19,/* ボムのしかけが決まったら たおれる */
   b:[[352,30,226,16,'q'],[364,250,34,28,'x','',496],[340,0,12,286,'m','f'],[406,60,10,226,'m','f'],[416,160,82,12,'m','f'],[498,60,10,130,'m','f'],[570,60,10,130,'m','f'],[278,0,44,80,'m','f']],e:[[539,46,'b'],[300,80,'c'],[475,350,'f']]},
  // ---- エリア10 おかし配送センター：ベルトコンベア（のったものを運ぶ。止めているブロックをこわすと、はしから落ちる） ----
@@ -534,7 +534,7 @@ const ST=[
  // ---- エリア13 ふりこの時計塔：pd=[[支点x,支点の高さ,ひもの長さ,玉半径,初期角]]。玉は型ぬきゲートを通りぬけて 中の敵をたたく ----
  {n:'はじめてのふりこ',hint:'トンネルには入れない。ふりこの玉を横から当てて ゆらそう',bag:['tough','tsubu','poi'],pd:[[390,330,305,22]],
   b:[[425,66,175,14,'m','f'],[425,0,10,66,'t','','marosh']],e:[[462,0,'n'],[500,0,'n']]},
- {n:'空中ふりこ',hint:'入口は 右がわ。玉を 左から おすと どっちへ 行く？',lk:'ふりこの 玉は、重い グミで 強く おすほど 大きく ゆれるよ',bag:['tough','tsubu','tough'],pd:[[508,430,290,22]],
+ {n:'空中ふりこ',hint:'小屋の 入口は 右がわ。ふりこの 玉を 中へ とどけよう',nk:'p',lk:'ふりこの 玉は、重い グミで 強く おすほど 大きく ゆれるよ',bag:['tough','tsubu','tough'],pd:[[508,430,290,22]],
   b:[[355,100,115,14,'m','f'],[355,190,115,14,'m','f'],[355,114,14,76,'m','f'],[460,114,10,76,'t','','marosh'],[582,0,18,360,'m','f']],e:[[412,114,'n'],[448,114,'n']]},
  {n:'ふりこハンマー',hint:'キャラメルのかべは、強くゆらした玉で こわせる',bag:['tough','tsubu','poi'],pd:[[390,330,305,22]],
   b:[[425,76,175,14,'m','f'],[425,0,10,76,'t','','marosh'],[445,0,24,76,'c']],e:[[495,0,'h'],[530,0,'h']]},
@@ -588,8 +588,8 @@ const ST=[
   b:[],e:[[400,0,'n'],[470,0,'h'],[550,0,'n']]},
  {n:'水を切る',hint:'忍者めしの ダッシュは 水の中でも まっすぐ進む',bag:['ninja','poi','ninja'],wt:[[300,0,300,160]],
   b:[[300,0,14,160,'m']],e:[[430,0,'n'],[500,0,'h']]},
- {n:'水中のボム',hint:'水の中の ボムを ねらえ。爆発は 水の中でも 広がる',bag:['shige','poi','kaju'],wt:[[320,0,280,180]],
-  b:[[400,0,30,34,'x'],[500,0,30,34,'x']],e:[[360,0,'h'],[455,0,'h'],[555,0,'h']]},
+ {n:'天じょうの うら',hint:'スイッチは 水の中の 天じょうの うら。押すと しましまが 消えて 荷物が 落ちる',sk:'水の中で しずむ グミと うかぶ グミ。スイッチは どっちの 方に ある？',nk:'w',bag:['tough','poi','tough'],wt:[[290,0,310,232]],
+  b:[[310,150,14,64,'m','f'],[324,200,276,14,'m','f'],[480,105,14,95,'m','f'],[344,186,132,14,'b','f'],[525,0,14,124,'m','f'],[525,124,75,12,'g'],[543,136,54,40,'h']],e:[[568,0,'h']]},
  {n:'重いのと軽いの',hint:'底の敵は 重いグミで。台の上の敵は 軽いグミでも とどく',bag:['planet','poi','tsubu'],wt:[[300,0,300,170]],
   b:[[480,170,120,14,'m','f']],e:[[380,0,'h'],[450,0,'n'],[510,184,'n'],[565,184,'n']]},
  {n:'プールに荷物',hint:'荷物は 水の中でも まっすぐ落ちる。ひもを切って 底の敵へ',bag:['poi','tsubu','kaju'],wt:[[330,0,270,170]],
@@ -857,6 +857,7 @@ function clueOut(PP){const s=CL&&CL.cur;if(!s||VS||state!=='fly'||ST[st].free)re
  if(BB.some(b=>b.on))g.bb=1;if(DF.some(d=>d.hit>0))g.df=1;if(CN.some(c=>c.fire>0||c.in>0))g.cn=1;if(PEN.some(q=>q.hit>0||Math.abs(q.w)>.002))g.pd=1;if(DOPEN)g.d=1;
  for(const b of B){if(b.t==='q'&&(b.cd>0||b.kick))g.q=1;if(b.t==='j'&&b.hit>0)g.j=1}
  if(CL.r0.some(([b,x])=>Math.abs(b.x-x)>4))g.r=1;
+ if(ST[st].nk){const q=PEN[0];if(q){if(!s.pd&&Math.abs(q.w)>.004)s.pd=Math.sign(q.w);s.pa=Math.min(s.pa||0,q.a)}const o=s.p;if(o.wet){s.wet=1;s.wx=o.x;s.wy=G-o.y}if(B.some(b=>b.t==='u'&&b.vy<0))g.u=1}
  const p=s.p;if(p.used)s.used=1;if(p.wet&&p.m<1.3)CL.lite=p.k;
  if(p.gn&&!s.gn){s.gn=1;const o=B.filter(b=>b.t==='t'&&!b.dead&&circBox(p,b,p.r+24));/* どのゲートか 1つに決まる時だけ */if(o.length&&o.every(b=>b.key===o[0].key))CL.gate=o[0].key}
  if(!p.gum&&!p.bub&&PP.includes(p)){const dx=p.x-s.x,dy=p.y-s.y,L=dx*dx+dy*dy;if(L<2500)for(const e of E){if(e.dead||e.bal)continue;/* 1コマの動きの中で一番近い点 */
@@ -866,6 +867,11 @@ function clueOut(PP){const s=CL&&CL.cur;if(!s||VS||state!=='fly'||ST[st].free)re
 function clueSee(x1,y1,x2,y2){for(let i=0;i<=8;i++){const x=x1+(x2-x1)*i/8,y=y1+(y2-y1)*i/8;for(const b of B)if(!b.dead&&x>b.x&&x<b.x+b.w&&y>b.y&&y<b.y+b.h)return 0}return 1}
 const TAPW={pure:'パウダーを まく',kororo:'はじけて 爆発',poi:'3つに 分かれる',tsubu:'12粒に 分かれる',ninja:'まっすぐ ダッシュ',bear:'大きく 重くなる',fettu:'長い ムチになる',marosh:'真下へ 急降下',ramune:'一気に 加速',planet:'敵を 引きよせる',shige:'爆発する'};
 const ENM={n:'虫歯菌',h:'ヘルメット菌',b:'ボス',k:'ボス',f:'ふうせん菌',w:'てくてく菌',p:'ぴょんぴょん菌',d:'たて菌',z:'ばくだん菌',c:'ナース菌'};
+// 面のしかけだけを話す面（nk）：最後に しかけに さわった1発で 起きた事を言う
+function clueEv(k,sh,g,add){const j=f=>{for(let i=sh.length-1;i>=0;i--)if(f(sh[i]))return i;return -1},nm=i=>`${i+1}発目の ${GU[sh[i].k].n}`;let i;
+ if(k==='p'&&(i=j(q=>q.pd))>=0){const q=sh[i];if(q.n0>q.n1)add(`${nm(i)}で 玉が 小屋の 中へ とどいた！ 同じ ように もう1回`,'',i);else if(q.pd>0)add(`${nm(i)}は 玉を 左から おした。玉は 小屋から はなれて いったよ`,'',i);else add(`${nm(i)}で 玉は 小屋の ほうへ ゆれた。でも 中の 敵まで とどかなかったよ`,'',i)}else if(k==='p')add('ふりこの 玉を まだ ゆらしていないよ。横から 当てよう')
+ if(k==='w'){if((i=j(q=>q.wet&&GU[q.k].m<1.3&&!q.used))>=0)add(`${nm(i)}は うかんで、スイッチとは ちがう 所で 止まったよ`,sh[i].k,i);else if((i=j(q=>q.wet&&GU[q.k].m>1.3))>=0)add(`${nm(i)}は 水の 底へ しずんだ。スイッチは 天じょうの うらだよ`,sh[i].k,i);else if(sh.length)add('グミが まだ 水に 入っていないよ。左の あいた 所から 入れる')}
+ if(k==='q'&&g.u)add('おもりが はね上がって、落ちてきたよ。その時 シーソーは どう 動いた？')}
 // たしかな順に候補をならべ、同じ面で続けて同じ文にならないように1つえらぶ
 function clueOf(win){
  const s=ST[st],c=[],g=CL.g,sh=CL.sh,al=E.filter(e=>!e.dead),has=t=>s.b.filter(b=>b[4]===t).length,now=t=>B.filter(b=>b.t===t&&!b.dead).length,add=(t,ic,i)=>c.push({t,ic,i}),nm=i=>`${i+1}発目の ${GU[sh[i].k].n}`;
@@ -874,7 +880,8 @@ function clueOf(win){
  const near=()=>{const w=Math.abs(nr.y)>Math.abs(nr.x)?(nr.y<0?'すぐ上を 通った':'すぐ下を 通った'):nr.x<0?'すぐ手前まで 来ていた':'すぐ奥を 通った';add(`おしい！ ${nm(nr.i)}は 敵の ${w}`,sh[nr.i].k,nr.i)};
  const gd=al.find(guardOf);if(gd)add(`水色の石が のこっている。${now('y')>1?'ぜんぶ こわすと':'こわすと'} 敵の バリアが 消える`);
  if(CL.gate&&s.bag.includes(CL.gate))add(`当たった ゲートは ${GU[CL.gate].n}なら 通れるよ`,CL.gate);
- if(nr&&nr.d<12)near();
+ if(s.nk&&!win)clueEv(s.nk,sh,g,add);
+ if(nr&&nr.d<12&&!s.nk)near();
  if(!win&&s.lk&&al.length&&!now('x')){add(s.lk);add(s.hint)}
  const G1=[
   [GM.length&&!g.gm,'ガムの輪を まだ 使っていないよ。入ると くっつく'],
@@ -888,7 +895,7 @@ function clueOf(win){
   [CN.length&&!g.cn,'緑の じょうごに まだ 入っていないよ。大砲から 飛び出す'],
   [PEN.length&&!g.pd,'ふりこの玉を まだ ゆらしていないよ。横から 当てよう'],
   [has('r')&&!g.r,'大玉を まだ ころがしていないよ。横から 当てよう'],
-  [has('q')&&!g.q,'シーソーを まだ 使っていないよ。はしを 強く たたこう'],
+  [has('q')&&!g.q,s.nk==='q'?s.sk:'シーソーを まだ 使っていないよ。はしを 強く たたこう'],
   [B.some(b=>b.rope)&&B.filter(b=>b.rope).length===s.b.filter(b=>typeof b[6]==='number').length,'つるした ひもを まだ 切っていないよ。切ると 荷物が 落ちる'],
   [WP.length&&!g.wp,'ワープの輪に まだ 入っていないよ。もう片方の 輪から 出てくる'],
   [has('b')&&has('g')&&now('b')===has('b'),s.sk||'赤い スイッチを まだ 押していないよ。押すと しましまが 消える'],
@@ -897,12 +904,13 @@ function clueOf(win){
   [has('j')&&!g.j,'ゼリー台に まだ 当てていないよ。いきおいよく はね返る']];
  for(const [ok,t] of G1)if(ok)add(t);
  const hv=['tough','planet'].find(k=>s.bag.includes(k)),wetE=al.some(e=>WT.some(w=>e.x>w.x&&e.x<w.x+w.w&&e.y>w.y&&e.y<w.y+w.h));
- if(CL.lite&&wetE&&hv&&!SH.length)add(`${GU[CL.lite].n}は 軽くて 水に うく。重い ${GU[hv].n}なら しずむよ`,hv);
- const tapc=()=>{const i=sh.findIndex(q=>TAPW[q.k]&&!sh.some(o=>o.k===q.k&&o.used));if(i>=0)add(`${GU[sh[i].k].n}は 飛んでいる時に タップ。${TAPW[sh[i].k]}`,sh[i].k)};
- if(nr&&nr.d>=12)near();
+ if(!s.nk&&CL.lite&&wetE&&hv&&!SH.length)add(`${GU[CL.lite].n}は 軽くて 水に うく。重い ${GU[hv].n}なら しずむよ`,hv);
+ const tapc=()=>{if(s.nk)return;const i=sh.findIndex(q=>TAPW[q.k]&&!sh.some(o=>o.k===q.k&&o.used));if(i>=0)add(`${GU[sh[i].k].n}は 飛んでいる時に タップ。${TAPW[sh[i].k]}`,sh[i].k)};
+ if(nr&&nr.d>=12&&!s.nk)near();
  // しかけを使えた回は、能力の話より 面のヒントを先に
  if(Object.keys(g).length)add(s.hint);
- if(!win){
+ if(s.nk&&s.sk)add(s.sk);
+ if(!win&&!s.nk){
   const e=['d','c','h','z','f'].map(k=>al.find(e=>e.k===k&&(k!=='f'||e.bal)&&(k!=='z'&&k!=='c'||al.length>1))).find(Boolean),hk=['shige','tough','bear'].find(k=>s.bag.includes(k));
   if(e)add({d:'たて菌は 左からの 攻撃を ふせぐ。上や 後ろ、爆発で ねらおう',c:'ナース菌は 仲間を 回復する。先に たおそう',h:'ヘルメット菌は かたい。'+(hk?{shige:'シゲキックスの 爆発が 効く',tough:'タフグミの 重い一撃が 効く',bear:'大きくなった ゴールドベアが 効く'}[hk]:'重い一撃や 爆発で'),z:'ばくだん菌は たおすと 爆発して まわりを まきこむよ',f:'ふうせん菌は 風船を 割ると 落ちる'}[e.k],'@'+e.k);
   if(al.length===1&&al[0].hp<=al[0].max*.4)add(`のこった ${ENM[al[0].k]}の 体力は あと ${Math.max(1,Math.ceil(al[0].hp/al[0].max*10))}割だった`,'@'+al[0].k);}
@@ -1096,6 +1104,7 @@ function drawBlock(b){
   const n=Math.max(1,Math.floor(Math.max(b.w,b.h)/95)),ring=b.key==='marosh'?'#b9a6d8':g.c;for(let i=0;i<n;i++){const t=(i+.5)/n,ix=b.w>=b.h?b.x+b.w*t:b.x+b.w/2,iy=b.w>=b.h?b.y+b.h/2:b.y+b.h*t,bob=Math.sin(frame*.06+i)*1.5;
    ctx.fillStyle='#fff';ctx.strokeStyle=ring;ctx.lineWidth=3.5;ctx.beginPath();ctx.arc(ix,iy+bob,19,0,7);ctx.fill();ctx.stroke();if(GU[b.key])drawG(ctx,{k:b.key,x:ix,y:iy+bob,r:12,a:0,t:0,vx:0,vy:0})}return}
  if(b.t==='j'){const wob=b.hit>0?Math.sin(b.hit*2)*3:0;ctx.fillStyle='#ff8fbc';rr(ctx,b.x-wob,b.y+wob,b.w+wob*2,b.h-wob,8);ctx.fill();ctx.fillStyle='rgba(255,255,255,.55)';rr(ctx,b.x+6,b.y+3,b.w-12,Math.min(5,b.h*.3),3);ctx.fill();ctx.strokeStyle='#d93a76';ctx.lineWidth=2;rr(ctx,b.x-wob,b.y+wob,b.w+wob*2,b.h-wob,8);ctx.stroke();return}
+ if(b.t==='b'&&ST[st].nk==='w'&&!b.up){/* 天じょうの うらの スイッチは 下向き */ctx.save();ctx.translate(0,b.y*2+b.h);ctx.scale(1,-1);b.up=1;drawBlock(b);b.up=0;ctx.restore();return}
  if(b.t==='b'){ctx.fillStyle='#7a8794';rr(ctx,b.x,b.y+b.h*.55,b.w,b.h*.45,4);ctx.fill();ctx.fillStyle=b.hit>0?'#fff':'#ff4f62';ctx.beginPath();ctx.ellipse(b.x+b.w/2,b.y+b.h*.6,b.w*.38,b.h*.6,0,Math.PI,0);ctx.fill();ctx.fillStyle='rgba(255,255,255,.6)';ctx.beginPath();ctx.ellipse(b.x+b.w*.4,b.y+b.h*.3,b.w*.1,b.h*.12,0,0,7);ctx.fill();return}
  const t=BT[b.t],g=ctx.createLinearGradient(b.x,b.y,b.x+b.w,b.y+b.h);g.addColorStop(0,b.hit>0?'#fff':t.c);g.addColorStop(1,b.hit>0?'#fff':t.c2);
  ctx.fillStyle=g;ctx.strokeStyle=t.e;ctx.lineWidth=2;rr(ctx,b.x,b.y,b.w,b.h,5);ctx.fill();ctx.stroke();
@@ -1103,6 +1112,7 @@ function drawBlock(b){
  if(b.t==='s'){ctx.fillStyle='rgba(200,180,150,.45)';for(let i=0;i<b.w*b.h/180;i++)ctx.fillRect(b.x+4+((i*37)%(b.w-8)),b.y+6+((i*53)%Math.max(1,b.h-10)),2,2)}
  if(b.t==='c'){ctx.strokeStyle='rgba(60,30,15,.55)';ctx.lineWidth=1.2;for(let i=b.x+15;i<b.x+b.w-4;i+=15){ctx.beginPath();ctx.moveTo(i,b.y+4);ctx.lineTo(i,b.y+b.h-4);ctx.stroke()}}
  if(b.t==='h'){ctx.fillStyle='rgba(255,255,255,.5)';ctx.fillRect(b.x+4,b.y+4,Math.max(3,b.w*.18),b.h-8)}
+ if(b.t==='u'){ctx.fillStyle='#fff';ctx.font='20px Mochiy Pop One';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('おもり',b.x+b.w/2,b.y+b.h/2+1)}
  if(b.t==='m'){ctx.fillStyle='#5f6b77';[[5,5],[b.w-5,5],[5,b.h-5],[b.w-5,b.h-5]].forEach(([u,v])=>{if(b.w>12&&b.h>12){ctx.beginPath();ctx.arc(b.x+u,b.y+v,2,0,7);ctx.fill()}})}
  if(b.t==='g'){ctx.save();rr(ctx,b.x,b.y,b.w,b.h,5);ctx.clip();ctx.fillStyle='rgba(120,70,0,.35)';for(let i=-b.h;i<b.w;i+=16){ctx.beginPath();ctx.moveTo(b.x+i,b.y+b.h);ctx.lineTo(b.x+i+8,b.y+b.h);ctx.lineTo(b.x+i+8+b.h,b.y);ctx.lineTo(b.x+i+b.h,b.y);ctx.fill()}ctx.restore()}
  if(b.t==='x'){ctx.fillStyle='#fff';ctx.font=`${Math.min(b.w,b.h)*.6}px Mochiy Pop One`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('!',b.x+b.w/2,b.y+b.h/2+1);ctx.fillStyle='rgba(255,255,255,.7)';for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(b.x+5+i*7,b.y+b.h-6-((frame/3+i*5)%(b.h-10)),1.8,0,7);ctx.fill()}}
@@ -1585,6 +1595,7 @@ function stepP1(p){
     if(b.t==='t'&&!p.gn&&p.main){p.gn=1;b.hit=8;callout(Math.max(b.x,Math.min(p.x,b.x+b.w)),Math.max(b.y,Math.min(p.y,b.y+b.h))+(c.ny<-.5?p.k==='tough'?-46:-22:14),/* さえぎった物の 当たった所（上に のった時は すぐ上。「ガツン！」とは ずらす） */'通れない！',GU[b.key]?dotC(b.key):'#7a3a5a')}
     const vn=p.vx*c.nx+p.vy*c.ny,imp=Math.max(0,-vn);
     if(b.t==='q'&&c.ny<-.3)seesaw(b,p.x<b.x+b.w/2?-1:1,imp*Math.max(.7,p.m));
+    if(b.t==='u'&&imp>3&&!(b.cd>0)){b.cd=40;callout(b.x+b.w/2,b.y-(p.k==='tough'?78:34),'びくともしない','#4d5769');sfx('clank')}
     if(b.t==='r')rollPush(b,-c.nx*imp*.95*Math.max(.7,p.m)*(p.k==='tough'?1.3:1));
     if(b.t==='j'){p.x+=c.nx*c.pen;p.y+=c.ny*c.pen;if(vn<0){const out=Math.max(-vn*1.05,9);p.vx+=(-vn+out)*c.nx;p.vy+=(-vn+out)*c.ny;p.sq=.3;b.hit=6;sfx('boing')}continue}
     if(p.k==='shige'&&!p.used){ability(p);return}
@@ -1783,7 +1794,7 @@ function result(win){
  if(nk){const g=GU[nk];$('resNew').querySelector('b').textContent=g.n;$('resNew').querySelector('p').textContent=`能力「${g.sk}」。図鑑で見られます`;icon($('resNew').querySelector('canvas'),nk,112)}
  $('resR').textContent=s.free?s.n:`ステージ ${st+1}`;$('resStars').style.height='';$('resC').textContent='マップ';
  const left=E.filter(e=>!e.dead).length,canCont=!win&&!s.free&&!cont;
- $('resT').textContent=win?(one?'ワングミ！':n===3?'パーフェクト！':'クリア！'):left===1?'おしい！ あと1匹':'グミ切れ…';$('resT').classList.toggle('one',one);$('resT').style.transform='';
+ $('resT').textContent=win?(one?'ワングミ！':n===3?'パーフェクト！':'クリア！'):left===1&&!/[qw]/.test(ST[st].nk||'')?'おしい！ あと1匹':'グミ切れ…';$('resT').classList.toggle('one',one);$('resT').style.transform='';
  $('resStars').innerHTML=[0,1,2].map(i=>starSvg(i<n)).join('');
  phr($('resP'),win?(s.free?`${shots}発でクリア`:one?'グミ1個で ぜんぶ やっつけた！':`グミ ${nUsed}個で クリア`+(n<3&&!cont?`。${par}個で クリアすると 星3つ`:'')):(canCont?`虫歯菌があと${left}匹。グミを1つ足して つづけられます （星は1つまで）`:`虫歯菌があと${left}匹`)+(win&&cont?'。グミを足さずに クリアすると 星が増えます':''));
  const miss=!s.free&&n<3;$('resB').textContent=miss?'もう一回':'やり直し';$('resRow').classList.toggle('again',miss&&(win||canCont));let cl=null;try{cl=miss?clueOf(win):null}catch(e){}/* 手がかりで つまずいても 結果は必ず出す */clueShow(cl);
@@ -1819,7 +1830,7 @@ function oneGumi(){
 }
 // 負けても1回だけ、グミを1つ足して続けられる（惜しい負けから面白い所へすぐ戻す）
 function contStage(){
- if(state!=='result'||cont)return;cont=1;const k=bag[cur>=0?cur:0];bag.push(k);used.push(0);cur=bag.length-1;
+ if(state!=='result'||cont)return;cont=1;const k=ST[st].nk==='w'?'poi':bag[cur>=0?cur:0];/* 水の面は うかぶグミでないと 勝てない */bag.push(k);used.push(0);cur=bag.length-1;
  $('res').classList.remove('on');state='aim';still=0;hpMark=hpSum();E.forEach(e=>{e.laugh=0});
  renderTray();updHud();$('dock').classList.remove('off');hint('グミをもう1つ！ これがラスト',2200);sfx('ability');buzz(12);
  const el=$('tray').lastElementChild;if(el&&!RM)spring({from:.6,to:1,v:8,response:.35,damping:.55,eps:.002,on:v=>el.style.transform=`scale(${v})`});
@@ -1864,6 +1875,7 @@ function draw(){
   ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=3;ctx.beginPath();for(let x=w.x;x<=w.x+w.w;x+=10){const y=w.y+Math.sin(x*.06+frame*.07)*3;x===w.x?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.stroke();
   ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(w.x,w.y-6);ctx.lineTo(w.x,w.y+w.h);ctx.moveTo(w.x+w.w,w.y-6);ctx.lineTo(w.x+w.w,w.y+w.h);ctx.stroke();/* ガラスのふち */
   ctx.fillStyle='rgba(255,255,255,.35)';for(let i=0;i<6;i++){const bx=w.x+((i*97+frame*.3)%w.w),by=w.y+w.h-((frame*.6+i*53)%w.h);ctx.beginPath();ctx.arc(bx,by,2.5,0,7);ctx.fill()}});
+ if(ST[st]&&ST[st].nk==='w')B.forEach(b=>{if(b.t==='b'&&!b.dead)drawBlock(b)});/* 水の色に まぎれないように */
  FX.forEach(f=>{if(f.die){const k=1+(1-f.l/20)*.9;ctx.save();ctx.globalAlpha=Math.max(0,f.l/20);ctx.translate(f.x,f.y);ctx.scale(k,k);ctx.translate(-f.x,-f.y);ridden(Object.assign({},f.die,{hit:2,bal:0,sour:0,weak:0,hp:5,max:5,sq:0}),drawEnemy);ctx.restore();return}
   if(f.heal){ctx.globalAlpha=Math.min(1,f.l/20);ctx.fillStyle='#2fb36b';ctx.fillRect(f.x-3,f.y-10,6,20);ctx.fillRect(f.x-10,f.y-3,20,6);ctx.globalAlpha=1;return}
   if(f.puff){ctx.globalAlpha=Math.min(1,f.l/24)*.8;ctx.fillStyle=f.c;ctx.beginPath();ctx.arc(f.x,f.y,f.s/2,0,7);ctx.fill();ctx.globalAlpha=1;return}

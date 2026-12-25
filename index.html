@@ -189,6 +189,30 @@ html.hasday:not(.back) .ggfb-fab{top:calc(env(safe-area-inset-top,0px) + 2px)!im
 .list.nx.solo .g:first-child .d1{display:none}
 .list.nx.solo .g:nth-child(-n+2) .pic{height:auto;min-height:88px}}
 @media (orientation:landscape) and (max-height:500px) and (min-width:480px) and (max-width:699px){.list.nx.solo .g:first-child .tags span:nth-child(n+3){display:none}}
+/* 2列の時の余りをなくす。.w=相手のいない1枚は2列ぶんの横長（絵を左、文を右）に。.up=横が背の高いカードになる低いカードは、ふつうの形に戻して高さをそろえる。
+   1列の画面では .w も .up も何もしない */
+@media (min-width:700px),(orientation:landscape) and (max-height:500px) and (min-width:480px){
+#list.nx .g{align-self:stretch}
+#list .g.w{grid-column:1/-1;display:grid;grid-template-columns:40% minmax(0,1fr)}
+#list .g.w .pic{aspect-ratio:auto;height:auto;min-height:100%}
+#list .g.w:not(.s) .pic img{position:absolute;inset:0}
+#list .g.w.s .pic img{height:calc(100% - 24px);top:0;object-position:50% 40%}#list .g.w.s[data-game=gummy-escape] .pic img{object-position:50% 0}#list .g.w.s[data-game=gummy-stick] .pic img{object-position:50% 75%}
+#list .g.w .tx{align-content:center}
+#list .g.w .tags span{display:inline}
+#list.nx .g:nth-child(n+3):not(.s):not(.w),#list .g.up{display:flex;flex-direction:column}
+#list.nx .g:nth-child(n+3):not(.s):not(.w) .pic,#list .g.up .pic{flex:1 0 auto}
+#list.nx .g:nth-child(n+3):not(.s):not(.w) .pic img,#list .g.up .pic img{position:absolute;inset:0}
+#list .g.up .pic{container-type:normal;aspect-ratio:8/3;min-height:0}
+#list .g.up .pic img{height:100%;top:0;object-position:50% 50%}
+#list .g.up .mark{inset:10px auto auto 10px;height:26px;padding:0 10px;border-radius:99px;font-size:13px;background:#fff;box-shadow:0 2px 0 rgba(42,22,48,.18)}
+#list .g.up .tx{align-content:normal;gap:4px 12px;min-height:0;padding:12px 14px 14px}
+#list .g.up h2{font-size:20px}#list .g.up .d1{display:block}
+#list .g.up .tags{margin-top:4px}#list .g.up .tags span{display:inline;padding:3px 9px;font-size:12px}
+#list .g.up .go{margin-top:4px;padding:0 16px 0 12px}#list .g.up .go svg{display:inline}}
+@media (min-width:700px){#list:not(.nx) .g:not(.w){display:flex;flex-direction:column}#list:not(.nx) .g:not(.w) .pic{flex:1 0 auto}#list:not(.nx) .g:not(.w) .pic img{position:absolute;inset:0}}
+@media (orientation:landscape) and (max-height:500px) and (min-width:480px){
+#list .g.up .pic{aspect-ratio:auto;height:88px}#list .g.up .tx{padding:8px 12px 10px}}
+@media (orientation:landscape) and (max-height:500px) and (min-width:480px) and (max-width:639px){#list .g.up .tags span:nth-child(n+3){display:none}}
 @media (prefers-reduced-motion:reduce){.bears svg,.sndm p{animation:none}.snd span,.g,.day a.d,.me button,.share button,.box>summary .chev{transition:none}}
 </style>
 <script src="net/mqtt.min.js"></script><script src="net/feedback.js" defer></script><script src="net/transfer.js" defer></script></head>
@@ -315,12 +339,14 @@ function render(){
  /* 低いカードにするのは「次はこれ」と、2枚目からの遊んだゲーム（.full の時は前回のゲームも） */
  const low=(k,i)=>swap?S[k].played||!!next&&G[k].p===next[0]:!!next&&i>0&&(S[k].played||G[k].p===next[0]);
  const cls={nx:!!next||swap,full:swap,solo:!swap&&O.filter(low).length===1},el=document.getElementById('list');for(const c in cls)el.classList.toggle(c,cls[c]);
+ /* 2列の時の余り（見た目は CSS の .w と .up）。前回のゲームが2段ぶんを取る形なら5枚でちょうど埋まる。ほかの形は1枚余るので横長にする */
+ const lo=O.map(low),span=cls.nx&&!swap&&!cls.solo,wide=span?-1:swap&&lo[2]&&!lo[3]?2:4,up=span&&lo[3]&&!lo[4]?3:-1;
  document.documentElement.classList.toggle('back',!!last);
  document.getElementById('list').innerHTML=O.map((k,i)=>{
   const g=G[k],{n,played}=S[k],rec=first&&g.p===FIRST,prev=g.p===last,done=full(k),main=swap?k===cont:last?prev:played||rec,nx=!!next&&g.p===next[0];
   const tags=g.t.slice();
   if(n>0)tags[0]=g.all?`${n}/${g.all} クリア`:`${n}回プレイ`;
-  return `<a class="g${rec||(swap?k===cont:prev)?' rec':''}${low(k,i)?' s':''}" href="./${g.p}/${played&&!done&&GO.has(g.p)?'?go=1':''}" data-game="${g.p}" data-state="${played?'cont':'new'}">`+
+  return `<a class="g${rec||(swap?k===cont:prev)?' rec':''}${lo[i]?' s':''}${i===wide?' w':i===up?' up':''}" href="./${g.p}/${played&&!done&&GO.has(g.p)?'?go=1':''}" data-game="${g.p}" data-state="${played?'cont':'new'}">`+
    `<div class="pic"><img src="./${g.p}/thumb.webp" alt="${esc(g.alt)}" width="640" height="240" ${i>(cls.nx?2:1)?'loading="lazy" ':''}decoding="async">`+
    (prev?'<span class="mark rec">前回のゲーム</span>':done?'<span class="mark cont">ぜんぶクリア</span>':played?`<span class="mark cont">${PLAY}つづきから</span>`:rec?'<span class="mark rec">まずはこれ</span>':nx?'<span class="mark cont">次はこれ</span>':'')+`</div>`+
    `<div class="tx"><h2 class="jp">${wb(g.n)}</h2>${nx?`<p class="why jp">${esc(next[1])}</p>`:''}<p class="d1 jp">${wb(g.d)}</p>`+

@@ -739,7 +739,13 @@ class Board{
   x.fillStyle='#3b0d22';
   if(happy||moving){x.beginPath();x.ellipse(fx,fy+k*.1,k*.075,k*(happy?.07:.06),0,0,7);x.fill();x.fillStyle='#ff6b8f';x.beginPath();x.ellipse(fx,fy+k*.13,k*.045,k*.025,0,0,7);x.fill()}
   else{x.beginPath();x.arc(fx,fy+k*.04,k*.07,.2*Math.PI,.8*Math.PI);x.stroke()}}
- // ヒントの矢印の置き場所: どの目にも かからず、盤の中で、顔としかけを なるべく よけて まん中に近い所。盤か向きが変わった時だけ さがす
+ // ヒントの矢印: 何もない床だけに 同じ矢印を 3本まで ならべる（べつべつの列）。顔・印・しかけに かからず、「1つのグミ」でなく「ぜんぶ すべる」と読める。
+ // 2マスつづく床が 列で足りれば 長い矢印、なければ 1マスの矢印。床が無い盤だけ 前の1本の置き方（arrowAt）にする
+ arrowsAt(){const c=this.cur,d=this.arrow,A=this.as;if(A&&A.c===c&&A.d===d)return A.l;const{W,H,T}=this,[dx,dy]=DXY[d],N=dx?H:W,free=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&T[y*W+x]==='.'&&c.g[y*W+x]==='.';
+  const find=n=>{const o=[];for(let k=0;k<N;k++){let b=null;for(let j=0;j<(dx?W:H);j++){const x=dx?j:k,y=dx?k:j;if(!free(x,y)||n>1&&!free(x+Math.abs(dx),y+Math.abs(dy)))continue;const X=x+.5+(n-1)/2*Math.abs(dx),Y=y+.5+(n-1)/2*Math.abs(dy),q=Math.hypot(X-W/2,Y-H/2);if(!b||q<b.q)b={X,Y,q,k,z:n>1?.72:.4}}b&&o.push(b)}return o};
+  const o2=find(2),o1=find(1),o=o2.length>1||o2.length>=o1.length?o2:o1;let l=o;
+  if(o.length>3){let q=1e9;for(let i=0;i<o.length;i++)for(let j=i+1;j<o.length;j++)for(let m=j+1;m<o.length;m++){const t=[o[i],o[j],o[m]],v=t.reduce((a,e)=>a+e.q,0)-1.5*Math.min(2,o[j].k-o[i].k,o[m].k-o[j].k);if(v<q){q=v;l=t}}}
+  this.as={c,d,l:l.length?l:[this.arrowAt()]};return this.as.l}
  arrowAt(){const c=this.cur,d=this.arrow,A=this.aw;if(A&&A.c===c&&A.d===d)return A;const{W,H,T}=this,[dx,dy]=DXY[d],st=this.state(),mv=this.mv[d];
   const face=c.list.map(k=>{const G=this.compGeo(k,st),b=this.faceCell(G);return[b.x+.5,b.y+.5-this.faceUp(G)]});let best=null;
   for(const z of[1,.85,.7,.6,.5]){if(best)break;const hx=dx?1.1*z+.2:.55*z+.08,hy=dy?1.1*z+.2:.55*z+.08;// 矢印の半分の大きさ（ふち と ゆれ こみ）
@@ -760,9 +766,10 @@ class Board{
     const o=s*.2;for(const sx of[-1,1])for(const sy of[-1,1])if(!has(a+sx,b)&&!has(a,b+sy)){const cx=sx<0?X+m:X+s-m,cy=sy<0?Y+m:Y+s-m;x.moveTo(cx-sx*o,cy);x.quadraticCurveTo(cx,cy,cx,cy-sy*o)}}
    x.setLineDash([]);x.strokeStyle='#fff';x.lineWidth=s*.15;x.stroke();if(dash)x.setLineDash([s*.14,s*.13]);x.strokeStyle='#d81b60';x.lineWidth=s*.075;x.stroke()};
   x.save();x.lineCap='round';x.lineJoin='round';if(y.tiles.length)loop(y.tiles,1);for(const g of y.sets)loop(g);x.restore()}
- drawArrow(){if(this.arrow==null)return;const x=this.x,[dx,dy]=DXY[this.arrow],t=this.time,A=this.arrowAt(),s=this.s*A.z,b=Math.sin(t*7)*.12;
+ drawArrow(){if(this.arrow!=null)for(const A of this.arrowsAt())this.drawArrow1(A)}
+ drawArrow1(A){const x=this.x,[dx,dy]=DXY[this.arrow],t=this.time,s=this.s*A.z,b=Math.sin(t*7)*.12;
   const cx=A.X*this.s+dx*s*b,cy=A.Y*this.s+dy*s*b;x.save();x.translate(cx,cy);x.rotate(Math.atan2(dy,dx));x.globalAlpha=.92;
-  x.fillStyle='#fff';x.strokeStyle='#ff4f8b';x.lineWidth=s*.12;x.lineJoin='round';x.beginPath();const L=s*1.1;x.moveTo(-L,-s*.22);x.lineTo(L*.2,-s*.22);x.lineTo(L*.2,-s*.55);x.lineTo(L,0);x.lineTo(L*.2,s*.55);x.lineTo(L*.2,s*.22);x.lineTo(-L,s*.22);x.closePath();x.stroke();x.fill();x.restore()}}
+  x.fillStyle='#fff';x.strokeStyle='#ff4f8b';x.lineWidth=this.s*.1;x.lineJoin='round';x.beginPath();const L=s*1.1;x.moveTo(-L,-s*.22);x.lineTo(L*.2,-s*.22);x.lineTo(L*.2,-s*.55);x.lineTo(L,0);x.lineTo(L*.2,s*.55);x.lineTo(L*.2,s*.22);x.lineTo(-L,s*.22);x.closePath();x.stroke();x.fill();x.restore()}}
 // ---------- ループ ----------
 const boards=new Set();let lastT=0;
 function loop(t){const dt=Math.min(.05,(t-(lastT||t))/1000);lastT=t;for(const b of boards){if(b.cv.isConnected&&b.cv.offsetParent!==null){try{b.update(dt);b.draw()}catch(e){console.error(e);b.anim&&b.settle()}}}updFx(dt);requestAnimationFrame(loop)}
@@ -941,7 +948,7 @@ function fixHud(){const e=$('cols');if(!G.n0||!e.offsetParent)return false;const
 function hud(init){const left=Math.max(0,lim()-G.used),m=$('moves');$('mvN').textContent=left;if(!GB.anim)m.classList.toggle('low',left<=2&&!solved(GB.cur.g,GB.W,GB.H));if(!init){m.classList.remove('tick');void m.offsetWidth;m.classList.add('tick')}
  const n=colCount();$('cols').innerHTML=chips(n,init?null:hud.prev||{},!init&&hud.dy);hud.dy=false;
  hud.prev=n;$('cols').querySelectorAll('canvas').forEach(cv=>miniGum(cv,cv.dataset.g||cv.parentNode.dataset.c));
- $('bUndo').disabled=!GB.hist.length;$('hintN').textContent=G.hint;$('bHint').disabled=G.hint<=0;stuck()}
+ $('bUndo').disabled=!GB.hist.length;$('hintN').textContent=G.hint||'+3';stuck()}
 function miniGum(cv,c){const x=cv.getContext('2d'),C=COL[c];x.clearRect(0,0,52,52);x.fillStyle=C.d;x.beginPath();x.roundRect?x.roundRect(5,6,42,42,14):x.rect(5,6,42,42);x.fill();
  const g=x.createLinearGradient(0,4,0,46);g.addColorStop(0,C.l);g.addColorStop(.4,C.c);g.addColorStop(1,C.d);x.fillStyle=g;x.beginPath();x.roundRect?x.roundRect(7,6,38,38,12):x.rect(7,6,38,38);x.fill();
  x.fillStyle='#3b0d22';x.beginPath();x.ellipse(17,19,3,4,0,0,7);x.ellipse(35,19,3,4,0,0,7);x.fill();mark(x,c,26,32,8.5,.36);x.fillStyle='rgba(255,255,255,.6)';x.beginPath();x.ellipse(16,11,5,2.5,-.5,0,7);x.fill()}
@@ -985,6 +992,7 @@ function hintWall(T,W,H,r,c){const[dx,dy]=DIRS[r.d],Z=r.Z,A=r.A;if(c.stat||r.ev.
  for(const i of c.cells){const x=i%W+dx,y=(i/W|0)+dy;if(T[i]==='~'||x<0||y<0||x>=W||y>=H)return null;const j=y*W+x,t=T[j];if(t==='#'||t==='='||ARW[t]!==undefined&&ARW[t]!==r.d||t>='A'&&t<='E'&&t.toLowerCase()!==c.col||Z.g[j]==='x'||Z.g[j]==='h')return null;
   if(Z.ids[j]<0)continue;const o=Z.list.find(k=>k.cells.includes(j));if(o===c)continue;if(b&&b!==o)return null;b=o}
  return b}
+const HFAR=3;// 「あとで」で言うのは 3手さきまで（それより先は 出会う前に 忘れてしまう）
 const HJOIN={merge:1,whole:1},HRANK=['fill','switch','dye','break','door','gate'];
 function hintWhy(T,W,H,cur,path){const R=[],K=[];let f=cur;for(const d of path){const r=hintRun(T,W,H,f,+d);R.push(r);f=r.Z;K.push(hintKeys(T,W,H,r))}
  // 文の色と 今の盤の色が ちがうグミ（先で色がかわる物）は、読む人には 別のグミに見えるので なるべく使わない
@@ -993,7 +1001,7 @@ function hintWhy(T,W,H,cur,path){const R=[],K=[];let f=cur;for(const d of path){
  const later=(k,j)=>out({...k,at:j,t:k.k==='solve'?`あと${j+1}手で ${k.t}`:'あとで '+k.t});
  const pos=(f,b)=>b.ids.map(id=>f.P.get(id)).join('|');
  // この手で置いた物が（この手か、もっと先で）ほかのグミを止める壁になる。want=止まるグミの条件
- const wall=(n,want)=>{for(let i=0;i<=n;i++)for(const c of R[i].Z.list){if(!want(c,i))continue;const b=hintWall(T,W,H,R[i],c);if(!b||b.col===c.col||!now(b,b.col)||!now(c,c.col))continue;
+ const wall=(n,want)=>{for(let i=0;i<=n&&i<=HFAR&&i<R.length;i++)for(const c of R[i].Z.list){if(!want(c,i))continue;const b=hintWall(T,W,H,R[i],c);if(!b||b.col===c.col||!now(b,b.col)||!now(c,c.col))continue;
    if(i&&(pos(R[0].A,b)===pos(R[0].Z,b)||R.slice(0,i+1).some(q=>pos(q.Z,b)!==pos(R[0].Z,b))))continue;
    return out({k:'wall',at:i,t:i?`あとで ${CN[b.col]}が ${CN[c.col]}を とめるよ`:`${CN[b.col]}が ${CN[c.col]}を とめる かべに なるよ`,ids:[...b.ids,...c.ids],tiles:[],a:c.ids,b:b.ids})}return null};
  const syrup=want=>{for(const c of R[0].Z.list)if(want(c)&&!c.stat){const w=c.cells.filter(i=>T[i]==='~'&&R[0].ev.some(e=>e.t==='syr'&&e.i===i));if(!w.length)continue;
@@ -1002,13 +1010,15 @@ function hintWhy(T,W,H,cur,path){const R=[],K=[];let f=cur;for(const d of path){
  const need=w=>{const q=new Set(w.b);let g=cur.g.map((v,i)=>q.has(cur.ids[i])?'.':v),ids=cur.ids.map(id=>q.has(id)?-1:id);for(const d of path){const m=move(T,W,H,g,+d,ids);g=m.g;ids=m.ids}
   const n={},b=cur.C.get(w.b[0]);for(const c of frameOf(g,ids,W,H).list)if(c.col!=='o'&&c.col!==b)n[c.col]=(n[c.col]||0)+1;return Object.values(n).some(v=>v>1)};
  // 先で一番だいじな事（しかけ）。J=この手の主役 のする事を先に見る
- const big=J=>{let best=null,q=1e9;K.forEach((ks,j)=>{if(j)for(const k of ks){const n=HRANK.indexOf(k.k);if(n<0||!same(k))continue;const v=(k.ids.some(id=>J.has(id))?0:1e4)+n*100+j;if(v<q){q=v;best=[k,j]}}});return best&&later(...best)};
+ const big=J=>{let best=null,q=1e9;K.forEach((ks,j)=>{if(j&&j<=HFAR)for(const k of ks){const n=HRANK.indexOf(k.k);if(n<0||!same(k))continue;const v=(k.ids.some(id=>J.has(id))?0:1e4)+n*100+j;if(v<q){q=v;best=[k,j]}}});return best&&later(...best)};
  const k0=K[0].find(same)||K[0][0];
  if(k0&&!HJOIN[k0.k])return out({...k0,at:0,t:k0.k==='solve'?'これで '+k0.t:k0.t});
  if(k0){// くっつくだけ: くっついたグミが先でする事 → ほかのグミが先でする事 → 壁・みずあめ → くっつく事
   const J=new Set(K[0].flatMap(k=>k.ids));const s=big(J);if(s)return s;const w=wall(R.length-1,c=>c.ids.some(id=>J.has(id)))||wall(R.length-1,()=>true);
   if(w&&k0.k==='whole'&&!need(w))return out({...k0,at:0});return w||syrup(()=>true)||out({...k0,at:0})}
  const j=K.findIndex(k=>k.length);if(j<0)return null;const k=K[j].find(same)||K[j][0],P=new Set(k.ids),touch=c=>c.ids.some(id=>P.has(id));
+ if(j>HFAR){// 近くで 目立つ事が何も無い: この手の まわりの壁・みずあめ、それも無ければ 数だけ言う
+  return wall(HFAR,()=>true)||syrup(()=>true)||null}
  return wall(j,touch)||syrup(touch)||HJOIN[k.k]&&big(new Set([...cur.P].filter(([id,p])=>String(R[0].Z.P.get(id))!==String(p)).map(e=>e[0])))||later(k,j)}
 const FIT={w:undefined,q:null,no:0,good:0,bad:1e9,lim:0,g:null,ans:null,wait:[],L:null,act:0,cut:0,cutR:0,cutT:0,cutS:'',cutA:-1,
  worker(){if(this.w===undefined)try{const u=this.url=this.url||URL.createObjectURL(new Blob([`const DIRS=${JSON.stringify(DIRS)},ARW=${JSON.stringify(ARW)};${comps};${move};${solved};${fit};onmessage=e=>{const[id,T,W,H,g,r]=e.data;postMessage([id,fit(T,W,H,g,r)])}`],{type:'text/javascript'}));
@@ -1126,14 +1136,17 @@ addEventListener('pointerdown',e=>{const x=e.clientX,y=e.clientY;if(e.timeStamp-
  const b=e.target.closest&&e.target.closest('#bHint');quick=!!b&&e.timeStamp-hintT<250;if(b)hintT=e.timeStamp;if(b&&!b.disabled&&!RM)b.animate([{scale:1},{scale:.93,offset:.25},{scale:1.04,offset:.6},{scale:1}],{duration:220});// 使えない時も 押せた事は 指がふれた瞬間に見せる
  mash=guard.some(p=>Math.hypot(p[0]-x,p[1]-y)<=24);if(mash)guard.push([x,y]);taps.push([x,y]);if(taps.length>8)taps.shift();if(guard.length>16)guard.shift()},true);
 function hintGuard(){guard=scr==='map'?[]:taps.slice()}
-function hintAsk(on){const b=$('bHint');clearTimeout(askT);b.classList.remove('slow');b.classList.toggle('ask',!!on);b.classList.remove('mute');if(on){askAt=performance.now();toastOff();$('askTx').innerHTML='もういちど おすと ヒント<small>★は 2つまでに なるよ</small>';askT=setTimeout(()=>b.classList.add('mute'),4500)}}
+function hintAsk(on){const b=$('bHint');clearTimeout(askT);b.classList.remove('slow');b.classList.toggle('ask',!!on);b.classList.remove('mute');if(on){askAt=performance.now();toastOff();$('askTx').innerHTML=hintEmpty()?'もういちど おすと ヒントが また 3回<small>★は これでは へらないよ</small>':'もういちど おすと ヒント<small>★は 2つまでに なるよ</small>';askT=setTimeout(()=>b.classList.add('mute'),4500)}}
 // 連打とみなした時: 使わないが、押せた事と どうすれば出るかは すぐ見せる
 function hintSlow(){hintAsk(false);toastOff();const b=$('bHint');$('askTx').innerHTML='ひといき おいて おしてね<small>れんだでは つかわないよ</small>';b.classList.add('slow');askT=setTimeout(()=>b.classList.remove('slow'),1200)}
 function hintCosts(){return!G.hinted&&!G.capped&&G.used<=G.L.opt}
+// 3回つかい切った後: 札は「+3」。押すと 吹き出しで「また 3回」と★の事を言い、2回目で また3回になって そのまま1つ使う（手は1つも捨てない）。
+// もう ヒントを使った面なので ★の上限は変わらない。前から「やりなおす」で 3回にもどせたので、ふえる回数も同じ。手づまりの形と 同じ盤の見直しは 今までどおり ただ
+function hintEmpty(){return G.hint<=0&&G.hintAt!==GB.cur}
 function doHint(){if(performance.now()-tapT>600)mash=quick=false;// 連打のしるしは 手が止まれば消す（キーボードや読み上げの押し方でも使える）
- if(G.over||G.hint<=0||$('scrim').classList.contains('on'))return;
+ if(G.over||$('scrim').classList.contains('on'))return;
  if(GB.busy())return;if(mash){hintSlow();return}
- if(hintCosts()&&!(FIT.known()&&FIT.back()>0)&&(quick||!$('bHint').classList.contains('ask')||performance.now()-askAt>24500)){hintAsk(true);vib(8);return}
+ if((hintCosts()||hintEmpty())&&!(FIT.known()&&FIT.back()>0)&&(quick||!$('bHint').classList.contains('ask')||performance.now()-askAt>24500)){hintAsk(true);vib(8);return}
  hintAsk(false);if(G.asking)return;const g=G,c=GB.cur;g.asking=true;let slow=setTimeout(()=>{if(G===g)toast('かんがえちゅう…',6000)},180);
  FIT.ask(true,()=>{clearTimeout(slow);g.asking=false;if(G===g&&GB.cur===c&&!GB.busy()&&!G.over&&!$('scrim').classList.contains('on'))tellHint();else if(G===g&&$('toast').textContent==='かんがえちゅう…')$('toast').classList.remove('on')})}
 // 残り手数で解けない形: 何回もどすかだけ言う（回数も★も減らさない・どう動かすかは言わない）
@@ -1147,7 +1160,7 @@ function tellHint(){const n=FIT.back();if(n>0){tip(`あと ${n}回 もどすと 
  const s=FIT.ans;if(!s||s.d<0)return;const again=G.hintAt===GB.cur;GB.arrow=s.d;
  const y=hintWhy(GB.T,GB.W,GB.H,GB.cur,s.p),say=y?y.t:`あと${s.n}手で とけるよ`;if(y){const c=GB.cur,q=new Set(y.show);GB.why={c,tiles:y.tiles,sets:c.list.map(k=>k.cells.filter(i=>q.has(c.ids[i]))).filter(k=>k.length)}}
  if(again){tip(say,4500);return}// 同じ盤で もう一度おすと（ただ）同じ理由を もう一度
- G.hintAt=GB.cur;G.hint--;G.hinted=true;GB.lean.d=s.d;GB.lean.tgt=.5;setTimeout(()=>GB.lean.tgt=0,260);hud();tip(say,4500)}
+ G.hintAt=GB.cur;if(G.hint<=0)G.hint=3;G.hint--;G.hinted=true;GB.lean.d=s.d;GB.lean.tgt=.5;setTimeout(()=>GB.lean.tgt=0,260);hud();tip(say,4500)}
 // 指チュートリアル
 let handT=null;function tutorial(){hideHand();if(scr!=='game'||$('scrim').classList.contains('on'))return;const h=$('hand');h.style.display='block';// 指先(絵の22,20)を 左のグミの下のほうに置いて となりのグミまで。顔はかくさない
  const run=()=>{const r=$('cv').getBoundingClientRect(),a=GB.cur.g.findIndex(c=>c!=='.'),z=GB.cur.g.lastIndexOf(GB.cur.g[a]),X=i=>r.left+GB.ox+(i%GB.W+.5)*GB.s-22,y=r.top+GB.oy+((a/GB.W|0)+.86)*GB.s-20,x0=X(a),x1=X(z);h.animate([{transform:`translate(${x0}px,${y}px) scale(1)`,opacity:0},{transform:`translate(${x0}px,${y}px) scale(.9)`,opacity:1,offset:.2},{transform:`translate(${x1}px,${y}px) scale(.9)`,opacity:1,offset:.7},{transform:`translate(${x1}px,${y}px) scale(1)`,opacity:0}],{duration:1300,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'})};

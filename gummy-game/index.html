@@ -170,7 +170,7 @@ svg{display:block}
 /* ★3をのがした時・負けた時は「もう一回」を大きく、色のふちで目立たせる（続けるボタンの形と場所は同じ） */
 .row.again{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)}
 .row.again #resB{min-height:54px;font-size:18px;color:light-dark(#d42455,#ff8aa8);box-shadow:inset 0 0 0 3px var(--acc),0 5px 0 var(--lip)}
-.row.again #resC{min-height:54px}
+.row.again #resC{min-height:54px;padding:0 6px;white-space:nowrap}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
 .row.one{grid-template-columns:1fr}
 
@@ -399,7 +399,7 @@ const ST=[
   b:[[586,120,14,260,'j','f'],[420,260,166,16,'m','f'],[420,0,18,170,'m']],e:[[490,0],[555,0,'h']]},
  {n:'ゆれる風船',hint:'風船は左右にゆれる。動きを読んで撃とう',bag:['poi','ninja','tsubu','marosh'],
   b:[[300,0,30,60,'s'],[500,0,30,60,'s']],e:[[360,360,'f',60],[470,280,'f',80],[560,420,'f',30]]},
- {n:'向かい風',hint:'横風がグミを押し戻す。重いグミなら負けない',bag:['tough','bear','poi'],
+ {n:'向かい風',hint:'横風が グミを 押し戻す。風の 中に 長く いるほど、大きく もどされる',bag:['tough','bear','poi'],
   b:[[470,0,30,100,'c'],[540,0,30,100,'c'],[460,100,120,20,'c']],e:[[515,0,'h'],[520,120,'d'],[480,120]],wd:[[300,0,140,600,-.25,0]]},
  {n:'ワープ二つ',hint:'輪は2組。どの輪からどこへ出るか見きわめて',bag:['tough','kaju','gzl','poi'],
   b:[[380,0,18,300,'m'],[398,150,202,16,'m','f'],[398,300,202,16,'m','f']],e:[[480,0],[560,0],[520,166,'h']],w:[[260,380,450,240],[565,235,500,80]]},
@@ -810,6 +810,11 @@ function bgmStop(){if(!BGM.on)return;BGM.on=0;clearInterval(BGM.tm);try{BGM.out.
 const beat=()=>BGM.on&&AC?(AC.currentTime-BGM.t0)/(SPB*2):frame/32;
 document.addEventListener('pointerdown',()=>bgmStart(),{capture:true});
 let lastS=0,hush=false;const sfx=(k,a)=>{if(hush)return;const n=performance.now();if((k==='thud'||k==='boing'||k==='hit')&&n-lastS<45)return;lastS=n;SFX[k](a)};
+// 風の音：やわらかい「ふわっ」を1回だけ。鳴っている間は重ねない。ほかの音の間引き（lastS）と乱数には さわらない
+let windT=-1e9,windB=null;function windS(){const n=performance.now();if(hush||!snd||n-windT<620)return;const a=ac();if(!a)return;windT=n;
+ if(!windB){const N=a.sampleRate*.6|0,d=(windB=a.createBuffer(1,N,a.sampleRate)).getChannelData(0);let z=72;for(let i=0;i<N;i++){z=(Math.imul(z,1664525)+1013904223)>>>0;d[i]=z/2147483648-1}}
+ const t=a.currentTime,s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();s.buffer=windB;f.type='bandpass';f.Q.value=1.1;f.frequency.setValueAtTime(420,t);f.frequency.linearRampToValueAtTime(980,t+.14);f.frequency.linearRampToValueAtTime(380,t+.58);
+ g.gain.setValueAtTime(.03,t);g.gain.linearRampToValueAtTime(.32,t+.07);g.gain.exponentialRampToValueAtTime(.001,t+.58);s.connect(f).connect(g).connect(a.destination);s.start(t);s.stop(t+.6)}
 
 // ---------- ばね：今の値から、今の速度を引き継いで動く。いつでも止められる ----------
 function spring(o){
@@ -850,7 +855,7 @@ const clueN=()=>E.filter(e=>!e.dead).length;
 function clueIn(){if(VS||state!=='fly'||ST[st].free||!CL)return;
  if(!CL.r0)CL.r0=B.filter(b=>b.t==='r').map(b=>[b,b.x]);
  const p=P.find(p=>p.main&&!CL.seen.has(p));if(!p)return;CL.seen.add(p);
- CL.sh.push(CL.cur={p,k:p.k,used:0,tr:trail,n0:clueN(),n1:clueN(),hp:new Map(E.map(e=>[e,e.dead?0:e.hp])),near:new Map(),hurt:new Set(),x:p.x,y:p.y})}
+ CL.sh.push(CL.cur={p,k:p.k,used:0,tr:trail,n0:clueN(),n1:clueN(),hp:new Map(E.map(e=>[e,e.dead?0:e.hp])),near:new Map(),hurt:new Set(),x:p.x,y:p.y,an:Math.atan2(-p.vy,p.vx)*180/Math.PI,pw:Math.hypot(p.vx,p.vy)/VMAX})}
 function clueOut(PP){const s=CL&&CL.cur;if(!s||VS||state!=='fly'||ST[st].free)return;const g=CL.g;s.n1=clueN();s.tr=trail;for(const [e,h] of s.hp)if(e.dead||e.hp<h-.001)s.hurt.add(e);
  for(const p of PP){if(p.gum||p.gmU)g.gm=1;if(p.shr)g.sh=1;if(p.mgT>0)g.mg=1;if(p.bub)g.bb=1;if(p.fire>0)g.fi=1;if(p.cnCd>0)g.cn=1;if(p.tp>0)g.wp=1;
   if(WD.some(w=>w.fy<0&&p.x>w.x&&p.x<w.x+w.w&&p.y>w.y&&p.y<w.y+w.h))g.wd=1}
@@ -870,14 +875,17 @@ const ENM={n:'虫歯菌',h:'ヘルメット菌',b:'ボス',k:'ボス',f:'ふう�
 // 1発ごとの記録（読むだけ）：c=どの大砲から出たか v=風の中と 小屋の入口を通った高さ q=シーソーの板までの すき間
 function clueSee2(s,o,k){
  if(k==='c')CN.forEach((c,i)=>{if(c.fire>10)(s.cn=s.cn||new Set()).add(i)});
- if(k==='v'){const w=WD[0],r=B[2];if(o.x>w.x&&o.y>w.y)s.wv=1;if(o.x>W)s.out=1;const X=r.x+r.w;if(s.wv&&s.vx0>X&&o.x<=X&&!s.vh)s.vh=o.y<r.y+r.h?'上':o.y>B[0].y?'下':'中';s.vx0=o.x}
+ if(k==='v'){const w=WD[0],r=B[2];if(o.x>w.x&&o.y>w.y){s.wv=1;s.wm=Math.max(s.wm||0,o.x)}if(o.x>W)s.out=1;const X=r.x+r.w;if(s.wv&&s.vx0>X&&o.x<=X&&!s.vh)s.vh=o.y<r.y+r.h?'上':o.y>B[0].y?'下':'中';s.vx0=o.x}
  if(k==='q'&&P.includes(o)){const b=B.find(b=>b.t==='q');if(!b)return;const d=Math.hypot(o.x-Math.max(b.x,Math.min(o.x,b.x+b.w)),o.y-Math.max(b.y,Math.min(o.y,b.y+b.h)))-o.r;if(d<2||b.kick||b.cd>0)s.qt=1;if(!(s.qd<=d)){s.qd=d;s.qx=o.x;s.qy=o.y}else if(!s.qt&&!s.qs&&s.qd<24&&d>s.qd+10){s.qs=1;callout(s.qx,s.qy-34,'板まで あと少し','#4d5769')}}}
 // 面のしかけだけを話す面（nk）：最後に しかけに さわった1発で 起きた事を言う
+// 38面「風の うら口」：次に試す向き。角度×力の表で、言った向きに直すと 正解へ近づく所だけ言う。言い切れない所は ''
+function windTip(q){const a=q.an;if(q.vh==='上')return a>=51&&a<=80&&q.pw>=.72&&q.wm>(a<=71?475:505)?'同じ 角度で、もっと 弱く ひっぱろう':'';
+ if(q.wv||q.vh)return '';return a<46?'もっと 上へ むけ'+(q.pw<.62?'て、強く ひっぱろう':q.pw>.88?'て、少し 弱く ひっぱろう':'よう'):a>=50&&a<=76&&q.pw<.72?'同じ 角度で、もっと 強く ひっぱろう':''}
 function clueEv(k,sh,g,add){const j=f=>{for(let i=sh.length-1;i>=0;i--)if(f(sh[i]))return i;return -1},nm=i=>`${i+1}発目の ${GU[sh[i].k].n}`;let i;
  if(k==='p'&&(i=j(q=>q.pd))>=0){const q=sh[i];if(q.n0>q.n1)add(`${nm(i)}で 玉が 小屋の 中へ とどいた！ 同じ ように もう1回`,'',i);else if(q.pd>0)add(`${nm(i)}は 玉を 左から おした。玉は 小屋から はなれて いったよ`,'',i);else add(`${nm(i)}で 玉は 小屋の ほうへ ゆれた。でも 中の 敵まで とどかなかったよ`,'',i)}else if(k==='p')add('ふりこの 玉を まだ ゆらしていないよ。横から 当てよう')
  if(k==='w'){if((i=j(q=>q.wet&&GU[q.k].m<1.3&&!q.used))>=0)add(`${nm(i)}は うかんで、スイッチとは ちがう 所で 止まったよ`,sh[i].k,i);else if((i=j(q=>q.wet&&GU[q.k].m>1.3))>=0)add(`${nm(i)}は 水の 底へ しずんだ。スイッチは 天じょうの うらだよ`,sh[i].k,i);else if(sh.length)add('グミが まだ 水に 入っていないよ。左の あいた 所から 入れる')}
  if(k==='c'){if((i=j(q=>q.cn))>=0){const q=sh[i],n=q.n0-q.n1;add(`${nm(i)}は ${q.cn.has(1)?'高い ':'低い '}じょうごに 入って、大砲から とび出した${n?'。敵を '+n+'匹 たおしたよ':'よ。でも 敵には とどかなかった'}`,sh[i].k,i)}else add('どの グミも まだ じょうごに 入っていないよ。じょうごの 口は 上を 向いている')}
- if(k==='v'){if((i=j(q=>q.vh))>=0){const h=sh[i].vh;add(`${nm(i)}は 風に おされて もどって きた。${h==='中'?'小屋に 入ったけれど、敵を たおせなかったよ':'でも 小屋の 入口より '+h+'だったよ'}`,sh[i].k,i)}else if((i=j(q=>q.wv&&q.out))>=0)add(`${nm(i)}は 風を つきぬけて 右へ 出て いったよ`,sh[i].k,i);else if(j(q=>q.wv)<0)add('どの グミも まだ 風の 所に とどいていないよ')}
+ if(k==='v'){if((i=j(q=>q.vh))>=0){const h=sh[i].vh,t=windTip(sh[i]);add(t?`${nm(i)}は 風に もどされて、入口より 上へ。${t}`:`${nm(i)}は 風に おされて もどって きた。${h==='中'?'小屋に 入ったけれど、敵を たおせなかったよ':'でも 小屋の 入口より '+h+'だったよ'}`,sh[i].k,i)}else if((i=j(q=>q.wv&&q.out))>=0)add(`${nm(i)}は 風を つきぬけて 右へ 出て いったよ`,sh[i].k,i);else if(sh.length&&j(q=>q.wv)<0){i=sh.length-1;const t=windTip(sh[i]);add(`${nm(i)}は 小屋の 右の 白い 風まで とどいていないよ${t&&'。'+t}`,sh[i].k,i)}}
  if(k==='q'&&!g.q){if((i=j(q=>!q.qt&&q.qd<24))>=0)add(`${nm(i)}は シーソーの 板まで あと少し。板には さわっていないよ`,sh[i].k,i);else if((i=j(q=>q.qt))>=0)add(`${nm(i)}は 板に さわった。でも シーソーは 動かなかったよ`,sh[i].k,i)}
  if(k==='q'&&g.u)add('おもりが はね上がって、落ちてきたよ。その時 シーソーは どう 動いた？')}
 // たしかな順に候補をならべ、同じ面で続けて同じ文にならないように1つえらぶ
@@ -1055,11 +1063,26 @@ function drawEnemy(e,x=ctx){
  x.restore();
  const mx=e.max||5;if(e.r>20&&mx>9)bossBar(e,x,mx);else if(e.hp<mx||mx>9){const w=Math.max(32,e.r*1.8);x.fillStyle='rgba(0,0,0,.35)';rr(x,e.x-w/2,e.y-e.r-(e.r>20?26:16),w,6,3);x.fill();x.fillStyle='#ff3d6e';rr(x,e.x-w/2,e.y-e.r-(e.r>20?26:16),w*Math.max(0,e.hp)/mx,6,3);x.fill()}
 }
+// 風の帯：白い帯の中を、うす青でふちどった すじと お砂糖の粒が 風下へ流れる。乱数は使わない（番号から決める）。「動きを減らす」では止めた絵
+const windIn=(w,p)=>p.x>w.x&&p.x<w.x+w.w&&p.y>w.y&&p.y<w.y+w.h;
+function drawWind(w){const x=ctx,ho=Math.abs(w.fx)>=Math.abs(w.fy),an=ho?(w.fx<0?Math.PI:0):(w.fy<0?-Math.PI/2:Math.PI/2),L=ho?w.w:w.h,Q=ho?w.h:w.w,t=RM?0:frame*(1+Math.hypot(w.fx,w.fy)*2.4);
+ x.save();rr(x,w.x,w.y,w.w,w.h,14);x.save();x.clip();x.translate(w.x+w.w/2,w.y+w.h/2);x.rotate(an);x.translate(-L/2,-Q/2);
+ const g=x.createLinearGradient(0,0,L,0);g.addColorStop(0,'rgba(255,255,255,.2)');g.addColorStop(1,'rgba(255,255,255,.5)');x.fillStyle=g;x.fillRect(0,0,L,Q);
+ const n=Math.max(2,Math.round(Q/58)),m=Math.max(1,Math.round(L/150)),S=(L+80)/m;x.lineCap=x.lineJoin='round';x.beginPath();
+ for(let i=0;i<n;i++)for(let k=0;k<m;k++){const u=((i*.618%1*S+k*S+t)%(L+80))-56,v=(i+.5)*Q/n,b=i%2?5:-5;/* すじ＋先の矢 */
+  x.moveTo(u,v);x.bezierCurveTo(u+14,v-b,u+26,v+b,u+42,v);x.moveTo(u+33,v-9);x.lineTo(u+43,v);x.lineTo(u+33,v+9)}
+ x.strokeStyle='rgba(42,120,176,.62)';x.lineWidth=7.5;x.stroke();x.strokeStyle='#fff';x.lineWidth=3.6;x.stroke();
+ for(let i=0;i<n*2;i++){const u=((i*.377%1)*(L+20)+t*1.25)%(L+20)-10,v=(i+1)*Q/(n*2+.6);x.fillStyle=['#fff','#ffc2da','#ffe08a'][i%3];x.fillRect(u-2.5,v-2.5,5,5)}
+ x.restore();rr(x,w.x,w.y,w.w,w.h,14);x.strokeStyle='rgba(255,255,255,.75)';x.lineWidth=2.5;x.stroke();x.restore()}
+// 風に入ったグミ：絵だけ 風下へ のびて なびく。体の後ろに すじ。入った瞬間に大きく、出たら すぐ戻る。場所・速さは さわらない
+function windFeel(p){const w=!p.stuck&&p.alive&&WD.find(w=>windIn(w,p));if(w){if(!p.wi){p.wi=1;p.wn=0;p.wg=Math.atan2(w.fy,w.fx);windS()}p.wn++;p.wa=Math.min(1,(p.wa||0)+.4)}else{p.wi=0;if(p.wa>0)p.wa=Math.max(0,p.wa-.13)}}
+function drawP(x,p){const a=p.wa||0;if(!a)return drawG(x,p);const r=p.r,q=p.wi?Math.exp(-p.wn/9):0,k=a*(.12+q*.26+(RM?0:Math.sin(frame*.7)*.035)),fl=i=>RM?0:Math.sin(frame*.45+i*2)*4;
+ x.save();x.translate(p.x,p.y);x.rotate(p.wg);x.lineCap='round';x.globalAlpha=a;x.beginPath();for(let i=-1;i<2;i++){const l=r*(1.5+q*1.1-Math.abs(i)*.35),y=i*r*.62;x.moveTo(r*.7,y);x.quadraticCurveTo(r*.7+l*.5,y+fl(i),r*.7+l,y-fl(i)*.6)}
+ x.strokeStyle='rgba(42,120,176,.7)';x.lineWidth=6;x.stroke();x.strokeStyle='#fff';x.lineWidth=3;x.stroke();
+ if(p.main&&p.wi&&p.wn<20&&!RM){x.globalAlpha=1-p.wn/20;for(let i=0;i<7;i++){const c=(i-3)*.3,d=r+p.wn*(2+i%3);x.fillStyle=['#fff','#ffc2da','#ffe08a'][i%3];x.fillRect(Math.cos(c)*d-3,Math.sin(c)*d-3,6,6)}}
+ x.globalAlpha=1;x.translate(k*r*.5,0);x.scale(1+k,1/(1+k));x.rotate(-p.wg);x.translate(-p.x,-p.y);drawG(x,p);x.restore()}
 function drawGim(){
- WD.forEach(w=>{ctx.fillStyle='rgba(255,255,255,.16)';rr(ctx,w.x,w.y,w.w,w.h,12);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=3;ctx.lineCap='round';
-  const a=Math.atan2(w.fy,w.fx),L=Math.max(w.w,w.h),sp=(frame*2)%60;
-  for(let i=0;i<6;i++){const u=((i*0.37)%1)*w.w,v=((i*0.61)%1)*w.h;const ox2=Math.cos(a)*(sp-30),oy2=Math.sin(a)*(sp-30);const x0=w.x+u+ox2,y0=w.y+v+oy2;if(x0<w.x||x0>w.x+w.w||y0<w.y||y0>w.y+w.h)continue;
-   ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(x0+Math.cos(a)*18,y0+Math.sin(a)*18);ctx.moveTo(x0+Math.cos(a)*18,y0+Math.sin(a)*18);ctx.lineTo(x0+Math.cos(a+2.5)*7+Math.cos(a)*18,y0+Math.sin(a+2.5)*7+Math.sin(a)*18);ctx.stroke()}});
+ WD.forEach(drawWind);
  WP.forEach((w,wi)=>[[w.ax,w.ay],[w.bx,w.by]].forEach(([x,y],k)=>{ctx.save();ctx.translate(x,y);ctx.rotate(frame*.05*(k?-1:1));const PC=[[150,100,255],[255,150,40],[40,190,150]][wi%3];
   ctx.fillStyle=`rgba(${PC},.15)`;ctx.beginPath();ctx.arc(0,0,26,0,7);ctx.fill();
   for(let i=0;i<3;i++){ctx.strokeStyle=`rgba(${PC.map(c=>Math.min(255,c+i*30))},${.9-i*.25})`;ctx.lineWidth=5-i;ctx.beginPath();ctx.arc(0,0,22-i*6,i,i+4.6);ctx.stroke()}ctx.restore()}));
@@ -1763,7 +1786,7 @@ function step(){
  if(hs>0){hs--;shake=Math.max(0,shake-1);return}
  const q0=won&&state==='result',k0=shake;hush=q0;/* 結果のうしろで動き続ける物は、音とゆれを出さない */
  if(wonS){slow=wonS;wonS=0}
- coopStep();clueIn();stepLV();P.forEach(stepP);const PP=P;P=P.filter(p=>p.alive);
+ coopStep();clueIn();stepLV();P.forEach(stepP);if(WD.length)P.forEach(windFeel);const PP=P;P=P.filter(p=>p.alive);
  const mv=mvN=physWorld();clueOut(PP);hush=false;if(q0)shake=Math.min(shake,k0);if(won)cueOff();B=B.filter(b=>!b.dead);tiltStep();E.forEach(eyeStep);
  if(zhold>0){zhold--;zp+=(zt-zp)*.12}
  FX.forEach(f=>{f.l--;if(f.heal){f.y-=.8}else if(!f.ring&&!f.die){if(f.puff){f.vx*=.88;f.vy*=.88;f.s*=1.04}else if(!f.ng)f.vy+=.22;f.x+=f.vx;f.y+=f.vy;f.rot+=.2}});FX=FX.filter(f=>f.l>0);
@@ -1877,7 +1900,7 @@ function draw(){
  sling();gumLine();
  BB.forEach(drawBBPath);
  LV.forEach(p=>{ctx.save();ctx.globalAlpha=Math.min(1,p.l/20);shadow(p.x,p.y,p.r);drawG(ctx,p);ctx.restore()});
- P.forEach(p=>{shadow(rideX(p,p.y),p.y,p.r);ridden(p,()=>drawG(ctx,p))});drawFF();
+ P.forEach(p=>{shadow(rideX(p,p.y),p.y,p.r);ridden(p,()=>drawP(ctx,p))});drawFF();
  BB.forEach(drawBB);
  WT.forEach(w=>{const g=ctx.createLinearGradient(0,w.y,0,w.y+w.h);g.addColorStop(0,'rgba(90,200,255,.42)');g.addColorStop(1,'rgba(30,120,220,.5)');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(w.x,w.y+w.h);
   for(let x=w.x;x<=w.x+w.w;x+=10)ctx.lineTo(x,w.y+Math.sin(x*.06+frame*.07)*3);ctx.lineTo(w.x+w.w,w.y+w.h);ctx.closePath();ctx.fill();

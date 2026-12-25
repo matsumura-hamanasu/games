@@ -451,6 +451,10 @@ body .ggmo-fab{top:auto!important;bottom:calc(var(--sb) + 12px)!important;left:c
 /* 降りる前の大きい地図の間は、案内の帯を地図に重ねない（周077）: 縦は地図のすぐ下、横は地図の左 */
 #mm.big~#hint{top:calc(var(--st) + 24px + min(64vh,74vw,300px))}
 @media (max-height:430px){#mm.big~#hint{top:50%;left:auto;right:calc(50% + min(35vh,130px) + 14px);transform:translateY(-50%);white-space:normal;text-align:center;max-width:calc(50vw - min(35vh,130px) - 26px)}}
+/* 同じ間は「全画面」も地図の外へ（地名をかくさない。周080）: 縦は地図の下の右はし、横は地図の右 */
+body:has(#hud:not([hidden]) #mm.big) #fsgo{top:50%;bottom:auto;right:auto;left:calc(50% + min(32vh,37vw,150px) + 14px);transform:translateY(-50%);width:44px;padding:0;justify-content:center}body:has(#hud:not([hidden]) #mm.big) #fsgo span{display:none}
+@media (max-height:430px){body:has(#hud:not([hidden]) #mm.big) #fsgo{left:calc(50% + min(35vh,130px) + 14px)}}
+@media (orientation:portrait){body:has(#hud:not([hidden]) #mm.big) #fsgo{top:calc(var(--st) + 18px + min(64vh,74vw,300px));left:auto;right:calc(var(--sr) + 12px);transform:none}}
 </style>
 <script>
 /* 横画面モード（設定「画面の向き: よこ」）。
@@ -2155,8 +2159,8 @@ function gameOver(win){
   let best=99,nb=false,wins=0;try{best=+localStorage.getItem('gummybr-best')||99;wins=+localStorage.getItem('gummybr-wins')||0;if(rank<best){nb=best<99;localStorage.setItem('gummybr-best',rank);}if(win)localStorage.setItem('gummybr-wins',wins+1);}catch(e){}
   $('nbest').hidden=!nb;
   open('over');
-  const rk=$('rk'),t0=performance.now();
-  (function cnt(now){const f=Math.min(1,(now-t0)/800),v=Math.round(total-(total-rank)*(1-(1-f)**3));rk.textContent='#'+v;if(f<1)requestAnimationFrame(cnt);else{sfx(win?'fan':'star');rk.animate?rk.animate([{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:300,easing:'cubic-bezier(.23,1,.32,1)'}):0;}})(t0);
+  const rk=$('rk'),t0=performance.now(),n0=teamOn()?new Set(A.filter(o=>!o.out).map(o=>o.team)).size:total;   // 数え始めは「人数」（チーム戦はチームの数）
+  (function cnt(now){const f=Math.max(0,Math.min(1,(now-t0)/800)),v=Math.round(n0-(n0-rank)*(1-(1-f)**3));   /* 次のコマの時刻は t0 より前のことがある（そのままだと #17 / 16 になる） */rk.textContent='#'+v;if(f<1)requestAnimationFrame(cnt);else{sfx(win?'fan':'star');rk.animate?rk.animate([{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:300,easing:'cubic-bezier(.23,1,.32,1)'}):0;}})(t0);
   showBest();
 }
 function pause(){if(state!='play'&&state!='dead')return;if(state=='dead')return;state='pause';firing=false;fireId=null;$('fire').classList.remove('dn2');open('pz');setLoop(windG,0);setLoop(humG,0);try{document.exitPointerLock&&document.exitPointerLock();}catch(e){}}
@@ -3664,8 +3668,8 @@ function waHit(x,y,w,h,m){const l=x-w/2-m,r=x+w/2+m,t=y-h/2-m,b=y+h/2+m,W=VW(),H
 // 画面の外の武器は、照準のまわりの輪で「どちらへ・どれだけ回すか」を出す（周047）。輪の上が正面、矢印の先が武器の向き。
 // 回した分だけ帯が短くなり、正面で消える。真うしろを少しすぎても左右を入れかえない（225度まで同じ側）。輪の中をタップすると、そちらへ向く
 const RG={on:false,a:0,t:-9,it:null,R:0,x:0,y:0,rem:0,tt:0,td:0,key:'',id:null,px:0,py:0,pt:0},RGE=document.createElementNS('http://www.w3.org/2000/svg','svg');
-RGE.setAttribute('class','rg');RGE.innerHTML='<path class="o"/><path class="i"/><path class="h"/><path class="n" d="M0 0"/>';WA.appendChild(RGE);WAL.insertAdjacentHTML('afterend','<span id="wat">タップで 向く</span>');
-{const st=document.createElement('style');st.textContent='#wa .rg,#wat{display:none}#wa.kg{width:0;height:0}#wa.kg>svg{display:none}#wa.kg>.rg{display:block;position:absolute;left:-120px;top:-120px;width:240px;height:240px;animation:none;rotate:none}#wa .rg path{fill:none;stroke-linecap:round}#wa .rg .o{stroke:#4a0f2a;stroke-width:11;opacity:.85}#wa .rg .i{stroke:#ffd23f;stroke-width:6}#wa .rg .h{fill:#ffd23f;stroke:#4a0f2a;stroke-width:2.5}#wa .rg .n{stroke:#fff;stroke-width:4}#wa.kg #wal{position:absolute;left:0;top:0;width:118px;height:24px;line-height:24px}#wa.kg.tp #wat{display:block;position:absolute;left:0;top:0;width:118px;text-align:center;font-size:12px;font-weight:800;line-height:16px;color:#fff;-webkit-text-stroke:3px #4a0f2a;paint-order:stroke;white-space:nowrap}';document.head.appendChild(st);}
+RGE.setAttribute('class','rg');RGE.innerHTML='<path class="o"/><path class="i"/><path class="h"/><path class="n" d="M0 0"/><g class="k"><circle r="14.5"/><svg x="-11" y="-8.25" width="22" height="16.5" viewBox="0 0 32 24"><use/></svg></g>';WA.appendChild(RGE);WAL.insertAdjacentHTML('afterend','<span id="wat">タップで 向く</span>');
+{const st=document.createElement('style');st.textContent='#wa .rg,#wat{display:none}#wa.kg{width:0;height:0}#wa.kg>svg{display:none}#wa.kg>.rg{display:block;position:absolute;left:-120px;top:-120px;width:240px;height:240px;animation:none;rotate:none}#wa .rg path{fill:none;stroke-linecap:round}#wa .rg .o{stroke:#4a0f2a;stroke-width:11;opacity:.85}#wa .rg .i{stroke:#ffd23f;stroke-width:6}#wa .rg .h{fill:#ffd23f;stroke:#4a0f2a;stroke-width:2.5}#wa .rg .n{stroke:#fff;stroke-width:4}#wa .rg .k circle{fill:#ffd23f;stroke:#4a0f2a;stroke-width:2.5}#wa .rg .k svg{display:block;width:22px;height:16.5px;fill:#4a0f2a;stroke:none;animation:none;rotate:none}#wa.kg #wal{position:absolute;left:0;top:0;width:118px;height:24px;line-height:24px}#wa.kg.tp #wat{display:block;position:absolute;left:0;top:0;width:118px;text-align:center;font-size:12px;font-weight:800;line-height:16px;color:#fff;-webkit-text-stroke:3px #4a0f2a;paint-order:stroke;white-space:nowrap}';document.head.appendChild(st);}
 const angW=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function ringOff(){if(RG.on){RG.on=false;RG.key='';WAL.style.transform='';WA.className='';waKey='';waTxt='';waCss='';}}
 function ringStep(tg,on,W,H,d){
@@ -3682,9 +3686,11 @@ function ringStep(tg,on,W,H,d){
   if(!RG.on){RG.on=true;waKey='';waOx=waOy=0;waRot='';WA.style.removeProperty('--r');}
   const cls='kg'+(tp?' tp':'');if(WA.className!=cls)WA.className=cls;
   const css=`translate(${X}px,${Y}px)`;if(css!=waCss)WA.style.transform=waCss=css;
-  const g=Math.round(a*180/Math.PI),key=g+','+R+','+lx+','+ly;WA.dataset.a=g;
-  if(key!=RG.key){RG.key=key;const s=a<0?-1:1,e=a-s*15/R,q=(t,r)=>(120+Math.sin(t)*r).toFixed(1)+' '+(120-Math.cos(t)*r).toFixed(1),p='M'+q(0,R)+'A'+R+' '+R+' 0 '+(Math.abs(e)>Math.PI?1:0)+' '+(s>0?1:0)+' '+q(e,R),c=RGE.children;
-    c[0].setAttribute('d',p);c[1].setAttribute('d',p);c[2].setAttribute('d','M'+q(a+s*4/R,R)+'L'+q(e,R+12)+'L'+q(e,R-12)+'Z');c[3].setAttribute('d','M'+q(0,R-8)+'L'+q(0,R+8));
+  const g=Math.round(a*180/Math.PI),kd=LK.it?LK.it.k:'pistol',key=g+','+R+','+lx+','+ly+','+kd;WA.dataset.a=g;
+  if(key!=RG.key){RG.key=key;const s=a<0?-1:1,e=a-s*31/R,q=(t,r)=>(120+Math.sin(t)*r).toFixed(1)+' '+(120-Math.cos(t)*r).toFixed(1),p='M'+q(0,R)+'A'+R+' '+R+' 0 '+(Math.abs(e)>Math.PI?1:0)+' '+(s>0?1:0)+' '+q(e,R),c=RGE.children,sh=e*s>.02;
+    // 先には、さしている武器の絵の丸をつける（危険の印=切れ切れの太い帯と「!」と、色を見なくても見分けられる。周080）
+    c[0].setAttribute('d',sh?p:'');c[1].setAttribute('d',sh?p:'');c[2].setAttribute('d',sh?'M'+q(a-s*13/R,R)+'L'+q(e,R+12)+'L'+q(e,R-12)+'Z':'');
+    c[4].setAttribute('transform','translate('+q(a,R)+')');c[4].querySelector('use').setAttribute('href',WP[kd].ic);c[3].setAttribute('d','M'+q(0,R-8)+'L'+q(0,R+8));
     WAL.style.transform=`translate(${lx-59}px,${ly-ph/2}px)`;$('wat').style.transform=`translate(${lx-59}px,${ly-ph/2+25}px)`;}
   RG.R=R;RG.x=X;RG.y=Y;RG.lx=X+lx;RG.ly=Y+ly;RG.tp=tp;
   const tx=(Math.abs(a)>2.27?'うしろ':a<0?'ひだり':'みぎ')+' ぶき '+d+'m';WAK.d=d;if(tx!=waTxt)WAL.textContent=waTxt=tx;return true;}
@@ -4285,14 +4291,16 @@ window.__T25={TK,el:TKE};
 // ・画面の外: 太い赤い弧（向きを変えると回る。真上に来たら正面）と、弧のそばに 名前と距離
 // ・壁にかくれた・画面の外へ出た: 最後に見えた所（見えていなければ、当てられた時の場所）で止まる＝壁の向こうは追わない（点線のわく）
 // 見た目だけ。ダメージ・AI・乱数には さわらない。時計は T
-const HBL=2.5,HB={on:false,a:null,t:-99,t0:-99,x:0,y:0,z:0,see:false,ls:-9,ox:0,oy:0,fix:false,w:0,h:0,d:-1,ex:[],n:0,mode:''};
+const HBL=2.5,HB={on:false,a:null,t:-99,t0:-99,x:0,y:0,z:0,see:false,ls:-9,ox:0,oy:0,fix:false,w:0,h:0,d:-1,ex:[],n:0,mode:'',off:-99};
+// 危険の印が出ている間と、消えてから HBG 秒は、武器の案内を出さない（game27.js の arrStep。同じ所に続けて出て、危ないのか いい物なのか まちがえるため。周080）
+const HBG=.8,hbBusy=()=>HB.on||T>=HB.off&&T-HB.off<HBG;
 const HBE=document.createElement('div'),HBD=document.createElement('div'),HBX=document.createElementNS('http://www.w3.org/2000/svg','svg');
 HBE.id='hb';HBE.hidden=true;HBE.innerHTML='<b></b><em></em>';HBD.id='hbd';HBD.hidden=true;HBD.innerHTML='<div class="dir nw"></div>';HBX.id='hbx';HBX.style.display='none';HBX.innerHTML='<path class="o"/><path class="i"/>';
 $('hud').append(HBX,HBD,HBE);
 {const st=document.createElement('style');st.textContent='#hb{position:absolute;left:0;top:0;pointer-events:none;box-sizing:border-box;display:flex;align-items:center;gap:5px;padding:2px 9px;border-radius:12px;background:rgba(74,15,42,.9);border:2px solid #ff1f4f;color:#fff;font-size:13px;font-weight:800;line-height:18px;white-space:nowrap}#hb[hidden],#hbd[hidden]{display:none}#hb em{font-style:normal;color:#ffd23f;min-width:30px;text-align:right;font-variant-numeric:tabular-nums}#hb.pop{animation:tkp .16s cubic-bezier(.3,1.6,.5,1)}#hbd{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none}#hbx{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}#hbx path{fill:none;stroke-linecap:round;stroke-linejoin:round}#hbx .o{stroke:#fff;stroke-width:6.5}#hbx .i{stroke:#ff1f4f;stroke-width:3.5}#hbx.gh{opacity:.75}#hbx.gh .o{stroke-width:5}#hbx.gh .i{stroke-dasharray:1 6}@media (prefers-reduced-motion:reduce){#hb.pop{animation:none}}body.kcm :is(#hb,#hbd,#hbx),body.spec :is(#hb,#hbd,#hbx){display:none!important}';document.head.appendChild(st);}
 const hbArc=HBD.firstChild;
 function hbArcs(a,v){for(const e of $('dirs').children)if(e.nwSrc===a)e.style.visibility=v;const o=NW.arc.get(a);if(o)o.el.style.visibility=v;}
-function hbOff(){if(!HB.on)return;hbArcs(HB.a,'');HB.on=false;HB.a=null;HB.mode='';HBE.hidden=HBD.hidden=true;HBX.style.display='none';}
+function hbOff(){if(!HB.on)return;HB.off=T;hbArcs(HB.a,'');HB.on=false;HB.a=null;HB.mode='';HBE.hidden=HBD.hidden=true;HBX.style.display='none';}
 function hbHit(a){
   if(state!='play'||!P.alive||P.phase!='ground'||!a||a===P||tkAlly(a))return;
   const same=HB.on&&HB.a===a;
@@ -4319,7 +4327,7 @@ function hbStep(dt){
   if(b){let[l,t,r,u]=b;const mx=(l+r)/2,my=(t+u)/2,hw=Math.max(13,(r-l)/2+4),hh=Math.max(17,(u-t)/2+4);l=mx-hw;r=mx+hw;t=my-hh;u=my+hh;
     const c=Math.min(16,hw*.55),f=n=>n.toFixed(1),D=`M${f(l)} ${f(t+c)}V${f(t)}H${f(l+c)}M${f(r-c)} ${f(t)}H${f(r)}V${f(t+c)}M${f(r)} ${f(u-c)}V${f(u)}H${f(r-c)}M${f(l+c)} ${f(u)}H${f(l)}V${f(u-c)}`;
     HBX.children[0].setAttribute('d',D);HBX.children[1].setAttribute('d',D);bx.push([l-3,t-3,r+3,u+3]);gx=mx;gy=t-h/2-7;}
-  else{const dx=HB.x-P.x,dz=HB.z-P.z,fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),g=Math.atan2(dz*fx-dx*fz,dx*fx+dz*fz);hbArc.style.transform=`rotate(${g.toFixed(3)}rad)`;
+  else{const dx=HB.x-P.x,dz=HB.z-P.z,fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),g=Math.atan2(dz*fx-dx*fz,dx*fx+dz*fz);hbArc.style.transform=`rotate(${g.toFixed(3)}rad)`;hbArc.style.setProperty('--g',(-g).toFixed(3)+'rad');
     for(const[o,R,s]of[[-.7,101,15],[-.35,101,15],[0,101,15],[.35,101,15],[.7,101,15],[0,130,20]]){const x=W/2+Math.sin(g+o)*R,y=H/2-Math.cos(g+o)*R;bx.push([x-s,y-s,x+s,y+s]);}
     gx=W/2+Math.sin(g)*(152+w/2);gy=H/2-Math.cos(g)*(152+h/2);}
   gx=Math.max(w/2+8,Math.min(W-w/2-8,gx));gy=Math.max(h/2+8,Math.min(H-h/2-8,gy));
@@ -4346,7 +4354,7 @@ function lvStep(dt){
   LV.p=P.pitch;}
 const _jo26=jumpOut;jumpOut=function(...a){const f=P.phase=='fly',r=_jo26(...a);if(f&&P.phase=='fall')lvGo();return r;};
 const _up26=update;update=function(dt){_up26(dt);hbStep(dt);lvStep(dt);};
-const _st26=start;start=function(...a){hbOff();LV.done=true;const r=_st26(...a);if(state=='play'&&P.phase=='fall')lvGo();return r;};
+const _st26=start;start=function(...a){hbOff();HB.off=-99;LV.done=true;const r=_st26(...a);if(state=='play'&&P.phase=='fall')lvGo();return r;};
 const _tt26=toTitle;toTitle=function(...a){hbOff();return _tt26(...a);};
 const _go26=gameOver;gameOver=function(...a){hbOff();return _go26(...a);};
 window.__T26={HB,LV,off:hbOff};
@@ -4423,7 +4431,7 @@ const _fd27=feed;feed=function(src,t,head){const r=_fd27(src,t,head);if((!src||s
 // 着地の時に、おりる間のタップの続きが回復ボタンに入っても、使えない知らせを出さない（使える時は そのまま使う）
 document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#heal')&&state=='play'&&P.phase=='ground'&&gameT-(P.t0||0)<1.2&&(!P.heals||P.hp>=100)){e.preventDefault();e.stopPropagation();}},true);
 // 撃たれた印が出ている間は、武器の矢印・「タップで 向く」を引っこめる（道さがしは続ける）
-const _as27=arrStep;arrStep=function(){if(HB.on&&state=='play'&&P.alive&&P.phase=='ground'&&!P.guns.some(g=>g)&&!P.car){lkStep();waOff();return;}return _as27();};
+const _as27=arrStep;arrStep=function(){if(hbBusy()&&state=='play'&&P.alive&&P.phase=='ground'&&!P.guns.some(g=>g)&&!P.car){lkStep();waOff();return;}return _as27();};
 window.__T27=VS;
 /* ================= 28: 遊具に乗る・ベアも屋根へジャンプ ================= */
 /* ---------- 遊具: 乗っている人を運ぶ ----------
@@ -4563,15 +4571,18 @@ const _tt29=toTitle;toTitle=function(...a){pwClr();return _tt29(...a);};
 window.__PW={PW,of:b=>b.pw};
 /* ================= 30: 遠くから撃たれる時は、最初の1発が「警告」（周077） =================
    着地の後、遠く（中央40m）から撃たれた時、外れた弾は 音と細い線だけで 向きの印が出ず、印が出るのは当たってからだった。
-   ・WNG.far m 以上はなれたベアが、WNG.gap 秒ぶりに自分をねらった最初の1発は、わざと体のすぐ横を通す（次の警告まで WNG.again 秒＝出たり入ったりで弾をさけ続けられないように）（太い弾の線・風を切る音・大きめの銃の音）。
-   ・同時に、黄色い印で「ねらわれてる」・向き・距離を出す（game26 の印。当てられたら 今までどおり赤い印と名前に変わる）。
+   ・WNG.far〜WNG.max m はなれ、自分の目から まっすぐ見えるベアが、WNG.gap 秒ぶりに自分をねらった最初の1発は、わざと体のすぐ横を通す（次の警告まで WNG.again 秒＝出たり入ったりで弾をさけ続けられないように）（太い弾の線・風を切る音・大きめの銃の音）。
+   ・同時に、だいだい色の「!」の印で「ねらわれてる」・向き・距離を出す（game26 の印。当てられたら 今までどおり赤い印と名前に変わる）。
+   ・WNG.max より遠い・間に物がある・もう赤い印が出ている時は、印も わざと外すのも なし＝ふつうの弾（印だけ消して外す弾を残すと、分からないまま得をする。周080）。
+     その弾は「自分をねらった弾」に数えない（すぐ後に近くから初めて撃たれた時に、警告が出なくなるため）。何度も得はできない（again はそのまま）
    ・そこから WNG.wait 秒は、遠くのベアは だれも自分に撃たない＝逃げるか撃ち返すかを選ぶ間。ねらいの定まり（warm）も0からやり直す＝待つ間に ねらいが良くならない。その後の強さは今までと同じ
    ひとりの試合（どのステージも）だけ。自分から先にしかけた相手・近い相手・パンチ・チーム・協力・チャレンジ・カートは今までどおり（nwSolo） */
-const WNG={far:15,gap:6,again:25,wait:1,off:.95,l0:-99,hold:-99,w:false,n:0,on:true,t:-99,x:0,z:0,yaw:0,keep:8};
+const WNG={far:15,max:50,gap:6,again:25,wait:1,off:.95,l0:-99,hold:-99,w:false,n:0,on:true,t:-99,x:0,z:0,yaw:0,keep:8};
 const wsHold=(b,d)=>gameT<WNG.hold&&d>=WNG.far&&!nwMine(b);
 // 撃つ直前に game4.js botStep から。警告にする時は弾の向きを書きかえて true
 function wsShot(b,dirs,d){
-  if(!WNG.on||!nwSolo()||P.phase!='ground')return false;const q=gameT-WNG.l0;WNG.l0=gameT;if(q<=WNG.gap||gameT-WNG.t<WNG.again||d<WNG.far||nwMine(b))return false;
+  if(!WNG.on||!nwSolo()||P.phase!='ground'||d>WNG.max)return false;const q=gameT-WNG.l0,no=q<=WNG.gap||gameT-WNG.t<WNG.again||d<WNG.far||HB.on||nwMine(b);
+  if(!no&&!los(b.x,eyeY(b),b.z,P.x,eyeY(P),P.z))return false;WNG.l0=gameT;if(no)return false;
   // 体の横 WNG.off m。左右のうち、自分が見ている側を通す（うしろから撃たれても線が見える）
   const ex=b.x,ey=eyeY(b),ez=b.z,dx=P.x-ex,dz=P.z-ez,l=Math.hypot(dx,dz)||1,nx=-dz/l,nz=dx/l,s=nx*-Math.sin(P.yaw)+nz*-Math.cos(P.yaw)<0?-1:1;
   const tx=dx+nx*s*WNG.off,ty=P.y+1.15-ey,tz=dz+nz*s*WNG.off,m=Math.hypot(tx,ty,tz);
@@ -4583,8 +4594,11 @@ const wsRe=()=>gameT-WNG.t<WNG.keep&&(Math.hypot(P.x-WNG.x,P.z-WNG.z)>.4||Math.a
 function wsAfter(b){WNG.w=false;b.ai.burst=0;b.ai.warm=0;b.ai.fireCd=Math.max(b.ai.fireCd,WNG.wait);
   const dx=b.x-P.x,dz=b.z-P.z,l=Math.hypot(dx,dz)||1;soundAt(WP[curGun(b).t].snd,P.x+dx/l*7,P.z+dz/l*7,1);vib(20);hbWarn(b);}
 const _tr30=tracer;tracer=function(x0,y0,z0,x1,y1,z1,c,w){_tr30(x0,y0,z0,x1,y1,z1,c,WNG.w?.09:w);if(WNG.w)tracers[(trI-1+tracers.length)%tracers.length].t=.32;};
-// 印: いつもの印（game26）を黄色で。赤い印（当てられた）が出ている間は出さない。当てられたら すぐ赤に代わる
-{const st=document.createElement('style');st.textContent='#hud.wn #hb{border-color:#ffd23f}#hud.wn #hbx .i{stroke:#ffd23f}#hud.wn #hbx .o{stroke:#4a0f2a}#hud.wn #hbd .dir.nw{border-top-color:#ffd23f;filter:drop-shadow(0 0 2px #4a0f2a) drop-shadow(0 0 2px #4a0f2a)}#hud.wn #hbd .dir.nw::after{border-bottom-color:#ffd23f}';document.head.appendChild(st);}
+// 印: いつもの印（game26）を、だいだい色の 切れ切れの帯と「!」の三角で（武器の案内=黄色い細い輪と、色でも形でも分ける。周080）。赤い印（当てられた）が出ている間は出さない。当てられたら すぐ赤に代わる
+hbArc.innerHTML='<svg viewBox="-112 -112 224 224"><g class="b"><path/><path/></g><g class="t"><path d="M0-19 20 15H-20Z"/><path d="M0-7V3M0 9.5V9.6"/></g></svg>';
+{const f=(a,r)=>(Math.sin(a)*r).toFixed(1)+' '+(-Math.cos(a)*r).toFixed(1),B=(a,b)=>`M${f(a,92)}A92 92 0 0 1 ${f(b,92)}L${f(b,110)}A110 110 0 0 0 ${f(a,110)}Z`;
+ const d=[[-.98,-.8],[-.7,-.52],[-.42,-.27],[.27,.42],[.52,.7],[.8,.98]].map(q=>B(...q)).join('');for(const e of hbArc.querySelectorAll('.b path'))e.setAttribute('d',d);}
+{const st=document.createElement('style');st.textContent='#hbd .dir svg{display:none}#hud.wn #hb{border-color:#ff7a1a}#hud.wn #hb::before{content:"!";flex:none;width:16px;height:16px;border-radius:4px;background:#ff7a1a;color:#fff;font-size:14px;line-height:16px;text-align:center}#hud.wn #hbx .i{stroke:#ff7a1a}#hud.wn #hbd .dir.nw{border-color:transparent;filter:none}#hud.wn #hbd .dir.nw::after{display:none}#hud.wn #hbd .dir svg{display:block;position:absolute;left:-22px;top:-22px;width:224px;height:224px;overflow:visible;stroke-linejoin:round;stroke-linecap:round}#hbd .b path{fill:#ff7a1a}#hbd .b path:first-child{stroke:#4a0f2a;stroke-width:7}#hbd .b path:last-child{stroke:#fff;stroke-width:2.5}#hbd .t{transform:translateY(-103px) rotate(var(--g,0rad))}#hbd .t path{fill:#ff7a1a;stroke:#fff;stroke-width:4;paint-order:stroke;filter:drop-shadow(0 0 1.5px #4a0f2a)}#hbd .t path+path{stroke:#fff;stroke-width:5;fill:none;filter:none}';document.head.appendChild(st);}
 let wsWn=false;
 function hbWarn(a){if(HB.on)return;hbHit(a);if(!HB.on)return;wsWn=true;$('hud').classList.add('wn');HBE.firstChild.textContent='ねらわれてる！';HB.w=HBE.offsetWidth;}
 const _ho30=hbOff;hbOff=function(){_ho30();if(wsWn){wsWn=false;$('hud').classList.remove('wn');}};

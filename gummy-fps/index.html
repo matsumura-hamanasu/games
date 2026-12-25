@@ -2276,7 +2276,7 @@ addEventListener('blur',()=>{for(const k in keys)keys[k]=false;firing=false;});
 const zoomOf=()=>{if(swapZ&&!adsOn)return swapZ;const g=curGun(P);return g?WP[g.t].zoom:1;};
 
 /* ================= update ================= */
-let nearIt=null,onTarget=false,last=performance.now(),hpG=100,lowOn=false,hudT=0,mapT=0,zoneHurtT=0,cullT=0;
+let nearIt=null,onTarget=false,last=performance.now(),hpG=100,hpZ=false,lowOn=false,hudT=0,mapT=0,zoneHurtT=0,cullT=0;
 const flyers=[];
 // i=入ったわく。手の銃とちがうわくなら、銃は揺らさず、そのわくを強めに光らせる
 function pickFx(i=P.cur){const o=i!==P.cur;if(!o)K.sy.kick(-1.2);slotsDirty=true;const sl=SL[i];if(sl){SL.forEach(s=>s.classList.remove('got'));sl.classList.remove('pop');void sl.offsetWidth;sl.classList.add(o?'got':'pop');}}
@@ -2437,6 +2437,7 @@ function update(dt){
     if(slotsDirty)drawSlots();
     if(P.rel>0){const sl=SL[P.cur];if(sl)sl.querySelector('.rl').style.transform=`scaleX(${1-P.rel/P.relMax})`;}else SL.forEach(s=>s.querySelector('.rl').style.transform='scaleX(0)');
   }
+  if(P.alive)hpZ=false;else if(!hpZ){hpZ=true;hpG=0;$('hp').style.width=$('hpg').style.width='0%';$('hpn').textContent=0;}   // やられたら 体力の数字と帯も0（生きている間しか書きかえないので、前の数が残っていた）
   hudT-=dt;if(hudT<=0&&(state=='play'||state=='dead')){hudT=.2;
     const tt=Math.max(0,Math.ceil(Z.t)),txt=Z.ph>=ZP.length?'さいごの嵐':Z.shr?'嵐がちぢんでいる':`嵐まで ${Math.floor(tt/60)}:${String(tt%60).padStart(2,'0')}`;
     $('znt').textContent=txt;const dz=Math.hypot(P.x-Z.ncx,P.z-Z.ncz),outN=dz>Z.nr;$('zn').classList.toggle('warn',outN&&(Z.shr||Z.t<25));
@@ -4296,38 +4297,58 @@ window.__T25={TK,el:TKE};
 // ・画面の外: 太い赤い弧（向きを変えると回る。真上に来たら正面）と、弧のそばに 名前と距離
 // ・壁にかくれた・画面の外へ出た: 最後に見えた所（見えていなければ、当てられた時の場所）で止まる＝壁の向こうは追わない（点線のわく）
 // 見た目だけ。ダメージ・AI・乱数には さわらない。時計は T
-const HBL=2.5,HB={on:false,a:null,t:-99,t0:-99,x:0,y:0,z:0,see:false,ls:-9,ox:0,oy:0,fix:false,w:0,h:0,d:-1,ex:[],n:0,mode:'',off:-99,bx:null};
+// 2体いじょうに撃たれた時（周086）: 主の印は「いちばんあぶない相手」1体だけ＝今 当て続けている相手。入れかわるのは、その相手が HBQ 秒 当てていない・たおれた・ずっと近い（6割より近い）相手に当てられた 時だけ（出てから1.2秒は そのまま）
+// 主が画面の外なら、赤い帯のすぐ外に 帯と同じ赤の札（名前の下に距離）をくっつける。ほかの相手（HB.o）は 帯の内がわの細くうすい線だけ。主が消えたら、まだ新しい相手を主にする
+const HBQ=1.5;
+const HBL=2.5,HB={o:new Map(),two:false,st:false,on:false,a:null,t:-99,t0:-99,x:0,y:0,z:0,see:false,ls:-9,ox:0,oy:0,fix:false,w:0,h:0,d:-1,ex:[],n:0,mode:'',off:-99,bx:null};
 // 危険の印が出ている間と、消えてから HBG 秒は、武器の案内を出さない（game27.js の arrStep。同じ所に続けて出て、危ないのか いい物なのか まちがえるため。周080）
 const HBG=.8,hbBusy=()=>HB.on||T>=HB.off&&T-HB.off<HBG;
 const HBE=document.createElement('div'),HBD=document.createElement('div'),HBX=document.createElementNS('http://www.w3.org/2000/svg','svg');
 HBE.id='hb';HBE.hidden=true;HBE.innerHTML='<b></b><em></em>';HBD.id='hbd';HBD.hidden=true;HBD.innerHTML='<div class="dir nw"></div>';HBX.id='hbx';HBX.style.display='none';HBX.innerHTML='<path class="o"/><path class="i"/>';
-$('hud').append(HBX,HBD,HBE);
-{const st=document.createElement('style');st.textContent='#hb{position:absolute;left:0;top:0;pointer-events:none;box-sizing:border-box;display:flex;align-items:center;gap:5px;padding:2px 9px;border-radius:12px;background:rgba(74,15,42,.9);border:2px solid #ff1f4f;color:#fff;font-size:13px;font-weight:800;line-height:18px;white-space:nowrap}#hb[hidden],#hbd[hidden]{display:none}#hb em{font-style:normal;color:#ffd23f;min-width:30px;text-align:right;font-variant-numeric:tabular-nums}#hb.pop{animation:tkp .16s cubic-bezier(.3,1.6,.5,1)}#hbd{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none}#hbx{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}#hbx path{fill:none;stroke-linecap:round;stroke-linejoin:round}#hbx .o{stroke:#fff;stroke-width:6.5}#hbx .i{stroke:#ff1f4f;stroke-width:3.5}#hbx.gh{opacity:.75}#hbx.gh .o{stroke-width:5}#hbx.gh .i{stroke-dasharray:1 6}@media (prefers-reduced-motion:reduce){#hb.pop{animation:none}}body.kcm :is(#hb,#hbd,#hbx),body.spec :is(#hb,#hbd,#hbx){display:none!important}';document.head.appendChild(st);}
+const HBO=document.createElementNS('http://www.w3.org/2000/svg','svg');HBO.id='hbo';HBO.style.display='none';
+{const f=a=>(Math.sin(a)*85).toFixed(1)+' '+(-Math.cos(a)*85).toFixed(1),d=`M${f(-.4)}A85 85 0 0 1 ${f(.4)}`;HBO.innerHTML=`<g><path class="o" d="${d}"/><path class="i" d="${d}"/></g>`.repeat(2);}
+$('hud').append(HBO,HBX,HBD,HBE);
+{const st=document.createElement('style');st.textContent='#hb{position:absolute;left:0;top:0;pointer-events:none;box-sizing:border-box;display:flex;align-items:center;gap:5px;padding:2px 9px;border-radius:12px;background:rgba(74,15,42,.9);border:2px solid #ff1f4f;color:#fff;font-size:13px;font-weight:800;line-height:18px;white-space:nowrap}#hb[hidden],#hbd[hidden]{display:none}#hb em{font-style:normal;color:#ffd23f;min-width:30px;text-align:right;font-variant-numeric:tabular-nums}#hb.pop{animation:tkp .16s cubic-bezier(.3,1.6,.5,1)}#hbd{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none}#hbx{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}#hbx path{fill:none;stroke-linecap:round;stroke-linejoin:round}#hbx .o{stroke:#fff;stroke-width:6.5}#hbx .i{stroke:#ff1f4f;stroke-width:3.5}#hbx.gh{opacity:.75}#hbx.gh .o{stroke-width:5}#hbx.gh .i{stroke-dasharray:1 6}@media (prefers-reduced-motion:reduce){#hb.pop{animation:none}}#hb.st{flex-direction:column;gap:0;padding:1px 5px 2px;border-radius:9px;background:#e0103f;border-color:#fff;font-size:12px;line-height:15px}#hb.st em{color:#fff;font-size:15px;line-height:17px;text-align:center}#hbo{position:absolute;left:50%;top:50%;width:1px;height:1px;overflow:visible;pointer-events:none}#hbo path{fill:none;stroke-linecap:round}#hbo .o{stroke:#fff;stroke-width:7.5}#hbo .i{stroke:#ff4a70;stroke-width:4.5}body.kcm :is(#hb,#hbd,#hbx,#hbo),body.spec :is(#hb,#hbd,#hbx,#hbo){display:none!important}';document.head.appendChild(st);}
 const hbArc=HBD.firstChild;
 function hbArcs(a,v){for(const e of $('dirs').children)if(e.nwSrc===a)e.style.visibility=v;const o=NW.arc.get(a);if(o)o.el.style.visibility=v;}
-function hbOff(){if(!HB.on)return;HB.off=T;hbArcs(HB.a,'');HB.on=false;HB.a=null;HB.bx=null;HB.mode='';HBE.hidden=HBD.hidden=true;HBX.style.display='none';}
+function hbOff(){if(!HB.on)return;HB.off=T;hbArcs(HB.a,'');HB.on=false;HB.a=null;HB.bx=null;HB.mode='';HB.o.clear();HB.two=false;hbSt(false);HBE.hidden=HBD.hidden=true;HBX.style.display=HBO.style.display='none';}
+const hbSz=()=>{HB.w=HBE.offsetWidth;HB.h=HBE.offsetHeight;};
+function hbSt(v){if(v==HB.st)return;HB.st=v;HBE.classList.toggle('st',v);if(!HBE.hidden)hbSz();HB.fix=false;}
+const hbAng=(x,z)=>{const dx=x-P.x,dz=z-P.z,fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);return Math.atan2(dz*fx-dx*fz,dx*fx+dz*fz);};
+// 主を入れかえる。前の主は（生きていて 新しければ）細い線の方へまわる
+function hbMain(a,q){const o=HB.o;if(HB.on&&HB.a.alive&&T-HB.t<HBL)o.set(HB.a,{x:HB.x,y:HB.y,z:HB.z,t:HB.t});o.delete(a);HB.o=new Map();hbOff();HB.o=o;
+  Object.assign(HB,{on:true,a,t0:T,t:q.t,x:q.x,y:q.y,z:q.z,ls:-9,car:!!inKart(a),fix:false,d:-1});HB.n++;
+  HBE.firstChild.textContent=a.name;HBE.lastChild.textContent='00m';HBE.hidden=false;HBE.classList.remove('pop');void HBE.offsetWidth;HBE.classList.add('pop');hbSz();}
+// 主が消えた時の次の相手: 当てられてから間がない中で いちばん近い相手
+function hbNext(){let r=null,m=1e9;for(const[b,q]of HB.o)if(b.alive&&b!==HB.a&&T>=q.t&&T-q.t<HBL-.6){const d=Math.hypot(q.x-P.x,q.z-P.z);if(d<m){m=d;r=b;}}return r;}
+// 細い線（2本まで）。主の帯とほぼ同じ向き・画面で囲まれた相手とほぼ同じ向きなら出さない（にげる向きは同じ）
+function hbOth(g0){for(const[b,q]of HB.o)if(!b.alive||T-q.t>HBL||T<q.t)HB.o.delete(b);HB.two=HB.o.size>0;HB.og=[];if(!HB.two){HBO.style.display='none';return;}
+  HBO.style.display='';const L=[...HB.o].sort((a,b)=>b[1].t-a[1].t);let i=0;
+  for(const[b,q]of L){hbArcs(b,'hidden');if(i>1)continue;const g=hbAng(q.x,q.z),e=Math.abs(Math.atan2(Math.sin(g-g0),Math.cos(g-g0)));q.hid=e<(q.hid?.6:.45);if(q.hid)continue;
+    const G=HBO.children[i++];G.style.display='';G.setAttribute('transform',`rotate(${(g*180/Math.PI).toFixed(1)})`);G.style.opacity=(Math.min(1,(HBL-T+q.t)/.4)*.8).toFixed(2);HB.og.push(g);}
+  for(;i<2;i++)HBO.children[i].style.display='none';}
 function hbHit(a){
   if(state!='play'||!P.alive||P.phase!='ground'||!a||a===P||tkAlly(a))return;
-  const same=HB.on&&HB.a===a;
-  // 2体に同時に撃たれた時: 出したばかりの印を すぐ入れかえない（ちらついて どちらも読めなくなる）。もう1体は 今までの細い弧で分かる
-  if(HB.on&&!same&&HB.a.alive&&T-HB.t0<1&&T>=HB.t0)return;
-  if(!same){hbOff();Object.assign(HB,{on:true,a,t0:T,fix:false,d:-1});HB.n++;
-    HBE.firstChild.textContent=a.name;HBE.lastChild.textContent='00m';HBE.hidden=false;HBE.classList.remove('pop');void HBE.offsetWidth;HBE.classList.add('pop');HB.w=HBE.offsetWidth;HB.h=HBE.offsetHeight;}
+  const same=HB.on&&HB.a===a,q={x:a.x,y:a.y,z:a.z,t:T};
+  if(HB.on&&!same&&HB.a.alive&&T>=HB.t0&&(T-HB.t0<1.2||T-HB.t<HBQ&&Math.hypot(a.x-P.x,a.z-P.z)>=Math.hypot(HB.x-P.x,HB.z-P.z)*.6)){HB.o.set(a,q);return;}
+  if(!same)hbMain(a,q);
   HB.t=T;HB.ls=-9;HB.x=a.x;HB.y=a.y;HB.z=a.z;HB.car=!!inKart(a);tkOff();}
 function hbStep(dt){
-  if(!HB.on)return;const a=HB.a,left=HBL-(T-HB.t);
-  if(left<=0||T<HB.t||!a.alive||state!='play'||!P.alive||P.phase!='ground'){hbOff();return;}
+  if(!HB.on)return;
+  if(T<HB.t||state!='play'||!P.alive||P.phase!='ground'){hbOff();return;}
+  if(T-HB.t>=HBL||!HB.a.alive){const b=hbNext();if(!b){hbOff();return;}hbMain(b,HB.o.get(b));}
+  const a=HB.a,left=HBL-(T-HB.t);
   if(TK.on)tkOff();                       // 札は一度に1つ。撃たれた方が先
   cam.updateMatrixWorld();const W=VW(),H=VH(),rect=r=>ROT.on?[r.top,innerWidth-r.right,r.bottom,innerWidth-r.left]:[r.left,r.top,r.right,r.bottom];
   if(T-HB.ls>.1||T<HB.ls){HB.ls=T;HB.see=tkSee(a.x,a.y+1.5,a.z)||tkSee(a.x,a.y+.8,a.z);if(!WAK.act)waScan();
     HB.ex.length=0;for(const i of['healm','kpop',...($('bn').classList.contains('show')?['bt','bs']:[])]){const e=$(i);if(!e||e.hidden||i=='kpop'&&!e.classList.contains('on'))continue;const r=e.getBoundingClientRect();if(r.width>1)HB.ex.push(rect(r));}}
   if(HB.see){HB.x=a.x;HB.y=a.y;HB.z=a.z;HB.car=!!inKart(a);}
-  const q=tkPos(HB.x,HB.y+1,HB.z),b=q.on&&kpBox(HB.x,HB.y,HB.z,HB.car?1.2:.45,HB.car?2.2:1.8),mode=b?HB.see?'see':'gh':'out',w=HB.w,h=HB.h;
+  const q=tkPos(HB.x,HB.y+1,HB.z),b=q.on&&kpBox(HB.x,HB.y,HB.z,HB.car?1.2:.45,HB.car?2.2:1.8),mode=b?HB.see?'see':'gh':'out';
   if(mode!=HB.mode){if((mode=='out')!=(HB.mode=='out'))HB.fix=false;HB.mode=mode;HBX.style.display=b?'':'none';HBX.setAttribute('class',mode);HBD.hidden=!!b;}
-  hbArcs(a,'hidden');
+  hbArcs(a,'hidden');const g0=hbAng(HB.x,HB.z);hbOth(g0);hbSt(HB.two&&!b);hbTxt(g0);const w=HB.w,h=HB.h;
   const d=Math.round(Math.hypot(HB.x-P.x,HB.z-P.z));if(d!=HB.d){HB.d=d;HBE.lastChild.textContent=d+'m';}
-  const bx=HB.ex.slice();let gx,gy;
-  {const e=$('slots');if(!e.hidden){const r=e.getBoundingClientRect();if(r.width>1){const q=rect(r);bx.push([q[0]-14,q[1]-14,W,H]);}}}   // 持ち物らん と その下のボタンの間には 札を置かない（らんの札と見まちがえる）
+  const bx=HB.ex.slice(),own=[];let gx,gy;
+  {const e=$('slots');if(!e.hidden){const r=e.getBoundingClientRect();if(r.width>1){const q=rect(r);const m=HB.st?4:14;bx.push([q[0]-m,q[1]-m,W,H]);}}}   // 持ち物らん と その下のボタンの間には 札を置かない（らんの札と見まちがえる）
   if(WAK.act&&!WA.hidden)for(const e of WA.className.startsWith('kg')?[WAL,$('wat')]:[WA]){const r=e.getBoundingClientRect();if(r.width>1)bx.push(rect(r));}   // 武器の案内は毎コマ動く
   HB.bx=null;if(WM.on)bx.push(...(b?wmBox(WM.R,WM.a,WM.da):[[W/2-80,H/2-80,W/2+80,H/2+80]]));   // 小さい武器の印（game27.js）
   if(b){let[l,t,r,u]=b;const mx=(l+r)/2,my=(t+u)/2,hw=Math.max(13,(r-l)/2+4),hh=Math.max(17,(u-t)/2+4);l=mx-hw;r=mx+hw;t=my-hh;u=my+hh;
@@ -4335,16 +4356,25 @@ function hbStep(dt){
     HBX.children[0].setAttribute('d',D);HBX.children[1].setAttribute('d',D);bx.push(HB.bx=[l-3,t-3,r+3,u+3]);gx=mx;gy=t-h/2-7;}
   else{const dx=HB.x-P.x,dz=HB.z-P.z,fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),g=Math.atan2(dz*fx-dx*fz,dx*fx+dz*fz);hbArc.style.transform=`rotate(${g.toFixed(3)}rad)`;hbArc.style.setProperty('--g',(-g).toFixed(3)+'rad');
     for(const[o,R,s]of[[-.7,101,15],[-.35,101,15],[0,101,15],[.35,101,15],[.7,101,15],[0,130,20]]){const x=W/2+Math.sin(g+o)*R,y=H/2-Math.cos(g+o)*R;bx.push([x-s,y-s,x+s,y+s]);}
-    gx=W/2+Math.sin(g)*(152+w/2);gy=H/2-Math.cos(g)*(152+h/2);}
-  gx=Math.max(w/2+8,Math.min(W-w/2-8,gx));gy=Math.max(h/2+8,Math.min(H-h/2-8,gy));
-  const bad=(x,y)=>{let s=waHit(x,y,w,h,2);for(const o of bx){const u=Math.min(x+w/2,o[2])-Math.max(x-w/2,o[0]),v=Math.min(y+h/2,o[3])-Math.max(y-h/2,o[1]);if(u>0&&v>0)s+=u*v;}return s;};
+    gx=W/2+Math.sin(g)*(152+w/2);gy=H/2-Math.cos(g)*(152+h/2);
+    if(HB.st){bx.length-=6;for(let o=-.7;o<.71;o+=.14)own.push([W/2+Math.sin(g+o)*101-9,H/2-Math.cos(g+o)*101-9,W/2+Math.sin(g+o)*101+9,H/2-Math.cos(g+o)*101+9]);   // 札は帯のすぐ外。持ち物らんなどで外に置けない時だけ、自分の帯の上に重ねる（遠くへ はなすより どちらの物か分かる）
+      const R=123+Math.abs(Math.sin(g))*w/2+Math.abs(Math.cos(g))*h/2;gx=W/2+Math.sin(g)*R;gy=H/2-Math.cos(g)*R;}}
+  for(const g of HB.og)for(const o of[-.35,0,.35]){const x=W/2+Math.sin(g+o)*85,y=H/2-Math.cos(g+o)*85;bx.push([x-6,y-6,x+6,y+6]);}
+  const mg=HB.st?3:8;gx=Math.max(w/2+mg,Math.min(W-w/2-mg,gx));gy=Math.max(h/2+8,Math.min(H-h/2-8,gy));
+  const bad=(x,y,B=bx)=>{let s=B===own?0:waHit(x,y,w,h,2);for(const o of B){const u=Math.min(x+w/2,o[2])-Math.max(x-w/2,o[0]),v=Math.min(y+h/2,o[3])-Math.max(y-h/2,o[1]);if(u>0&&v>0)s+=u*v;}return s;};
   let ox=0,oy=0;
   if(bad(gx,gy)>0){const kx=HB.fix?HB.ox:0,ky=HB.fix?HB.oy:0;
     if(HB.fix&&(kx||ky)&&bad(gx+kx,gy+ky)==0&&Math.hypot(kx,ky)<150){ox=kx;oy=ky;}
-    else{let m=1e12;for(let j=-20;j<=20;j++)for(let i=-10;i<=10;i++){const c=Math.hypot(i*16,j*12)+Math.hypot(i*16-kx,j*12-ky)*.2;if(c>=m||c>300)continue;const s=bad(gx+i*16,gy+j*12)*30+c;if(s<m){m=s;ox=i*16;oy=j*12;}}}}
+    else{let m=1e12;if(HB.st)for(let j=-22;j<=22;j++)for(let i=-22;i<=22;i++){const x=gx+i*7,y=gy+j*7,c=Math.hypot(i*7,j*7)+Math.hypot(i*7-kx,j*7-ky)*.2;if(c>=m)continue;let s=bad(x,y)*3+c;if(s<m)s+=bad(x,y,own)*.03;if(s<m){m=s;ox=i*7;oy=j*7;}}
+    else for(let j=-20;j<=20;j++)for(let i=-10;i<=10;i++){const c=Math.hypot(i*16,j*12)+Math.hypot(i*16-kx,j*12-ky)*.2;if(c>=m||c>300)continue;const s=bad(gx+i*16,gy+j*12)*30+c;if(s<m){m=s;ox=i*16;oy=j*12;}}}}
   const k=HB.fix&&!RM?Math.min(1,dt*16):1;HB.ox+=(ox-HB.ox)*k;HB.oy+=(oy-HB.oy)*k;if(bad(gx+HB.ox,gy+HB.oy)>0){HB.ox=ox;HB.oy=oy;}HB.fix=true;
   HBE.style.translate=`${Math.round(gx+HB.ox-w/2)}px ${Math.round(gy+HB.oy-h/2)}px`;
   const op=Math.min(1,left/.3).toFixed(2);HBE.style.opacity=HBD.style.opacity=op;HBX.style.opacity=mode=='gh'?op*.75:op;}
+// 上の文「○○から …」が出ている間に印が出たら、文の向き（と足音の距離）も 主の印に合わせる。さかい目では ゆれないように 少し行きすぎてから変える
+const HBW=['まえ','みぎ','うしろ','ひだり'];
+function hbTxt(g){const h=$('hint');if(h.hidden)return;const s=h.textContent,m=/^(まえ|みぎ|うしろ|ひだり)から (足音|ベア！|ベアが)/.exec(s);if(!m)return;
+  const e=g-HBW.indexOf(m[1])*Math.PI/2,k=Math.abs(Math.atan2(Math.sin(e),Math.cos(e)))<Math.PI/4+.15?m[1]:HBW[(Math.round(g/(Math.PI/2))+4)%4];
+  const t=(k+s.slice(m[1].length)).replace(/から (?:足音|ベア)！ \d+m/,'から ベア！ '+Math.round(Math.hypot(HB.x-P.x,HB.z-P.z))+'m');if(t!=s)h.textContent=t;}
 const _hf26=hurtFx;hurtFx=function(amt,src,...r){const x=_hf26(amt,src,...r);if(amt>0)hbHit(src);return x;};
 
 /* ---------- 着地の目線（周062）: 降りる時は下を見ている。カサが開いたら前へもどす ----------
@@ -4451,7 +4481,7 @@ function wmStep(wp){
   // 曲がり角のすぐ手前（0.8m未満）では、もう次の行き先をさす（ふむ瞬間に真うしろへ とばないように）
   const g=!via?it:Math.hypot(wp.x-P.x,wp.z-P.z)<.8?NV.w[NV.i+1]||it:wp,dx=g.x-P.x,dz=g.z-P.z,sy=Math.sin(P.yaw),cy=Math.cos(P.yaw),a=Math.atan2(dx*cy-dz*sy,-dx*sy-dz*cy);
   if(!WM.on||T-WM.t>.2||T<WM.t){WM.t=T;waScan();}
-  let two=false;for(const e of $('dirs').children)if(e.style.visibility!='hidden')two=true;
+  let two=HB.two;for(const e of $('dirs').children)if(e.style.visibility!='hidden')two=true;
   const hb=HB.on&&HB.bx,bad=(R,e)=>{let s=0;const f=(b,q)=>{const u=Math.min(b[2],q[2])-Math.max(b[0],q[0]),v=Math.min(b[3],q[3])-Math.max(b[1],q[1]);if(u>0&&v>0)s+=u*v;};
     for(const b of wmBox(R,a,e)){f(b,[VW()/2-24,VH()/2-24,VW()/2+24,VH()/2+24]);for(let i=1;i<waB.length;i++)f(b,waB[i]);if(hb)f(b,hb);if(b[0]<4||b[1]<4||b[2]>VW()-4||b[3]>VH()-4)s+=1e4;}return s;};
   // いつもは 56。わくやボタンにかかる時だけ動かし、かからなくなるまで そこに置く（ちらつかない）。帯が出ている間は、帯の所（80〜122）には置かない

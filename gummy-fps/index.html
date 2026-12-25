@@ -3667,7 +3667,7 @@ function waHit(x,y,w,h,m){const l=x-w/2-m,r=x+w/2+m,t=y-h/2-m,b=y+h/2+m,W=VW(),H
   for(const q of waB){const ox=Math.min(r,q[2])-Math.max(l,q[0]),oy=Math.min(b,q[3])-Math.max(t,q[1]);if(ox>0&&oy>0)a+=ox*oy*q[4];}return a;}
 // 画面の外の武器は、照準のまわりの輪で「どちらへ・どれだけ回すか」を出す（周047）。輪の上が正面、矢印の先が武器の向き。
 // 回した分だけ帯が短くなり、正面で消える。真うしろを少しすぎても左右を入れかえない（225度まで同じ側）。輪の中をタップすると、そちらへ向く
-const RG={on:false,a:0,t:-9,it:null,R:0,x:0,y:0,rem:0,tt:0,td:0,key:'',id:null,px:0,py:0,pt:0},RGE=document.createElementNS('http://www.w3.org/2000/svg','svg');
+const RG={on:false,a:0,t:-9,it:null,R:0,x:0,y:0,rem:0,tt:0,td:0,key:'',id:null,px:0,py:0,pt:0,nb:[],nt:-9},RGE=document.createElementNS('http://www.w3.org/2000/svg','svg');
 RGE.setAttribute('class','rg');RGE.innerHTML='<path class="o"/><path class="i"/><path class="h"/><path class="n" d="M0 0"/><g class="k"><circle r="14.5"/><svg x="-11" y="-8.25" width="22" height="16.5" viewBox="0 0 32 24"><use/></svg></g>';WA.appendChild(RGE);WAL.insertAdjacentHTML('afterend','<span id="wat">タップで 向く</span>');
 {const st=document.createElement('style');st.textContent='#wa .rg,#wat{display:none}#wa.kg{width:0;height:0}#wa.kg>svg{display:none}#wa.kg>.rg{display:block;position:absolute;left:-120px;top:-120px;width:240px;height:240px;animation:none;rotate:none}#wa .rg path{fill:none;stroke-linecap:round}#wa .rg .o{stroke:#4a0f2a;stroke-width:11;opacity:.85}#wa .rg .i{stroke:#ffd23f;stroke-width:6}#wa .rg .h{fill:#ffd23f;stroke:#4a0f2a;stroke-width:2.5}#wa .rg .n{stroke:#fff;stroke-width:4}#wa .rg .k circle{fill:#ffd23f;stroke:#4a0f2a;stroke-width:2.5}#wa .rg .k svg{display:block;width:22px;height:16.5px;fill:#4a0f2a;stroke:none;animation:none;rotate:none}#wa.kg #wal{position:absolute;left:0;top:0;width:118px;height:24px;line-height:24px}#wa.kg.tp #wat{display:block;position:absolute;left:0;top:0;width:118px;text-align:center;font-size:12px;font-weight:800;line-height:16px;color:#fff;-webkit-text-stroke:3px #4a0f2a;paint-order:stroke;white-space:nowrap}';document.head.appendChild(st);}
 const angW=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -3678,7 +3678,9 @@ function ringStep(tg,on,W,H,d){
   let a=b;if(T-RG.t<.4&&T>=RG.t&&LK.it===RG.it){const c=RG.a+angW(b-RG.a);if(Math.abs(c)<3.93)a=c;}
   RG.a=a;RG.t=T;RG.it=LK.it;const X=W/2,Y=H/2;
   // 輪の大きさと札の場所: ボタンや説明にかからない所
-  let R=Math.min(92,W/2-88,(H-196)/2),r0=R;const hit=(x,y,w,h)=>{let s=0;for(let i=1;i<waB.length;i++){const q=waB[i],u=Math.min(x+w/2,q[2])-Math.max(x-w/2,q[0]),v=Math.min(y+h/2,q[3])-Math.max(y-h/2,q[1]);if(u>0&&v>0)s+=u*v;}return s;};
+  let R=Math.min(92,W/2-88,(H-196)/2),r0=R;const hit=(x,y,w,h)=>{let s=0;for(let i=1;i<waB.length;i++){const q=waB[i],u=Math.min(x+w/2,q[2])-Math.max(x-w/2,q[0]),v=Math.min(y+h/2,q[3])-Math.max(y-h/2,q[1]);if(u>0&&v>0)s+=u*v;}for(const q of RG.nb){const u=Math.min(x+w/2,q[2])-Math.max(x-w/2,q[0]),v=Math.min(y+h/2,q[3])-Math.max(y-h/2,q[1]);if(u>0&&v>0)s+=u*v;}return s;};
+  // 画面に見えている近い武器（5m以内）の上に、別の武器の札を乗せない（周083）
+  if(T-RG.nt>.2||T<RG.nt){RG.nt=T;RG.nb=[];if(nwSolo())for(const it of IT)if(it!==LK.it&&gunIt(it)&&Math.hypot(it.x-P.x,it.z-P.z)<5&&tkSee(it.x,it.y+.5,it.z)){const b=kpBox(it.x,it.y,it.z,.45,.9);if(b)RG.nb.push(b);}}
   const cir=r=>{for(let i=1;i<waB.length;i++){const q=waB[i],u=Math.max(q[0]-X,0,X-q[2]),v=Math.max(q[1]-Y,0,Y-q[3]);if(Math.hypot(u,v)<r+13)return true;}return false;};
   while(R>42&&cir(R))R-=4;if(cir(R))R=r0;
   const tp=Math.abs(a)>1.05,ph=tp?42:24;let lx=0,ly=0,m=1e9;
@@ -3710,7 +3712,7 @@ const navClr=()=>{LK.it=null;NV.no=0;NV.it=null;NV.w=[];NV.i=0;NV.s=null;NV.t=-9
 // 目当て（周047）: 1つ決めたら、取られるか持つまで変えない。道のさがし直しも目当てだけを相手にする。
 // 変えるのは ①取られた時（一言出す）②歩いて行ける道がなかった時（一言出す）③目の前4mに別の武器があり、目当てが10mより遠い時（一言出す）
 //    ④目当てが嵐にのまれ、円の中に歩いて行ける武器が見つかった時（一言出す・周050）
-const LK={it:null,t:-9,zt:-9};
+const LK={it:null,t:-9,zt:-9,st:-9,sn:0};
 const gunIt=it=>it.alive&&GUNS.includes(it.k);
 // はじめの目当ての選び方（周050）: 道のりに足す「遠まわりしてもよい m」。7m より遠いスナイパーは +10m（弾4発で、はじめての1丁に向かない）。
 // 嵐の中の物は +60m、ちぢんでいる間に白い円の外にある物は +15m。目の前の物は、そのまま指す
@@ -3765,7 +3767,10 @@ function lkStep(){
   if(LK.it&&!LK.it.alive){const l=LK.it;LK.it=null;tkLost(l);}   // だれが取ったかを出す: game25.js
   // 10m より遠い時だけ見直す: 4m以内、または 9m以内で今より10m以上近い、まっすぐ行ける武器があれば、一言そえて近い方へ
   if(LK.it&&(T-LK.t>.25||T<LK.t)){LK.t=T;const D=Math.hypot(LK.it.x-P.x,LK.it.z-P.z);if(D>10){let m=null,md=1e9;for(const it of IT)if(it!==LK.it&&gunIt(it)&&Math.abs(it.y-P.y)<1.2){const d=Math.hypot(it.x-P.x,it.z-P.z);if(d>=4&&outZone(it)&&!outZone(LK.it))continue;if((d<4||d<9&&d<=D-10)&&d<md&&navWalk(P.x,P.z,P.y,it.x,it.z,.3)!=null){md=d;m=it;}}
-    if(m){navClr();LK.it=m;NV.it=m;hint('近くに 武器がある！',1700);}}}
+    if(m){navClr();LK.it=m;NV.it=m;hint('近くに 武器がある！',1700);}}
+    // 目の前（5m以内・画面に見えている）に まっすぐ取れる武器があるのに、画面の外の遠い方を指さない（周083）。今の目当てより近い時だけ、3秒に1回まで＝行ったり来たりしない
+    else if(D>1&&nwSolo()&&(T-LK.st>3||T<LK.st)){cam.updateMatrixWorld();if(!tkPos(LK.it.x,LK.it.y+.5,LK.it.z).on){let m=null,md=Math.min(5,D-.3);for(const it of IT)if(it!==LK.it&&gunIt(it)&&Math.abs(it.y-P.y)<1.2){const d=Math.hypot(it.x-P.x,it.z-P.z);
+      if(d<md&&!(outZone(it)&&!outZone(LK.it))&&tkSee(it.x,it.y+.5,it.z)&&navWalk(P.x,P.z,P.y,it.x,it.z,.3)!=null){md=d;m=it;}}if(m){navClr();LK.it=m;NV.it=m;LK.st=T;LK.sn++;}}}}
   // 目当てが嵐の中（6m以内の物は、そのまま取りに行く）: 2秒ごとに円の中をさがし、歩いて行ける武器があればそちらへ
   if(LK.it&&!NV.s&&(T-LK.zt>2||T<LK.zt)&&outZone(LK.it)&&Math.hypot(LK.it.x-P.x,LK.it.z-P.z)>6){LK.zt=T;navBegin(true);}
   const wp=navStep();
@@ -3842,7 +3847,7 @@ const _up18=update;update=function(dt){turnStep(dt);_up18(dt);
   if(state=='title'){waOff();return;}
   arrStep();
 };   // 操作の説明の出し入れは game24.js
-const _st18=start;start=function(...a){graceOn=false;RG.td=0;waOff();navClr();return _st18(...a);};
+const _st18=start;start=function(...a){graceOn=false;RG.td=0;RG.nt=-9;RG.nb=[];waOff();navClr();LK.st=-9;LK.sn=0;return _st18(...a);};
 window.__PT={grace:()=>graceNow(),arr:()=>({vis:WAK.act,d:WAK.d}),nav:NV,tgt:()=>WAK.act?LK.it:null,ring:RG,fire:()=>playerFire()};
 // ⑥ オフライン: 公開版では service worker でゲームと three.js をとっておく
 if(/^https?:$/.test(location.protocol)&&'serviceWorker' in navigator&&!/localhost|127\.0\.0\.1/.test(location.hostname)||/[?&]sw=1/.test(location.search)){try{navigator.serviceWorker.register('sw.js').catch(()=>{});}catch(e){}}
@@ -4291,7 +4296,7 @@ window.__T25={TK,el:TKE};
 // ・画面の外: 太い赤い弧（向きを変えると回る。真上に来たら正面）と、弧のそばに 名前と距離
 // ・壁にかくれた・画面の外へ出た: 最後に見えた所（見えていなければ、当てられた時の場所）で止まる＝壁の向こうは追わない（点線のわく）
 // 見た目だけ。ダメージ・AI・乱数には さわらない。時計は T
-const HBL=2.5,HB={on:false,a:null,t:-99,t0:-99,x:0,y:0,z:0,see:false,ls:-9,ox:0,oy:0,fix:false,w:0,h:0,d:-1,ex:[],n:0,mode:'',off:-99};
+const HBL=2.5,HB={on:false,a:null,t:-99,t0:-99,x:0,y:0,z:0,see:false,ls:-9,ox:0,oy:0,fix:false,w:0,h:0,d:-1,ex:[],n:0,mode:'',off:-99,bx:null};
 // 危険の印が出ている間と、消えてから HBG 秒は、武器の案内を出さない（game27.js の arrStep。同じ所に続けて出て、危ないのか いい物なのか まちがえるため。周080）
 const HBG=.8,hbBusy=()=>HB.on||T>=HB.off&&T-HB.off<HBG;
 const HBE=document.createElement('div'),HBD=document.createElement('div'),HBX=document.createElementNS('http://www.w3.org/2000/svg','svg');
@@ -4300,7 +4305,7 @@ $('hud').append(HBX,HBD,HBE);
 {const st=document.createElement('style');st.textContent='#hb{position:absolute;left:0;top:0;pointer-events:none;box-sizing:border-box;display:flex;align-items:center;gap:5px;padding:2px 9px;border-radius:12px;background:rgba(74,15,42,.9);border:2px solid #ff1f4f;color:#fff;font-size:13px;font-weight:800;line-height:18px;white-space:nowrap}#hb[hidden],#hbd[hidden]{display:none}#hb em{font-style:normal;color:#ffd23f;min-width:30px;text-align:right;font-variant-numeric:tabular-nums}#hb.pop{animation:tkp .16s cubic-bezier(.3,1.6,.5,1)}#hbd{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none}#hbx{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}#hbx path{fill:none;stroke-linecap:round;stroke-linejoin:round}#hbx .o{stroke:#fff;stroke-width:6.5}#hbx .i{stroke:#ff1f4f;stroke-width:3.5}#hbx.gh{opacity:.75}#hbx.gh .o{stroke-width:5}#hbx.gh .i{stroke-dasharray:1 6}@media (prefers-reduced-motion:reduce){#hb.pop{animation:none}}body.kcm :is(#hb,#hbd,#hbx),body.spec :is(#hb,#hbd,#hbx){display:none!important}';document.head.appendChild(st);}
 const hbArc=HBD.firstChild;
 function hbArcs(a,v){for(const e of $('dirs').children)if(e.nwSrc===a)e.style.visibility=v;const o=NW.arc.get(a);if(o)o.el.style.visibility=v;}
-function hbOff(){if(!HB.on)return;HB.off=T;hbArcs(HB.a,'');HB.on=false;HB.a=null;HB.mode='';HBE.hidden=HBD.hidden=true;HBX.style.display='none';}
+function hbOff(){if(!HB.on)return;HB.off=T;hbArcs(HB.a,'');HB.on=false;HB.a=null;HB.bx=null;HB.mode='';HBE.hidden=HBD.hidden=true;HBX.style.display='none';}
 function hbHit(a){
   if(state!='play'||!P.alive||P.phase!='ground'||!a||a===P||tkAlly(a))return;
   const same=HB.on&&HB.a===a;
@@ -4324,9 +4329,10 @@ function hbStep(dt){
   const bx=HB.ex.slice();let gx,gy;
   {const e=$('slots');if(!e.hidden){const r=e.getBoundingClientRect();if(r.width>1){const q=rect(r);bx.push([q[0]-14,q[1]-14,W,H]);}}}   // 持ち物らん と その下のボタンの間には 札を置かない（らんの札と見まちがえる）
   if(WAK.act&&!WA.hidden)for(const e of WA.className.startsWith('kg')?[WAL,$('wat')]:[WA]){const r=e.getBoundingClientRect();if(r.width>1)bx.push(rect(r));}   // 武器の案内は毎コマ動く
+  HB.bx=null;if(WM.on)bx.push(...(b?wmBox(WM.R,WM.a,WM.da):[[W/2-80,H/2-80,W/2+80,H/2+80]]));   // 小さい武器の印（game27.js）
   if(b){let[l,t,r,u]=b;const mx=(l+r)/2,my=(t+u)/2,hw=Math.max(13,(r-l)/2+4),hh=Math.max(17,(u-t)/2+4);l=mx-hw;r=mx+hw;t=my-hh;u=my+hh;
     const c=Math.min(16,hw*.55),f=n=>n.toFixed(1),D=`M${f(l)} ${f(t+c)}V${f(t)}H${f(l+c)}M${f(r-c)} ${f(t)}H${f(r)}V${f(t+c)}M${f(r)} ${f(u-c)}V${f(u)}H${f(r-c)}M${f(l+c)} ${f(u)}H${f(l)}V${f(u-c)}`;
-    HBX.children[0].setAttribute('d',D);HBX.children[1].setAttribute('d',D);bx.push([l-3,t-3,r+3,u+3]);gx=mx;gy=t-h/2-7;}
+    HBX.children[0].setAttribute('d',D);HBX.children[1].setAttribute('d',D);bx.push(HB.bx=[l-3,t-3,r+3,u+3]);gx=mx;gy=t-h/2-7;}
   else{const dx=HB.x-P.x,dz=HB.z-P.z,fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),g=Math.atan2(dz*fx-dx*fz,dx*fx+dz*fz);hbArc.style.transform=`rotate(${g.toFixed(3)}rad)`;hbArc.style.setProperty('--g',(-g).toFixed(3)+'rad');
     for(const[o,R,s]of[[-.7,101,15],[-.35,101,15],[0,101,15],[.35,101,15],[.7,101,15],[0,130,20]]){const x=W/2+Math.sin(g+o)*R,y=H/2-Math.cos(g+o)*R;bx.push([x-s,y-s,x+s,y+s]);}
     gx=W/2+Math.sin(g)*(152+w/2);gy=H/2-Math.cos(g)*(152+h/2);}
@@ -4419,9 +4425,9 @@ function vsStep(dt){
     if(d<40){v.step-=dt*Math.hypot(b.vx||0,b.vz||0);if(v.step<=0){v.step=1.9;soundAt('land',b.x,b.z,.9);}
       if(!v.near&&d<34&&gameT-v.t>2.6){v.near=true;hint(vsDir(b)+'から 足音！ '+Math.round(d)+'m'+(vsArmed()?'':vsGun()?' 矢印の 武器へ':' 物かげへ'),2600);}}
     if(gameT-(v.pg||-9)>1.2){v.pg=gameT;ping(b);}}}
-const _up27=update;update=function(dt){_up27(dt);if(state!='pause')vsStep(dt);};
-const _st27=start;start=function(...a){vsClr();VS.nb=!!(selfTut&&!(selfTut.mv>=1));return _st27(...a);};
-const _tt27=toTitle;toTitle=function(...a){vsClr();return _tt27(...a);};
+const _up27=update;update=function(dt){_up27(dt);if(state!='pause')vsStep(dt);if(state!='play'||P.phase!='ground')wmOff();wmTxt();};
+const _st27=start;start=function(...a){vsClr();wmOff();WM.t=-9;WM.n=0;VS.nb=!!(selfTut&&!(selfTut.mv>=1));return _st27(...a);};
+const _tt27=toTitle;toTitle=function(...a){vsClr();wmOff();return _tt27(...a);};
 // 20秒いじょう動かず・1も当てずに終わった試合は、記録はのこすが「最高順位！」と さわがない
 const _go27=gameOver;gameOver=function(win,...r){const was=state,idle=!win&&STAGE===''&&!BIG&&!CH&&!TEAM&&!CO.live&&!(P.dmg>0)&&VS.walk<10&&gameT-(P.t0||0)>20,x=_go27(win,...r);if(was!='over'&&idle)$('nbest').hidden=true;return x;};
 
@@ -4430,9 +4436,38 @@ const _go27=gameOver;gameOver=function(win,...r){const was=state,idle=!win&&STAG
 const _fd27=feed;feed=function(src,t,head){const r=_fd27(src,t,head);if((!src||src===t)&&outZone(t)){const s=feedEl.firstChild&&feedEl.firstChild.querySelector('svg');if(s)s.insertAdjacentText('beforebegin','嵐');}return r;};
 // 着地の時に、おりる間のタップの続きが回復ボタンに入っても、使えない知らせを出さない（使える時は そのまま使う）
 document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#heal')&&state=='play'&&P.phase=='ground'&&gameT-(P.t0||0)<1.2&&(!P.heals||P.hp>=100)){e.preventDefault();e.stopPropagation();}},true);
-// 撃たれた印が出ている間は、武器の矢印・「タップで 向く」を引っこめる（道さがしは続ける）
-const _as27=arrStep;arrStep=function(){if(hbBusy()&&state=='play'&&P.alive&&P.phase=='ground'&&!P.guns.some(g=>g)&&!P.car){lkStep();waOff();return;}return _as27();};
-window.__T27=VS;
+// 撃たれた印が出ている間は、武器の大きい矢印・札・「タップで 向く」を引っこめ、小さい印だけ残す（道さがしは続ける。周083）
+// 小さい印 WM = 照準のすぐ外（危険の印の帯の内がわ）の、武器の絵の黄色い丸＋先のとがり。上が正面。色も形も大きさも、赤・だいだいの帯や三角とちがう。動きなし・押せない
+// 相手が画面に見えていて わく(HB.bx) が中央にある時は、わくにかからない外がわへ。ひとりの試合だけ（nwSolo）。ほかは今までどおり全部消す
+const WM={on:false,R:56,a:0,da:0,x:0,y:0,t:-9,n:0,k:''},WME=document.createElementNS('http://www.w3.org/2000/svg','svg');
+WME.id='wm';WME.style.display='none';WME.innerHTML='<g><path d="M0-22 9-9H-9Z"/><circle r="12.5"/><svg x="-9.5" y="-7.1" width="19" height="14.2" viewBox="0 0 32 24"><use/></svg></g>';$('hud').insertBefore(WME,HBX);
+{const st=document.createElement('style');st.textContent='#wm{position:absolute;left:50%;top:50%;width:1px;height:1px;overflow:visible;pointer-events:none}#wm path,#wm circle{fill:#ffd23f;stroke:#4a0f2a;stroke-width:2.5;stroke-linejoin:round}#wm svg{fill:#4a0f2a}body.kcm #wm,body.spec #wm{display:none!important}';document.head.appendChild(st);}
+function wmOff(){if(WM.on){WM.on=false;WM.R=56;WM.da=0;WME.style.display='none';}}
+// 中心から (x,y) にある、丸ととがりの四角
+const wmBox=(R,a,e)=>{const x=VW()/2+Math.sin(a+e)*R,y=VH()/2-Math.cos(a+e)*R,p=x+Math.sin(a)*16,q=y-Math.cos(a)*16;return[[x-14,y-14,x+14,y+14],[p-8,q-8,p+8,q+8]];};
+function wmStep(wp){
+  const it=LK.it;if(!it||!nwSolo()||tkLead()){wmOff();return;}
+  const via=wp&&NV.i<NV.w.length-1;if(Math.hypot(it.x-P.x,it.z-P.z)<1.2&&(!via||Math.abs(it.y-P.y)<1.5)){wmOff();return;}
+  // 曲がり角のすぐ手前（0.8m未満）では、もう次の行き先をさす（ふむ瞬間に真うしろへ とばないように）
+  const g=!via?it:Math.hypot(wp.x-P.x,wp.z-P.z)<.8?NV.w[NV.i+1]||it:wp,dx=g.x-P.x,dz=g.z-P.z,sy=Math.sin(P.yaw),cy=Math.cos(P.yaw),a=Math.atan2(dx*cy-dz*sy,-dx*sy-dz*cy);
+  if(!WM.on||T-WM.t>.2||T<WM.t){WM.t=T;waScan();}
+  let two=false;for(const e of $('dirs').children)if(e.style.visibility!='hidden')two=true;
+  const hb=HB.on&&HB.bx,bad=(R,e)=>{let s=0;const f=(b,q)=>{const u=Math.min(b[2],q[2])-Math.max(b[0],q[0]),v=Math.min(b[3],q[3])-Math.max(b[1],q[1]);if(u>0&&v>0)s+=u*v;};
+    for(const b of wmBox(R,a,e)){f(b,[VW()/2-24,VH()/2-24,VW()/2+24,VH()/2+24]);for(let i=1;i<waB.length;i++)f(b,waB[i]);if(hb)f(b,hb);if(b[0]<4||b[1]<4||b[2]>VW()-4||b[3]>VH()-4)s+=1e4;}return s;};
+  // いつもは 56。わくやボタンにかかる時だけ動かし、かからなくなるまで そこに置く（ちらつかない）。帯が出ている間は、帯の所（80〜122）には置かない
+  // どの大きさでもかかる時（小さい画面で わくが中央のすぐ横）は、丸を少しだけ横へずらす。とがりは武器の方のまま
+  let R=WM.R,e=WM.da;const arc=HB.on&&!hb;
+  if(bad(R,e)||R>60&&arc||(R!=56||e)&&!hb&&!bad(56,0)){let m=1e9;const L=arc?[56,53,50,47]:two?[56,53,50,47,140,150,160]:[56,53,50,47,64,72,80,88,96,104,112,120,128,136,144,152,160];
+    for(const q of[0,.2,-.2,.4,-.4,.6,-.6]){for(const r of L){const s=bad(r,q);if(s<m){m=s;R=r;e=q;if(!s)break;}}if(!m)break;}}
+  if(!WM.on){WM.on=true;WM.n++;WME.style.display='';}
+  WM.R=R;WM.a=a;WM.da=e;const g1=Math.round(a*180/Math.PI),k=g1+','+R+','+e+','+it.k;
+  if(k!=WM.k){WM.k=k;const G=WME.firstChild,c=G.children;G.setAttribute('transform',`translate(${(Math.sin(a+e)*R).toFixed(1)} ${(-Math.cos(a+e)*R).toFixed(1)})`);c[0].setAttribute('transform',`rotate(${g1})`);c[2].firstChild.setAttribute('href',WP[it.k].ic);}}
+const _as27=arrStep;arrStep=function(){if(hbBusy()&&state=='play'&&P.alive&&P.phase=='ground'&&!P.guns.some(g=>g)&&!P.car){const wp=lkStep();waOff();wmStep(wp);return;}wmOff();return _as27();};
+// 知らせが「矢印の」と言っている間に矢印がなくなったら（取られた・拾った・足もと）、文も変える
+function wmTxt(){const h=$('hint');if(h.hidden||TUT.own||WAK.act||WM.on||!nwSolo()||!h.textContent.includes('矢印の'))return;
+  if(P.guns.some(g=>g)||P.phase!='ground'||!P.alive){clearTimeout(h._t);h.hidden=true;return;}
+  h.textContent=vsGun()?h.textContent.replace(/(黄色い)?矢印の /,''):h.textContent.replace(/ ?(黄色い)?矢印の 武器.*/,' 物かげへ');}
+window.__T27=VS;window.__WM=WM;
 /* ================= 28: 遊具に乗る・ベアも屋根へジャンプ ================= */
 /* ---------- 遊具: 乗っている人を運ぶ ----------
    rideStep は update の最初に呼ばれる。遊具を進め、上に立っている人（自分・ベア）を、同じだけ 動かす・回す・上下させる。

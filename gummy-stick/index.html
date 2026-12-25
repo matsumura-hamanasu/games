@@ -120,7 +120,9 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stro
 .act .ask small{display:block;font-size:.7rem;opacity:.8;font-weight:700}
 .act.ask{box-shadow:0 5px 0 #f0c9d8,0 0 0 4px var(--acc)}
 .act.ask .ask,.act.slow .ask{opacity:1;scale:1}
-.act.ask.mute:not(.slow) .ask{opacity:0;scale:.85}
+.act.ask.hold{box-shadow:0 5px 0 #f0c9d8,0 0 0 4px color-mix(in srgb,var(--acc) 35%,#fff)}
+.act.one .ask{bottom:calc(100% + 3px);padding:0 10px;border-radius:10px;font-size:.72rem;line-height:20px;transform-origin:50% 100%}.act.one .ask::after{display:none}
+#toast.tight{top:-5px;padding:0 12px;font-size:.78rem;line-height:21px;border-radius:11px}
 .act .why{position:absolute;top:-13px;left:50%;translate:-50% 0;height:21px;border-radius:11px;padding:0 10px;background:var(--ink);color:#fff;font-size:.72rem;line-height:21px;white-space:nowrap;opacity:0;scale:.85;transition:opacity .2s var(--ease),scale .25s var(--ease);pointer-events:none}
 .act.dead{box-shadow:0 5px 0 #f0c9d8,0 0 0 3px var(--acc)}
 .act.dead .why{opacity:1;scale:1}
@@ -549,7 +551,7 @@ class Board{
   this.drawLinks();// 糸は グミの下を通す（顔にかけない）
   this.drawFalling();
   for(const c of list)this.drawComp(c,false);
-  this.drawOver();this.drawSwitchOn();this.drawStops();this.drawWhy();this.drawArrow();
+  this.drawOver();this.drawPowderOn();this.drawSwitchOn();this.drawStops();this.drawWhy();this.drawArrow();
   // 粒と文字
   for(const p of this.parts){const k=p.life/p.max;x.globalAlpha=1-k;x.fillStyle=p.c;
    if(p.ring){x.strokeStyle=p.c;x.lineWidth=s*.08*(1-k);x.beginPath();x.arc(p.x*s,p.y*s,s*(.3+k*.9),0,7);x.stroke()}
@@ -617,6 +619,12 @@ class Board{
    if(t!=='='){const C=COL[t.toLowerCase()];if(Y&&same(i-W)){x.fillStyle=C.d;for(const a of[-1,1])x.fillRect(a*s*.43-s*.06,-s*.47,s*.12,s*.13)}else this.gateBar(C)}
    else for(const a of[-1,1]){const j=X+a>=0&&X+a<W&&same(i+a);for(const[y,h]of j?[[-.47,.13],[.34,.13]]:[[-.42,.88]]){x.fillStyle='#5b3aa8';x.fillRect(a*s*.445-s*.05,y*s,s*.1,h*s);x.fillStyle=p>.5?'#ffd24a':'#8a5cff';x.fillRect(a*s*.41-s*.015,y*s,s*.03,h*s)}}
    x.restore()})}
+ // グミが のっている 色の床: マスのふちに 粉のつぶ、左下のかどに 床の印。くっついている辺には つぶを置かない（切れて見せない）
+ drawPowderOn(){const x=this.x,s=this.s,W=this.W,g=this.shown().g;this.T.forEach((t,i)=>{if(!(t>='1'&&t<='5')||'.xh'.includes(g[i]))return;const k='abcde'[t-1],C=COL[k],X=i%W,Y=i/W|0,c=g[i].toLowerCase(),
+   same=(a,b)=>c!=='o'&&X+a>=0&&X+a<W&&g[i+a+b*W]&&g[i+a+b*W].toLowerCase()===c;
+   x.save();x.translate((X+.5)*s,(Y+.5)*s);const D=[];for(const[a,b]of[[1,0],[0,1],[-1,0],[0,-1]])for(const u of same(a,b)?[-.36,.36]:[-.36,-.18,0,.18,.36])D.push([a*.455-b*u,b*.455+a*u]);
+   for(const[c,r]of[['#fff',.078],[C.d,.05]]){x.fillStyle=c;x.beginPath();for(const[a,b]of D){x.moveTo((a+r)*s,b*s);x.arc(a*s,b*s,r*s,0,7)}x.fill()}
+   x.fillStyle='#fff';x.strokeStyle=C.d;x.lineWidth=s*.035;x.beginPath();x.arc(-s*.36,s*.36,s*.145,0,7);x.fill();x.stroke();mark(x,k,-s*.36,s*.36,s*.092,.36);x.restore()})}
  // スイッチ: 四角い台から もり上がった 丸い押しボタン。のると へこむ
  drawSwitch(cx,cy,on){const x=this.x,s=this.s,h=on?s*.03:s*.14,e=(y,rx,ry,c)=>{x.fillStyle=c;x.beginPath();x.ellipse(0,y,rx,ry,0,0,7);x.fill()};x.save();x.translate(cx+s/2,cy+s/2);
   x.fillStyle='#8f80b5';this.rr(-s*.43,-s*.38,s*.86,s*.84,s*.14);x.fill();x.fillStyle='#e4dcf7';this.rr(-s*.43,-s*.42,s*.86,s*.8,s*.14);x.fill();
@@ -795,10 +803,11 @@ function closeSheet(now){partyEnd();const sh=$('sheet');$('scrim').classList.rem
  hintGuard();const c=sheetCb;sheetCb=null;c&&c();if(scr==='game'&&G&&!G.over)stuck()}// 紙を開いている間に 札の時計が切れていたら かけ直す
 $('scrim').onclick=()=>{if(!$('sheet').querySelector('[data-nomodal]'))closeSheet()};
 // 札は盤の上。上に空きがない横画面では 盤の左へ（グミの顔にかけない）
-function toastPos(){const e=$('toast'),st=$('stage'),m=GB.s*.22,l=st.getBoundingClientRect().left+GB.ox-m-12;const side=GB.L&&innerWidth>innerHeight&&GB.oy-m<e.offsetHeight+8&&l>e.offsetWidth+8;
- e.style.left=side?GB.ox-m-12+'px':'';e.style.translate=side?'-100% 0':'';e.style.top=side?'calc(50% - 18px)':''}
+// 上の空きが 札より せまい時は 細い1行（tight）にして、マスの上のふちだけで おさめる
+function toastPos(){const e=$('toast'),st=$('stage'),m=GB.s*.22,l=st.getBoundingClientRect().left+GB.ox-m-12;e.classList.remove('tight');const side=GB.L&&innerWidth>innerHeight&&GB.oy-m<e.offsetHeight+8&&l>e.offsetWidth+8;
+ e.style.left=side?GB.ox-m-12+'px':'';e.style.translate=side?'-100% 0':'';e.style.top=side?'calc(50% - 18px)':'';if(GB.L&&!side)e.classList.toggle('tight',e.offsetTop+e.offsetHeight>GB.oy-2)}
 let tT;const toastOff=()=>{clearTimeout(tT);$('toast').classList.remove('on')};
-function toast(t,ms=1800){const e=$('toast');const h=$('bHint');h.classList.remove('slow');h.classList.add('mute');// 吹き出しは一度に1つだけ（2回目を待つ ふちどりは のこす）
+function toast(t,ms=1800){const e=$('toast');hintAsk(false);// 吹き出しは一度に1つだけ。確認が見えなくなったら 待つのも やめる
  e.textContent=t;toastPos();e.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>e.classList.remove('on'),ms)}
 const ICON={x:'<svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',retry:'<svg class="i" viewBox="0 0 24 24"><path d="M20 12a8 8 0 11-2.3-5.7"/><path d="M20 4v5h-5"/></svg>',map:'<svg class="i" viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>'};
 const STAR='<svg viewBox="0 0 24 24"><path fill="#ffc21a" stroke="#d98e00" stroke-width="1.6" stroke-linejoin="round" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4l-5.9 3.1 1.2-6.5L2.5 9.4l6.6-.9z"/><path fill="rgba(255,255,255,.6)" d="M9 8.5l1.5-3 1 2z"/></svg>';
@@ -1096,7 +1105,7 @@ bindSwipe($('heroWrap'),HB,()=>scr==='home');
 addEventListener('pointerdown',()=>GB.rwEnd(),true);
 addEventListener('keydown',e=>{const k={ArrowUp:0,ArrowRight:1,ArrowDown:2,ArrowLeft:3,w:0,d:1,s:2,a:3}[e.key];if(k===undefined)return;AU.init();e.preventDefault();
  if(scr==='game'&&!G.over&&!$('scrim').classList.contains('on'))GB.tryMove(k);else if(scr==='home'){heroUser=4;HB.tryMove(k)}});
-addEventListener('resize',()=>{flyEnd();fixHud();GB.layout();toastPos();HB.layout();demoB&&demoB.layout()});
+addEventListener('resize',()=>{flyEnd();fixHud();GB.layout();toastPos();askPos();HB.layout();demoB&&demoB.layout()});
 // 字が後から届いたら 段の高さをはかり直す（チップがはみ出さないように）
 document.fonts&&document.fonts.addEventListener&&document.fonts.addEventListener('loadingdone',()=>{if(fixHud())GB.layout()});
 // ボタン
@@ -1126,27 +1135,37 @@ function press(b){AU.init();const a=b.dataset.a;SFX.tap();
   more:()=>{closeSheet(true);G.extra+=2;G.over=false;G.capped=true;hud();FIT.poke();toast('あと2手 がんばろう！')},
   close:()=>closeSheet(),undoLose:undoLose})[a]?.()}
 // ヒント: ★が減る時だけ、1回目は「もういちど おすと ヒント」の吹き出し → 2回目で使う。
-// 吹き出しは 4.5秒で引っこむが、ボタンの ふちどりが のこっている間（手をうつ・もどす・面を変えるまで）は 次の1回で使える。ゆっくり読んだ人を ふりだしにもどさない。
-// ただし 引っこんで20秒より後は 意味を忘れているので、使わずに もう一度 吹き出しを出す。0.25秒より短い間の つづけ押しも 連打とみて 使わない（吹き出しは出たまま）。
+// 2回目が効くのは 吹き出しが見えている間だけ（ask＝見えている。15秒。手をうつ・もどす・ほかの札が出る・面を変えると消える）。消えたら 次の1回は また確認から。
+// 出たばかり・前の押しから0.45秒より短い つづけ押しは 使わない（「ひといき おいて」）。手が止まって0.45秒たつと 確認の文にもどり、ふちどりが 濃くなって ぷるんとする＝もう効く。
 // 「つぎへ」「やってみる」の連打が そのまま下のヒントに落ちた分は使わない。見分け方は 場所と間:
 // 前の画面でたたいていた所（24px以内）を、0.6秒より短い間で たたき続けている時だけ連打とみなす。
 // 指を動かして押した人・ひと呼吸おいた人は 待たせない。一覧から開いた面も待たせない。
-let taps=[],tapT=-1e9,guard=[],mash=false,askT=null,askAt=0,hintT=-1e9,quick=false;
+const ASKMS=15000,HOLD=450;
+let taps=[],tapT=-1e9,guard=[],mash=false,askT=null,readyT=null,askAt=-1e9,hintT=-1e9,quick=false;
 addEventListener('pointerdown',e=>{const x=e.clientX,y=e.clientY;if(e.timeStamp-tapT>600){taps=[];guard=[]}tapT=e.timeStamp;
- const b=e.target.closest&&e.target.closest('#bHint');quick=!!b&&e.timeStamp-hintT<250;if(b)hintT=e.timeStamp;if(b&&!b.disabled&&!RM)b.animate([{scale:1},{scale:.93,offset:.25},{scale:1.04,offset:.6},{scale:1}],{duration:220});// 使えない時も 押せた事は 指がふれた瞬間に見せる
+ const b=e.target.closest&&e.target.closest('#bHint');quick=!!b&&e.timeStamp-Math.max(hintT,askAt)<HOLD;if(b)hintT=e.timeStamp;if(b&&!b.disabled&&!RM)b.animate([{scale:1},{scale:.93,offset:.25},{scale:1.04,offset:.6},{scale:1}],{duration:220});// 使えない時も 押せた事は 指がふれた瞬間に見せる
  mash=guard.some(p=>Math.hypot(p[0]-x,p[1]-y)<=24);if(mash)guard.push([x,y]);taps.push([x,y]);if(taps.length>8)taps.shift();if(guard.length>16)guard.shift()},true);
 function hintGuard(){guard=scr==='map'?[]:taps.slice()}
-function hintAsk(on){const b=$('bHint');clearTimeout(askT);b.classList.remove('slow');b.classList.toggle('ask',!!on);b.classList.remove('mute');if(on){askAt=performance.now();toastOff();$('askTx').innerHTML=hintEmpty()?'もういちど おすと ヒントが また 3回<small>★は これでは へらないよ</small>':'もういちど おすと ヒント<small>★は 2つまでに なるよ</small>';askT=setTimeout(()=>b.classList.add('mute'),4500)}}
+// 吹き出しの文: 盤との空きが せまい画面では 1行（one）にして マスにかけない
+let askTxt=null;function askSay(t,sub,short){askTxt=[t,sub,short];askPos()}
+function askPos(){if(!askTxt||!GB.L)return;const b=$('bHint'),a=$('askTx');a.innerHTML=`${askTxt[0]}<small>${askTxt[1]}</small>`;b.classList.remove('one');
+ const gap=b.getBoundingClientRect().top-$('cv').getBoundingClientRect().top-GB.oy-GB.H*GB.s;if(a.offsetHeight+14>gap){b.classList.add('one');a.textContent=askTxt[2]}}
+function askText(){hintEmpty()?askSay('もういちど おすと ヒントが また 3回','★は これでは へらないよ','もういちど おすと また3回（★は へらない）'):askSay('もういちど おすと ヒント','★は 2つまでに なるよ','もういちど おすと ヒント（★は 2つまで）')}
+function hintAsk(on){const b=$('bHint');clearTimeout(askT);clearTimeout(readyT);b.classList.remove('slow','hold');b.classList.toggle('ask',!!on);askAt=-1e9;if(on){askAt=performance.now();toastOff();askText();askWait()}}
+// 確認を見せたまま 0.45秒は受けない。すぎたら「もう効く」と見せる
+function askWait(){const b=$('bHint');b.classList.add('hold');clearTimeout(askT);clearTimeout(readyT);askT=setTimeout(()=>hintAsk(false),ASKMS);
+ readyT=setTimeout(()=>{askText();b.classList.remove('hold');if(!RM)$('askTx').animate([{scale:1},{scale:1.07,offset:.4},{scale:1}],{duration:200})},HOLD)}
+const SLOW=['ひといき おいて おしてね','れんだでは つかわないよ','ひといき おいて おしてね'];
 // 連打とみなした時: 使わないが、押せた事と どうすれば出るかは すぐ見せる
-function hintSlow(){hintAsk(false);toastOff();const b=$('bHint');$('askTx').innerHTML='ひといき おいて おしてね<small>れんだでは つかわないよ</small>';b.classList.add('slow');askT=setTimeout(()=>b.classList.remove('slow'),1200)}
+function hintSlow(){hintAsk(false);toastOff();const b=$('bHint');askSay(...SLOW);b.classList.add('slow');askT=setTimeout(()=>b.classList.remove('slow'),1200)}
 function hintCosts(){return!G.hinted&&!G.capped&&G.used<=G.L.opt}
 // 3回つかい切った後: 札は「+3」。押すと 吹き出しで「また 3回」と★の事を言い、2回目で また3回になって そのまま1つ使う（手は1つも捨てない）。
 // もう ヒントを使った面なので ★の上限は変わらない。前から「やりなおす」で 3回にもどせたので、ふえる回数も同じ。手づまりの形と 同じ盤の見直しは 今までどおり ただ
 function hintEmpty(){return G.hint<=0&&G.hintAt!==GB.cur}
-function doHint(){if(performance.now()-tapT>600)mash=quick=false;// 連打のしるしは 手が止まれば消す（キーボードや読み上げの押し方でも使える）
+function doHint(){{const t=performance.now();if(t-tapT>600){mash=false;quick=t-Math.max(hintT,askAt)<HOLD;hintT=t}}// 連打のしるしは 手が止まれば消す（キーボードや読み上げの押し方でも使える）
  if(G.over||$('scrim').classList.contains('on'))return;
  if(GB.busy())return;if(mash){hintSlow();return}
- if((hintCosts()||hintEmpty())&&!(FIT.known()&&FIT.back()>0)&&(quick||!$('bHint').classList.contains('ask')||performance.now()-askAt>24500)){hintAsk(true);vib(8);return}
+ if((hintCosts()||hintEmpty())&&!(FIT.known()&&FIT.back()>0)&&(quick||!$('bHint').classList.contains('ask'))){if($('bHint').classList.contains('ask')){askSay(...SLOW);askWait()}else hintAsk(true);vib(8);return}
  hintAsk(false);if(G.asking)return;const g=G,c=GB.cur;g.asking=true;let slow=setTimeout(()=>{if(G===g)toast('かんがえちゅう…',6000)},180);
  FIT.ask(true,()=>{clearTimeout(slow);g.asking=false;if(G===g&&GB.cur===c&&!GB.busy()&&!G.over&&!$('scrim').classList.contains('on'))tellHint();else if(G===g&&$('toast').textContent==='かんがえちゅう…')$('toast').classList.remove('on')})}
 // 残り手数で解けない形: 何回もどすかだけ言う（回数も★も減らさない・どう動かすかは言わない）

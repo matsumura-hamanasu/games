@@ -856,18 +856,21 @@ function clueIn(){if(VS||state!=='fly'||ST[st].free||!CL)return;
  if(!CL.r0)CL.r0=B.filter(b=>b.t==='r').map(b=>[b,b.x]);
  const p=P.find(p=>p.main&&!CL.seen.has(p));if(!p)return;CL.seen.add(p);
  CL.sh.push(CL.cur={p,k:p.k,used:0,tr:trail,n0:clueN(),n1:clueN(),hp:new Map(E.map(e=>[e,e.dead?0:e.hp])),near:new Map(),hurt:new Set(),x:p.x,y:p.y,an:Math.atan2(-p.vy,p.vx)*180/Math.PI,pw:Math.hypot(p.vx,p.vy)/VMAX})}
-function clueOut(PP){const s=CL&&CL.cur;if(!s||VS||state!=='fly'||ST[st].free)return;const g=CL.g;s.n1=clueN();s.tr=trail;for(const [e,h] of s.hp)if(e.dead||e.hp<h-.001)s.hurt.add(e);
+function clueOut(PP){const s=CL&&CL.cur;if(!s||VS||state!=='fly'||ST[st].free)return;const g=CL.g;s.n1=clueN();s.tr=trail;for(const [e,h] of s.hp)if(h>0&&(e.dead||e.hp<h-.001))s.hurt.add(e);
  for(const p of PP){if(p.gum||p.gmU)g.gm=1;if(p.shr)g.sh=1;if(p.mgT>0)g.mg=1;if(p.bub)g.bb=1;if(p.fire>0)g.fi=1;if(p.cnCd>0)g.cn=1;if(p.tp>0)g.wp=1;
   if(WD.some(w=>w.fy<0&&p.x>w.x&&p.x<w.x+w.w&&p.y>w.y&&p.y<w.y+w.h))g.wd=1}
  if(BB.some(b=>b.on))g.bb=1;if(DF.some(d=>d.hit>0))g.df=1;if(CN.some(c=>c.fire>0||c.in>0))g.cn=1;if(PEN.some(q=>q.hit>0||Math.abs(q.w)>.002))g.pd=1;if(DOPEN)g.d=1;
  for(const b of B){if(b.t==='q'&&(b.cd>0||b.kick))g.q=1;if(b.t==='j'&&b.hit>0)g.j=1}
  if(CL.r0.some(([b,x])=>Math.abs(b.x-x)>4))g.r=1;
- if(ST[st].nk){const q=PEN[0];if(q){if(!s.pd&&Math.abs(q.w)>.004)s.pd=Math.sign(q.w);s.pa=Math.min(s.pa||0,q.a)}const o=s.p;if(o.wet){s.wet=1;s.wx=o.x;s.wy=G-o.y}if(B.some(b=>b.t==='u'&&b.vy<0))g.u=1;clueSee2(s,o,ST[st].nk)}
+ if(ST[st].nk){const q=PEN[0];if(PP.some(p=>p.wet))g.wt=1;if(q){if(q.hit>0)s.pt=1;if(!s.pd&&Math.abs(q.w)>.004)s.pd=Math.sign(q.w);s.pa=Math.min(s.pa||0,q.a)}const o=s.p;if(o.wet){s.wet=1;s.wx=o.x;s.wy=G-o.y}if(B.some(b=>b.t==='u'&&b.vy<0))g.u=1;clueSee2(s,o,ST[st].nk)}
+ clueBack(s);
  const p=s.p;if(p.used)s.used=1;if(p.wet&&p.m<1.3)CL.lite=p.k;
  if(p.gn&&!s.gn){s.gn=1;const o=B.filter(b=>b.t==='t'&&!b.dead&&circBox(p,b,p.r+24));/* どのゲートか 1つに決まる時だけ */if(o.length&&o.every(b=>b.key===o[0].key))CL.gate=o[0].key}
  if(!p.gum&&!p.bub&&PP.includes(p)){const dx=p.x-s.x,dy=p.y-s.y,L=dx*dx+dy*dy;if(L<2500)for(const e of E){if(e.dead||e.bal)continue;/* 1コマの動きの中で一番近い点 */
   const u=L?Math.max(0,Math.min(1,((e.x-s.x)*dx+(e.y-s.y)*dy)/L)):1,qx=s.x+dx*u,qy=s.y+dy*u,d=Math.hypot(qx-e.x,qy-e.y)-p.r-e.r,o=s.near.get(e);if(!o||d<o.d)s.near.set(e,{d,x:qx-e.x,y:qy-e.y,ok:d<60&&dx>0/* はね返って もどる途中は 言わない */&&!guardOf(e)&&clueSee(qx,qy,e.x,e.y)})}}
  s.x=p.x;s.y=p.y}
+// 向かい風だけに おし戻された弾：風の中で 右→左に変わった時、かべにも 敵にも さわっていない
+function clueBack(s){const w=WD.find(w=>w.fx<0),p=s.p;if(!w||s.wo)return;const i=windIn(w,p);if(p.x>=w.x+w.w||B.some(b=>!b.dead&&circBox(p,b,p.r+8))){s.wo=1;return}if(i&&p.vx>0)s.wi=1;if(s.wi&&p.vx<0&&p.x<=w.x)s.bk=s.wo=1}
 // あいだに かべが ないか（かべごしの「おしい」は言わない）
 function clueSee(x1,y1,x2,y2){for(let i=0;i<=8;i++){const x=x1+(x2-x1)*i/8,y=y1+(y2-y1)*i/8;for(const b of B)if(!b.dead&&x>b.x&&x<b.x+b.w&&y>b.y&&y<b.y+b.h)return 0}return 1}
 const TAPW={pure:'パウダーを まく',kororo:'はじけて 爆発',poi:'3つに 分かれる',tsubu:'12粒に 分かれる',ninja:'まっすぐ ダッシュ',bear:'大きく 重くなる',fettu:'長い ムチになる',marosh:'真下へ 急降下',ramune:'一気に 加速',planet:'敵を 引きよせる',shige:'爆発する'};
@@ -877,26 +880,30 @@ function clueSee2(s,o,k){
  if(k==='c')CN.forEach((c,i)=>{if(c.fire>10)(s.cn=s.cn||new Set()).add(i)});
  if(k==='v'){const w=WD[0],r=B[2];if(o.x>w.x&&o.y>w.y){s.wv=1;s.wm=Math.max(s.wm||0,o.x)}if(o.x>W)s.out=1;const X=r.x+r.w;if(s.wv&&s.vx0>X&&o.x<=X&&!s.vh)s.vh=o.y<r.y+r.h?'上':o.y>B[0].y?'下':'中';s.vx0=o.x}
  if(k==='q'&&P.includes(o)){const b=B.find(b=>b.t==='q');if(!b)return;const d=Math.hypot(o.x-Math.max(b.x,Math.min(o.x,b.x+b.w)),o.y-Math.max(b.y,Math.min(o.y,b.y+b.h)))-o.r;if(d<2||b.kick||b.cd>0)s.qt=1;if(!(s.qd<=d)){s.qd=d;s.qx=o.x;s.qy=o.y}else if(!s.qt&&!s.qs&&s.qd<24&&d>s.qd+10){s.qs=1;callout(s.qx,s.qy-34,'板まで あと少し','#4d5769')}}}
+// 35面「向かい風」：もどされた弾を 次に どうするか。角度×力の表で 同じ角度の 強い側だけに 敵に当たる所が ある時だけ言う
+function backTip(q){const a=q.an;return a<31||a>77||q.pw>.96?'':a>=64?'。同じ 角度で、いっぱいまで ひっぱろう':'。同じ 角度で、もっと 強く ひっぱろう'}
 // 面のしかけだけを話す面（nk）：最後に しかけに さわった1発で 起きた事を言う
 // 38面「風の うら口」：次に試す向き。角度×力の表で、言った向きに直すと 正解へ近づく所だけ言う。言い切れない所は ''
-function windTip(q){const a=q.an;if(q.vh==='上')return a>=51&&a<=80&&q.pw>=.72&&q.wm>(a<=71?475:505)?'同じ 角度で、もっと 弱く ひっぱろう':'';
+function windTip(q){const a=q.an;if(q.vh==='中'){if(q.k!=='gzl'||!q.hurt.size)return '';return a>=52&&a<=69&&q.pw>=.745&&q.pw<.88?'同じ 角度で、もっと 弱く ひっぱろう':a>=54&&a<=66&&q.pw<.72?'同じ 角度で、少し 強く ひっぱろう':''}
+ if(q.vh==='上')return a>=51&&a<=80&&q.pw>=.72&&q.wm>(a<=71?475:505)?'同じ 角度で、もっと 弱く ひっぱろう':'';
  if(q.wv||q.vh)return '';return a<46?'もっと 上へ むけ'+(q.pw<.62?'て、強く ひっぱろう':q.pw>.88?'て、少し 弱く ひっぱろう':'よう'):a>=50&&a<=76&&q.pw<.72?'同じ 角度で、もっと 強く ひっぱろう':''}
 function clueEv(k,sh,g,add){const j=f=>{for(let i=sh.length-1;i>=0;i--)if(f(sh[i]))return i;return -1},nm=i=>`${i+1}発目の ${GU[sh[i].k].n}`;let i;
- if(k==='p'&&(i=j(q=>q.pd))>=0){const q=sh[i];if(q.n0>q.n1)add(`${nm(i)}で 玉が 小屋の 中へ とどいた！ 同じ ように もう1回`,'',i);else if(q.pd>0)add(`${nm(i)}は 玉を 左から おした。玉は 小屋から はなれて いったよ`,'',i);else add(`${nm(i)}で 玉は 小屋の ほうへ ゆれた。でも 中の 敵まで とどかなかったよ`,'',i)}else if(k==='p')add('ふりこの 玉を まだ ゆらしていないよ。横から 当てよう')
- if(k==='w'){if((i=j(q=>q.wet&&GU[q.k].m<1.3&&!q.used))>=0)add(`${nm(i)}は うかんで、スイッチとは ちがう 所で 止まったよ`,sh[i].k,i);else if((i=j(q=>q.wet&&GU[q.k].m>1.3))>=0)add(`${nm(i)}は 水の 底へ しずんだ。スイッチは 天じょうの うらだよ`,sh[i].k,i);else if(sh.length)add('グミが まだ 水に 入っていないよ。左の あいた 所から 入れる')}
- if(k==='c'){if((i=j(q=>q.cn))>=0){const q=sh[i],n=q.n0-q.n1;add(`${nm(i)}は ${q.cn.has(1)?'高い ':'低い '}じょうごに 入って、大砲から とび出した${n?'。敵を '+n+'匹 たおしたよ':'よ。でも 敵には とどかなかった'}`,sh[i].k,i)}else add('どの グミも まだ じょうごに 入っていないよ。じょうごの 口は 上を 向いている')}
- if(k==='v'){if((i=j(q=>q.vh))>=0){const h=sh[i].vh,t=windTip(sh[i]);add(t?`${nm(i)}は 風に もどされて、入口より 上へ。${t}`:`${nm(i)}は 風に おされて もどって きた。${h==='中'?'小屋に 入ったけれど、敵を たおせなかったよ':'でも 小屋の 入口より '+h+'だったよ'}`,sh[i].k,i)}else if((i=j(q=>q.wv&&q.out))>=0)add(`${nm(i)}は 風を つきぬけて 右へ 出て いったよ`,sh[i].k,i);else if(sh.length&&j(q=>q.wv)<0){i=sh.length-1;const t=windTip(sh[i]);add(`${nm(i)}は 小屋の 右の 白い 風まで とどいていないよ${t&&'。'+t}`,sh[i].k,i)}}
+ if(k==='p'&&(i=j(q=>q.pd))>=0){const q=sh[i];if(q.n0>q.n1)add(`${nm(i)}で 玉が 小屋の 中へ とどいた！ 同じ ように もう1回`,'',i);else if(q.pd>0)add(`${nm(i)}は 玉を 左から おした。玉は 小屋から はなれて いったよ`,'',i);else add(`${nm(i)}で 玉は 小屋の ほうへ ゆれた。${q.hurt.size?'敵に 当たったけれど、たおせなかったよ':'でも 中の 敵まで とどかなかったよ'}`,'',i)}else if(k==='p'&&(i=j(q=>q.pt))>=0)add(`${nm(i)}は 玉に さわった。でも 玉は ほとんど ゆれなかったよ`,'',i);else if(k==='p')add('ふりこの 玉を まだ ゆらしていないよ。横から 当てよう')
+ if(k==='w'&&B.some(b=>b.t==='b')){if((i=j(q=>q.wet&&GU[q.k].m<1.3&&!q.used))>=0)add(`${nm(i)}は うかんで、スイッチとは ちがう 所で 止まったよ`,sh[i].k,i);else if((i=j(q=>q.wet&&GU[q.k].m>1.3&&q.wy<40))>=0)add(`${nm(i)}は 水の 底へ しずんだ。スイッチは 天じょうの うらだよ`,sh[i].k,i);else if(sh.length&&!g.wt)add('グミが まだ 水に 入っていないよ。左の あいた 所から 入れる')}
+ if(k==='c'){if((i=j(q=>q.cn))>=0){const q=sh[i],n=q.n0-q.n1;add(`${nm(i)}は ${q.cn.has(1)?'高い ':'低い '}じょうごに 入って、大砲から とび出した${n?'。敵を '+n+'匹 たおしたよ':q.hurt.size?'。敵に 当たったけれど、たおせなかったよ':'よ。でも 敵には とどかなかった'}`,sh[i].k,i)}else add('どの グミも まだ じょうごに 入っていないよ。じょうごの 口は 上を 向いている')}
+ if(k==='v'){if((i=j(q=>q.vh))>=0){const h=sh[i].vh,t=windTip(sh[i]);add(h==='中'&&sh[i].hurt.size&&sh[i].n0<=sh[i].n1?`${nm(i)}は 小屋で 敵に 当たった！ ${t||'でも たおせなかったよ'}`:t?`${nm(i)}は 風に もどされて、入口より 上へ。${t}`:`${nm(i)}は 風に おされて もどって きた。${h==='中'?'小屋に 入ったけれど、敵を たおせなかったよ':'でも 小屋の 入口より '+h+'だったよ'}`,sh[i].k,i)}else if((i=j(q=>q.wv&&q.out))>=0)add(`${nm(i)}は 風を つきぬけて 右へ 出て いったよ`,sh[i].k,i);else if(sh.length&&j(q=>q.wv)<0){i=sh.length-1;const t=windTip(sh[i]);add(`${nm(i)}は 小屋の 右の 白い 風まで とどいていないよ${t&&'。'+t}`,sh[i].k,i)}}
  if(k==='q'&&!g.q){if((i=j(q=>!q.qt&&q.qd<24))>=0)add(`${nm(i)}は シーソーの 板まで あと少し。板には さわっていないよ`,sh[i].k,i);else if((i=j(q=>q.qt))>=0)add(`${nm(i)}は 板に さわった。でも シーソーは 動かなかったよ`,sh[i].k,i)}
  if(k==='q'&&g.u)add('おもりが はね上がって、落ちてきたよ。その時 シーソーは どう 動いた？')}
 // たしかな順に候補をならべ、同じ面で続けて同じ文にならないように1つえらぶ
 function clueOf(win){
  const s=ST[st],c=[],g=CL.g,sh=CL.sh,al=E.filter(e=>!e.dead),has=t=>s.b.filter(b=>b[4]===t).length,now=t=>B.filter(b=>b.t===t&&!b.dead).length,add=(t,ic,i)=>c.push({t,ic,i}),nm=i=>`${i+1}発目の ${GU[sh[i].k].n}`;
- // 一番近かった1発（その1発では その敵に 1も ダメージが ない時だけ）
- let nr=null;sh.forEach((q,i)=>q.near.forEach((o,e)=>{if((win||!e.dead)&&o.ok&&o.d>1&&o.d<30&&q.hp.get(e)>0&&(!nr||o.d<nr.d)&&!q.hurt.has(e))nr={d:o.d,x:o.x,y:o.y,i}}));
+ // 一番近かった1発（その1発が どの敵にも 当たっていない時だけ）
+ let nr=null;sh.forEach((q,i)=>!q.hurt.size&&q.n1>=q.n0&&q.near.forEach((o,e)=>{if((win||!e.dead)&&o.ok&&o.d>1&&o.d<30&&q.hp.get(e)>0&&(!nr||o.d<nr.d))nr={d:o.d,x:o.x,y:o.y,i}}));
  const near=()=>{const w=Math.abs(nr.y)>Math.abs(nr.x)?(nr.y<0?'すぐ上を 通った':'すぐ下を 通った'):nr.x<0?'すぐ手前まで 来ていた':'すぐ奥を 通った';add(`おしい！ ${nm(nr.i)}は 敵の ${w}`,sh[nr.i].k,nr.i)};
  const gd=al.find(guardOf);if(gd)add(`水色の石が のこっている。${now('y')>1?'ぜんぶ こわすと':'こわすと'} 敵の バリアが 消える`);
  if(CL.gate&&s.bag.includes(CL.gate))add(`当たった ゲートは ${GU[CL.gate].n}なら 通れるよ`,CL.gate);
  if(s.nk&&!win)clueEv(s.nk,sh,g,add);
+ if(!s.nk&&!win){const i=sh.findLastIndex(q=>q.bk&&!q.hurt.size);if(i>=0){add(`${nm(i)}は 風に もどされた${backTip(sh[i])||'よ'}`,sh[i].k,i);add(s.hint)}}
  if(nr&&nr.d<12&&!s.nk)near();
  if(!win&&s.lk&&al.length&&!now('x')){add(s.lk);add(s.hint)}
  const G1=[

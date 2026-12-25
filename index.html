@@ -174,6 +174,10 @@ html.hasday:not(.back) .ggfb-fab{top:calc(env(safe-area-inset-top,0px) + 2px)!im
 .list.nx .g:not(.s) .pic,.list.solo .g.s .pic{aspect-ratio:auto;height:88px;min-height:0}
 .list.nx .g:not(.s) .tx,.list.solo .g.s .tx{padding:8px 12px 10px}
 .list.nx:not(.solo) .g.s .tx{min-height:88px}}
+/* 横568前後の2列では、低いカードの「168/168 クリア」がボタンの下にもぐらないよう、絵と余白を少しせまくする。ふつうのカードの札は2つまで */
+@media (orientation:landscape) and (max-height:500px) and (min-width:480px) and (max-width:639px){
+.list.nx:not(.solo) .g.s{grid-template-columns:32% minmax(0,1fr)}.list.nx:not(.solo) .g.s .tx{column-gap:5px;padding-inline:10px 8px}.list.nx:not(.solo) .g.s .go{padding:0 9px}.list.nx:not(.solo) .g.s .tags span{padding-inline:5px}
+.list.nx .g:not(.s) .tags span:nth-child(n+3){display:none}}
 /* 低いカードが1枚だけの時（前回のゲームの右に「次はこれ」）。高さのちがいは絵をのばして埋め、ボタンの下を空白にしない。
    横にしたスマホでは、前回のゲームの説明を引っこめて段を低くし、2枚のボタンを今より上に置く */
 @media (min-width:700px),(orientation:landscape) and (max-height:500px) and (min-width:480px){

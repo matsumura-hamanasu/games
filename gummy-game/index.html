@@ -405,8 +405,8 @@ const ST=[
   b:[[380,0,18,300,'m'],[398,150,202,16,'m','f'],[398,300,202,16,'m','f']],e:[[480,0],[560,0],[520,166,'h']],w:[[260,380,450,240],[565,235,500,80]]},
  {n:'鉄の迷路',hint:'鉄はこわせない。すり抜けるグミや、広がる酸が役に立つ',bag:['kororo','sour','shige','pure'],
   b:[[380,0,16,140,'m'],[380,140,220,16,'m','f'],[480,0,16,100,'m'],[440,100,56,14,'m','f']],e:[[430,0],[540,0,'h'],[580,0]]},
- {n:'ボムの塔',hint:'てっぺんのボムを落とすと、下のボムまで連鎖する',bag:['ninja','tough','kaju'],
-  b:[[440,0,40,40,'x'],[440,40,40,40,'s'],[440,80,40,40,'x'],[440,120,40,40,'s'],[440,160,40,40,'x'],[300,0,30,30,'s'],[560,0,40,40,'s']],e:[[395,0,'h'],[525,0,'h'],[580,40,'p']]},
+ {n:'風の うら口',hint:'小屋の 入口は 右がわ だけ。白い 所には 風が ふいている',sk:'風に 入った グミは どっちへ 動いた？ その先に 何が ある？',nk:'v',bag:['tough','gzl'],wd:[[450,0,150,600,-0.6,0]],
+  b:[[330,30,110,14,'m','f'],[330,44,14,180,'m','f'],[330,224,110,14,'m','f']],e:[[375,44,'n']]},
  {n:'雲の上のスイッチ',hint:'スイッチは 鉄の箱の中。マロッシュの しょうげきは、鉄を通る',bag:['marosh','tough','marosh'],
   b:[[330,330,14,50,'m','f'],[344,344,60,16,'b','f'],[404,330,14,50,'m','f'],[344,330,60,14,'m','f'],[330,380,88,14,'m','f'],[470,150,130,18,'g'],[470,250,130,16,'m','f'],[456,150,14,116,'m','f']],e:[[510,168,'h'],[570,168,'h']],wd:[[240,200,70,300,0,-0.5]]},
  {n:'ゼリーの女王',hint:'最後のボス！ しかけを全部使って攻めよう',bag:['tough','shige','planet','gzl','fettu'],boss:1,
@@ -549,8 +549,8 @@ const ST=[
  {n:'時計塔の主',hint:'ボス！ 主はトンネルの奥。大玉とふりこを 何度も使おう',bag:['tough','tsubu','bear','fettu','ninja'],boss:1,pd:[[385,330,300,24],[400,480,250,22]],
   b:[[420,82,180,14,'m','f'],[420,0,10,82,'t','','marosh'],[428,0,46,46,'r'],[430,196,170,14,'m','f'],[430,276,170,14,'m','f'],[430,210,10,66,'t','','marosh']],e:[[560,0,'k'],[470,210,'h'],[510,210,'h']]},
  // ---- エリア14 土管大砲の港：cn=[[x,入口の高さ,出口の高さ,角度,速さ,首ふり]]。上のじょうごに入れると 下の砲口から うちだす ----
- {n:'はじめての土管大砲',hint:'屋根の下には とどかない。緑のじょうごに グミを入れよう',bag:['tough','tsubu','poi'],cn:[[550,180,50,192,13]],
-  b:[[300,0,12,120,'m','f'],[300,120,300,14,'m','f']],e:[[380,0,'n'],[430,0,'n']]},
+ {n:'はじめての土管大砲',hint:'緑の じょうごに 入った グミは、下の 大砲から とび出す。じょうごは 2つ',sk:'2つの 大砲の 口は、それぞれ どっちを 向いている？ その先に 何が ある？',nk:'c',bag:['tough','gzl','tough'],cn:[[330,160,50,0,16],[460,250,185,180,13]],
+  b:[[270,0,12,80,'m','f'],[270,80,330,14,'m','f'],[284,94,12,136,'m','f'],[284,230,142,12,'m','f'],[414,242,12,1,'m','f'],[504,94,12,336,'m','f']],e:[[390,0,'n'],[432,0,'n']]},
  {n:'2本の土管',hint:'上の土管と 下の土管。下のじょうごは すきまの中',bag:['tough','tsubu','poi'],cn:[[555,175,50,192,13],[555,400,300,190,12]],
   b:[[300,0,12,120,'m','f'],[300,120,300,14,'m','f'],[330,250,270,14,'m','f'],[330,264,12,76,'m','f'],[330,340,270,14,'m','f']],e:[[400,0,'h'],[390,264,'n'],[440,264,'n']]},
  {n:'土管とボム',hint:'強いと とびこえる。入口は、鉄の壁の手前',bag:['tough','tsubu','tough'],cn:[[380,260,50,0,13]],
@@ -857,7 +857,7 @@ function clueOut(PP){const s=CL&&CL.cur;if(!s||VS||state!=='fly'||ST[st].free)re
  if(BB.some(b=>b.on))g.bb=1;if(DF.some(d=>d.hit>0))g.df=1;if(CN.some(c=>c.fire>0||c.in>0))g.cn=1;if(PEN.some(q=>q.hit>0||Math.abs(q.w)>.002))g.pd=1;if(DOPEN)g.d=1;
  for(const b of B){if(b.t==='q'&&(b.cd>0||b.kick))g.q=1;if(b.t==='j'&&b.hit>0)g.j=1}
  if(CL.r0.some(([b,x])=>Math.abs(b.x-x)>4))g.r=1;
- if(ST[st].nk){const q=PEN[0];if(q){if(!s.pd&&Math.abs(q.w)>.004)s.pd=Math.sign(q.w);s.pa=Math.min(s.pa||0,q.a)}const o=s.p;if(o.wet){s.wet=1;s.wx=o.x;s.wy=G-o.y}if(B.some(b=>b.t==='u'&&b.vy<0))g.u=1}
+ if(ST[st].nk){const q=PEN[0];if(q){if(!s.pd&&Math.abs(q.w)>.004)s.pd=Math.sign(q.w);s.pa=Math.min(s.pa||0,q.a)}const o=s.p;if(o.wet){s.wet=1;s.wx=o.x;s.wy=G-o.y}if(B.some(b=>b.t==='u'&&b.vy<0))g.u=1;clueSee2(s,o,ST[st].nk)}
  const p=s.p;if(p.used)s.used=1;if(p.wet&&p.m<1.3)CL.lite=p.k;
  if(p.gn&&!s.gn){s.gn=1;const o=B.filter(b=>b.t==='t'&&!b.dead&&circBox(p,b,p.r+24));/* どのゲートか 1つに決まる時だけ */if(o.length&&o.every(b=>b.key===o[0].key))CL.gate=o[0].key}
  if(!p.gum&&!p.bub&&PP.includes(p)){const dx=p.x-s.x,dy=p.y-s.y,L=dx*dx+dy*dy;if(L<2500)for(const e of E){if(e.dead||e.bal)continue;/* 1コマの動きの中で一番近い点 */
@@ -867,10 +867,18 @@ function clueOut(PP){const s=CL&&CL.cur;if(!s||VS||state!=='fly'||ST[st].free)re
 function clueSee(x1,y1,x2,y2){for(let i=0;i<=8;i++){const x=x1+(x2-x1)*i/8,y=y1+(y2-y1)*i/8;for(const b of B)if(!b.dead&&x>b.x&&x<b.x+b.w&&y>b.y&&y<b.y+b.h)return 0}return 1}
 const TAPW={pure:'パウダーを まく',kororo:'はじけて 爆発',poi:'3つに 分かれる',tsubu:'12粒に 分かれる',ninja:'まっすぐ ダッシュ',bear:'大きく 重くなる',fettu:'長い ムチになる',marosh:'真下へ 急降下',ramune:'一気に 加速',planet:'敵を 引きよせる',shige:'爆発する'};
 const ENM={n:'虫歯菌',h:'ヘルメット菌',b:'ボス',k:'ボス',f:'ふうせん菌',w:'てくてく菌',p:'ぴょんぴょん菌',d:'たて菌',z:'ばくだん菌',c:'ナース菌'};
+// 1発ごとの記録（読むだけ）：c=どの大砲から出たか v=風の中と 小屋の入口を通った高さ q=シーソーの板までの すき間
+function clueSee2(s,o,k){
+ if(k==='c')CN.forEach((c,i)=>{if(c.fire>10)(s.cn=s.cn||new Set()).add(i)});
+ if(k==='v'){const w=WD[0],r=B[2];if(o.x>w.x&&o.y>w.y)s.wv=1;if(o.x>W)s.out=1;const X=r.x+r.w;if(s.wv&&s.vx0>X&&o.x<=X&&!s.vh)s.vh=o.y<r.y+r.h?'上':o.y>B[0].y?'下':'中';s.vx0=o.x}
+ if(k==='q'&&P.includes(o)){const b=B.find(b=>b.t==='q');if(!b)return;const d=Math.hypot(o.x-Math.max(b.x,Math.min(o.x,b.x+b.w)),o.y-Math.max(b.y,Math.min(o.y,b.y+b.h)))-o.r;if(d<2||b.kick||b.cd>0)s.qt=1;if(!(s.qd<=d)){s.qd=d;s.qx=o.x;s.qy=o.y}else if(!s.qt&&!s.qs&&s.qd<24&&d>s.qd+10){s.qs=1;callout(s.qx,s.qy-34,'板まで あと少し','#4d5769')}}}
 // 面のしかけだけを話す面（nk）：最後に しかけに さわった1発で 起きた事を言う
 function clueEv(k,sh,g,add){const j=f=>{for(let i=sh.length-1;i>=0;i--)if(f(sh[i]))return i;return -1},nm=i=>`${i+1}発目の ${GU[sh[i].k].n}`;let i;
  if(k==='p'&&(i=j(q=>q.pd))>=0){const q=sh[i];if(q.n0>q.n1)add(`${nm(i)}で 玉が 小屋の 中へ とどいた！ 同じ ように もう1回`,'',i);else if(q.pd>0)add(`${nm(i)}は 玉を 左から おした。玉は 小屋から はなれて いったよ`,'',i);else add(`${nm(i)}で 玉は 小屋の ほうへ ゆれた。でも 中の 敵まで とどかなかったよ`,'',i)}else if(k==='p')add('ふりこの 玉を まだ ゆらしていないよ。横から 当てよう')
  if(k==='w'){if((i=j(q=>q.wet&&GU[q.k].m<1.3&&!q.used))>=0)add(`${nm(i)}は うかんで、スイッチとは ちがう 所で 止まったよ`,sh[i].k,i);else if((i=j(q=>q.wet&&GU[q.k].m>1.3))>=0)add(`${nm(i)}は 水の 底へ しずんだ。スイッチは 天じょうの うらだよ`,sh[i].k,i);else if(sh.length)add('グミが まだ 水に 入っていないよ。左の あいた 所から 入れる')}
+ if(k==='c'){if((i=j(q=>q.cn))>=0){const q=sh[i],n=q.n0-q.n1;add(`${nm(i)}は ${q.cn.has(1)?'高い ':'低い '}じょうごに 入って、大砲から とび出した${n?'。敵を '+n+'匹 たおしたよ':'よ。でも 敵には とどかなかった'}`,sh[i].k,i)}else add('どの グミも まだ じょうごに 入っていないよ。じょうごの 口は 上を 向いている')}
+ if(k==='v'){if((i=j(q=>q.vh))>=0){const h=sh[i].vh;add(`${nm(i)}は 風に おされて もどって きた。${h==='中'?'小屋に 入ったけれど、敵を たおせなかったよ':'でも 小屋の 入口より '+h+'だったよ'}`,sh[i].k,i)}else if((i=j(q=>q.wv&&q.out))>=0)add(`${nm(i)}は 風を つきぬけて 右へ 出て いったよ`,sh[i].k,i);else if(j(q=>q.wv)<0)add('どの グミも まだ 風の 所に とどいていないよ')}
+ if(k==='q'&&!g.q){if((i=j(q=>!q.qt&&q.qd<24))>=0)add(`${nm(i)}は シーソーの 板まで あと少し。板には さわっていないよ`,sh[i].k,i);else if((i=j(q=>q.qt))>=0)add(`${nm(i)}は 板に さわった。でも シーソーは 動かなかったよ`,sh[i].k,i)}
  if(k==='q'&&g.u)add('おもりが はね上がって、落ちてきたよ。その時 シーソーは どう 動いた？')}
 // たしかな順に候補をならべ、同じ面で続けて同じ文にならないように1つえらぶ
 function clueOf(win){
@@ -892,7 +900,7 @@ function clueOf(win){
   [BB.length&&!g.bb,'シャボン玉に まだ 入っていないよ。点線の先へ 運んでくれる'],
   [DF.length&&!g.df,'ななめの板に まだ 当てていないよ。グミの 向きが 変わる'],
   [FI.length&&!g.fi,'ろうそくの炎を まだ くぐっていないよ。'+(has('k')?'あつあつなら 板チョコが とける':'')],
-  [CN.length&&!g.cn,'緑の じょうごに まだ 入っていないよ。大砲から 飛び出す'],
+  [CN.length&&!g.cn&&s.nk!=='c','緑の じょうごに まだ 入っていないよ。大砲から 飛び出す'],
   [PEN.length&&!g.pd,'ふりこの玉を まだ ゆらしていないよ。横から 当てよう'],
   [has('r')&&!g.r,'大玉を まだ ころがしていないよ。横から 当てよう'],
   [has('q')&&!g.q,s.nk==='q'?s.sk:'シーソーを まだ 使っていないよ。はしを 強く たたこう'],
@@ -1154,7 +1162,7 @@ function aimFut(){
    if(!e.hopping){if(++e.hop<90)continue;e.hop=0;e.vy=-7.5;e.hopping=1}e.vy+=GR;e.y+=e.vy;if(e.y+e.r>=G){e.y=G-e.r;e.vy=0;e.hopping=0}}}}}
 // p を渡すと、ガムで回っているグミを「いま はなした時」の道（gumV＝gumOff と同じ速さ）。曲げるしかけに入る所で止め、輪は出さない
 function aimLine(k,dx,dy,p){
- const g=GU[k],r=p?p.r:g.r,ghost=p?p.ghost&&!p.used:g.ghost,mr=k==='marosh'&&!(p&&p.used),L=p?gumV(p):launchOf(k,dx,dy),o={pts:[],cut:[],hit:null,via:0,x:L.x,y:L.y,t:0},cutB=[],N=4,gy=mr?GR*.26:GR;let x=L.x,y=L.y,vx=L.vx,vy=L.vy,room=1e9;const q={x,y},F=aimFut(),BS=F?F.B:B,ES=F?F.E:E;o.fu=[];
+ const g=GU[k],r=p?p.r:g.r,ghost=p?p.ghost&&!p.used:g.ghost,mr=k==='marosh'&&!(p&&p.used),L=p?gumV(p):launchOf(k,dx,dy),o={pts:[],cut:[],hit:null,via:0,x:L.x,y:L.y,t:0},cutB=[],N=4,gy=mr?GR*.26:GR;let x=L.x,y=L.y,vx=L.vx,vy=L.vy,room=1e9,wn=0;const q={x,y},F=aimFut(),BS=F?F.B:B,ES=F?F.E:E;o.fu=[];
  const inB=w=>x>w.x&&x<w.x+w.w&&y>w.y&&y<w.y+w.h,near=(px,py,R)=>Math.hypot(x-px,y-py)<R;
  const fire=()=>FI.some(c=>near(c.x,c.y-14,r+14)),via=()=>WD.some(inB)||WT.some(inB)||MG.some(m=>near(m.x,m.y,m.R))||WP.some(w=>near(w.ax,w.ay,30)||near(w.bx,w.by,30))||GM.some(a=>!(p&&p.gmU.has(a))&&near(a.x,a.y,a.L))||SH.some(q=>near(q.x,q.y,28))||!p&&fire()||BB.some(b=>near(b.x,b.y,r*.6+BR))||CN.some(c=>near(c.x,c.ey,20+r*.6))||
   DF.some(d=>{const ex=d.x2-d.x1,ey=d.y2-d.y1,t=Math.max(0,Math.min(1,((x-d.x1)*ex+(y-d.y1)*ey)/(ex*ex+ey*ey)));return near(d.x1+ex*t,d.y1+ey*t,r+6)});
@@ -1174,6 +1182,7 @@ function aimLine(k,dx,dy,p){
  const nmax=p?Math.min(75,lifeOf(p)-p.t+2):130;/* 飛べる時間が切れて消える所までしか 線を出さない */for(let i=1;i<nmax;i++){vy+=gy;if(mr)vx*=.998;if(F)F.go(i-1);/* 弾の1コマ目は、台がまだ いまの場所 */
   for(let s=0;s<N;s++){x+=vx/N;y+=vy/N;{const c0=cutB.length;o.hit=at();if(F&&!o.dp&&cutB.length>c0)drop(cutB[c0],i-1)}if(F){if(o.hit&&o.hit.o){const m=o.hit.mv?o.hit:o.hit.on;if(m){o.fu=[snap(m),...o.fu.filter(f=>f.m!==m.o)];/* 反対に動く2つの足場（59面）：もう1つも同じ時の場所で見せる */const n=F.M.length===2&&F.M.find(q=>q!==m),v=m.o.mv,z=n&&n.o.mv;if(n&&!v.c&&!z.c&&v.dx*z.dx<0){o.fu=[o.fu[0],snap(n)];}}o.hit=o.hit.o}else if(o.hit&&cutB.includes(o.hit))o.no=1;/* ひもを切った荷物は もう落ち始めている：輪を出さない */else if(!o.hit&&!o.via){q.x=x;q.y=y;pass()}}if(o.hit){o.x=x;o.y=y;o.t=i;return o}if(x+r>W+5&&vx>0){if(g.e>.6){/* よくはねるグミでも、壁のあとの線は前の版（はね返り0.6）より長くしない */room=0;for(let j=i,h=y,v=vy;j<130&&h<G;j++){room+=Math.hypot(vx*.6,v);v+=gy;h+=v}}vx=-vx*(p?p.e:g.e);x=W+5-r}/* 右の壁は stepP と同じ はね方 */}
   if((room-=Math.hypot(vx,vy))<0)return o;
+  if(!p&&WD.some(inB)&&++wn>8)return o;/* 風の中は 道が曲がる：入った所で止め、うその先を見せない */
   if(p&&x<outL()-r)return o;
   if(i%(p?2:4)===0)o.pts.push([x,y,i]);o.x=x;o.y=y;o.t=i}
  return o}
@@ -1794,7 +1803,7 @@ function result(win){
  if(nk){const g=GU[nk];$('resNew').querySelector('b').textContent=g.n;$('resNew').querySelector('p').textContent=`能力「${g.sk}」。図鑑で見られます`;icon($('resNew').querySelector('canvas'),nk,112)}
  $('resR').textContent=s.free?s.n:`ステージ ${st+1}`;$('resStars').style.height='';$('resC').textContent='マップ';
  const left=E.filter(e=>!e.dead).length,canCont=!win&&!s.free&&!cont;
- $('resT').textContent=win?(one?'ワングミ！':n===3?'パーフェクト！':'クリア！'):left===1&&!/[qw]/.test(ST[st].nk||'')?'おしい！ あと1匹':'グミ切れ…';$('resT').classList.toggle('one',one);$('resT').style.transform='';
+ $('resT').textContent=win?(one?'ワングミ！':n===3?'パーフェクト！':'クリア！'):left===1&&!/[qwcv]/.test(ST[st].nk||'')?'おしい！ あと1匹':'グミ切れ…';$('resT').classList.toggle('one',one);$('resT').style.transform='';
  $('resStars').innerHTML=[0,1,2].map(i=>starSvg(i<n)).join('');
  phr($('resP'),win?(s.free?`${shots}発でクリア`:one?'グミ1個で ぜんぶ やっつけた！':`グミ ${nUsed}個で クリア`+(n<3&&!cont?`。${par}個で クリアすると 星3つ`:'')):(canCont?`虫歯菌があと${left}匹。グミを1つ足して つづけられます （星は1つまで）`:`虫歯菌があと${left}匹`)+(win&&cont?'。グミを足さずに クリアすると 星が増えます':''));
  const miss=!s.free&&n<3;$('resB').textContent=miss?'もう一回':'やり直し';$('resRow').classList.toggle('again',miss&&(win||canCont));let cl=null;try{cl=miss?clueOf(win):null}catch(e){}/* 手がかりで つまずいても 結果は必ず出す */clueShow(cl);

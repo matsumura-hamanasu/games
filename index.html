@@ -51,7 +51,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{o
 .box{margin-top:16px;background:#fff;border-radius:22px;box-shadow:0 2px 0 var(--line)}
 .box>summary{display:flex;align-items:center;gap:10px;min-height:56px;padding:6px 16px;cursor:pointer;list-style:none;font-weight:800}
 .box>summary::-webkit-details-marker{display:none}
-.box>summary .v{margin-left:auto;color:var(--sub);font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:50%}
+.box>summary .v{margin-left:auto;color:var(--sub);font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.box>summary .lb{flex:none}
 .box>summary .chev{flex:none;width:20px;height:20px;color:var(--sub);transition:transform .2s}
 .box[open]>summary .chev{transform:rotate(180deg)}
 .box .in{padding:0 16px 16px}
@@ -204,7 +205,7 @@ html.hasday:not(.back) .ggfb-fab{top:calc(env(safe-area-inset-top,0px) + 2px)!im
   <div class="list" id="list"></div>
   <button type="button" class="box xf" id="xfer"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg></span><span><b class="jp">データ引きつぎ</b><small class="jp">Safariと<wbr>ホーム画面のアプリ、<wbr>機種変更の時に<wbr>全ゲームの進み具合を<wbr>まとめて移せます</small></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
   <details class="box" id="nmbox">
-    <summary>オンラインの名前<span class="v" id="nmv"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+    <summary><span class="lb">オンラインの名前</span><span class="v" id="nmv"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
     <div class="in">
       <form class="me" id="me">
         <label for="nm" class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">あなたの名前</label>

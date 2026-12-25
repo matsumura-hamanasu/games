@@ -361,6 +361,14 @@ const SFX={
  crack(){AU.noise({d:.14,f:2600,f2:900,q:1.2,v:.16});AU.tone(520,{d:.08,v:.12,type:'square',to:260});AU.tone(1560,{d:.06,v:.06,type:'triangle',at:.04})},
  gate(){AU.tone(1320,{d:.12,v:.07,type:'sine',to:1760,sl:.04});AU.tone(990,{d:.1,v:.05,type:'triangle',at:.03})},
  syrup(){AU.tone(300,{d:.25,v:.18,to:140,type:'triangle'});AU.noise({d:.18,f:600,f2:200,q:3,v:.08})},
+ // みずあめの糸が切れる「ぷつっ」（G5→C6、ごく短い）
+ snap(){AU.tone(783.99,{d:.045,v:.09,type:'triangle'});AU.tone(1046.5,{at:.022,d:.07,v:.07,type:'triangle'});AU.noise({d:.03,f:1900,q:1.5,v:.06})},
+ // いっぽうつうこうの矢を なでる風: 1手の中で通った順に 音階が上がる
+ breeze(k){const f=PENTA[3+Math.min(k,4)];AU.tone(f,{d:.09,v:.07,type:'triangle'});AU.noise({d:.09,f:1300,f2:3400,q:.9,v:.05})},
+ // 矢の床に おし返された: 小さく2音 下がる（着地の音の下）
+ nudge(){AU.tone(392,{at:.02,d:.06,v:.06,type:'triangle'});AU.tone(329.63,{at:.07,d:.08,v:.05,type:'triangle'})},
+ // ピンに とまる「がちっ」: C低の重い1打＋C-Gの金物。くっつく音の下に入る（いつもの着地の音は 鳴らさない）
+ lock(){AU.tone(130.81,{at:.03,d:.17,v:.34,to:65.41,sl:.12});AU.noise({at:.03,d:.03,f:2600,q:1.2,v:.1});AU.tone(2093,{at:.03,d:.1,v:.06});AU.tone(3136,{at:.03,d:.07,v:.03})},
  // 動けない向き: かべに おしつけられた「むぎゅっ」。短く、低く、にぶい
  no(){AU.tone(150,{d:.13,v:.3,to:78,type:'triangle'});AU.noise({d:.07,f:240,v:.2,ft:'lowpass'})},
  win(){duck(2.5);[0,2,4,5,7].forEach((k,i)=>AU.tone(PENTA[k]*.5,{d:.35,v:.18,at:i*.09,type:'triangle'}));AU.tone(PENTA[5],{d:.8,v:.16,at:.48,type:'triangle'});AU.tone(PENTA[7],{d:.8,v:.1,at:.48})},
@@ -399,7 +407,8 @@ class Board{
  layout(){const r=this.cv.getBoundingClientRect(),dpr=Math.min(3,devicePixelRatio||1);this.cw=r.width;this.ch=r.height;this.cv.width=Math.max(1,r.width*dpr|0);this.cv.height=Math.max(1,r.height*dpr|0);this.dpr=dpr;
   if(!this.L)return;const pad=this.o.pad??18;this.s=Math.min((this.cw-pad*2)/this.W,(this.ch-pad*2)/this.H,90);this.ox=(this.cw-this.s*this.W)/2;this.oy=(this.ch-this.s*this.H)/2;this.o.onLayout&&this.o.onLayout()}
  busy(){return!!this.anim}
- vb(ms){if(!this.o.quiet)vib(ms)}
+ // 振動は あとの命令が 前を打ち切る。同じ瞬間の弱い振動（着地）で 強い振動（くっつく・われる）を消さない
+ vb(ms){if(this.o.quiet)return;const t=performance.now();if(ms<this.vm&&t<this.vt+this.vm)return;this.vt=t;this.vm=ms;vib(ms)}
  // タップしたマスのグミがぷるんと笑う／チョコはコツッ（気づかなくても困らない小さなごほうび）
  poke(cx,cy){if(!this.L||this.anim)return;const r=this.cv.getBoundingClientRect(),gx=Math.floor((cx-r.left-this.ox)/this.s),gy=Math.floor((cy-r.top-this.oy)/this.s);
   if(gx<0||gy<0||gx>=this.W||gy>=this.H)return;const i=gy*this.W+gx,id=this.cur.ids[i];
@@ -408,7 +417,7 @@ class Board{
   else if(this.cur.g[i]==='x'){AU.tone(700,{d:.05,v:.08,type:'square',to:500});this.burst(gx,gy,'#e0a85a',4,.3);this.say(gx,gy-.5,'ピキッ','#a0601a')}
   else if(this.T[i]==='#'){AU.tone(900,{d:.05,v:.08,type:'square',to:600});this.burst(gx,gy,'#8a5130',5,.4)}
   else if(this.T[i]==='~'){SFX.syrup()}else if(this.T[i]>='1'&&this.T[i]<='5'){SFX.powder();this.burst(gx,gy,COL['abcde'[this.T[i]-1]].c,6,.4)}}
- skip(){if(!this.anim)return;this.dye={};const a=this.anim,o0=this.isOpen(a.F[a.k].g);while(a.k<a.n){a.k++;this.arrive(a.k,true)}if(this.isOpen(a.F[a.n].g)!==o0){this.links=[];this.doorTo(!o0,0)}this.settle()}
+ skip(){if(!this.anim)return;this.dye={};this.sy=[];const a=this.anim,o0=this.isOpen(a.F[a.k].g);while(a.k<a.n){a.k++;this.arrive(a.k,true)}if(this.isOpen(a.F[a.n].g)!==o0){this.links=[];this.doorTo(!o0,0)}this.settle()}
  tryMove(dir){if(!this.L)return false;this.rwEnd();if(this.anim)this.skip();
   if(this.o.canMove&&!this.o.canMove())return false;// 動いていた手で決着した・手数を使いきった → 次の手は受けない
   const r=move(this.T,this.W,this.H,this.cur.g,dir,this.cur.ids,true);
@@ -417,6 +426,7 @@ class Board{
   F.forEach((f,k)=>{if(k)f.mov=new Set(r.steps[k-1].mov.map(i=>r.steps[k-1].ids[i]));f.ev=k?r.steps[k-1].ev:[]});
   const n=F.length-1,T=(RM?.06:1)*(.075+.045*n);
   this.anim={dir,F,n,T,t:0,k:0,combo:this.combo0||0,merged:0};for(const id in this.vis)this.vis[id].on=null;this.dye={};this.dyeIn(0);this.arrow=null;this.ref=null;this.lastDir=dir;
+  this.pull(F,dir);this.wall(F[0],F[0].list.filter(c=>!c.stat&&!F[1].mov.has(c.ids[0])),dir,true);
   SFX.whoosh(n);this.o.onStart&&this.o.onStart(dir);return true}
  sched(k){const a=this.anim;return a.T*Math.sqrt(k/a.n)}
  // 動けない向き: 全体がその向きへ おしつけられてつぶれ、止めている物との さかい目だけが光る（.22秒。絵だけで、次の入力は待たせない）
@@ -439,31 +449,32 @@ class Board{
  dyeIn(k){const a=this.anim,A=a.F[k],B=a.F[k+1];if(!B||RM)return;for(const e of B.ev)if(e.t==='pow'){const id=B.ids[e.i];this.dye[id]={c:A.C.get(id),t:0,dir:a.dir}}}
  compAt(F,id){return F.list.find(c=>c.ids.includes(id))}
  arrive(k,quiet){const a=this.anim,F=a.F[k],P=a.F[k-1],N=a.F[k+1],[dx,dy]=DXY[a.dir],s=this.s;
-  // くっついた？ 前のフレームでは別だったかたまりが、ひとつになっていたら
+  const locked=new Set();// くっついた？ 前のフレームでは別だったかたまりが、ひとつになっていたら
   const pc=new Map();P.list.forEach((c,ci)=>c.ids.forEach(id=>pc.set(id,ci)));
   for(const c of F.list){const from=new Set(c.ids.map(id=>pc.get(id)));if(from.size>1){a.merged++;a.combo++;
     if(quiet)continue;let cx=0,cy=0;c.ids.forEach(id=>{const p=F.P.get(id);cx+=p[0];cy+=p[1]});cx/=c.ids.length;cy/=c.ids.length;
     this.hitstop=RM?0:.075;c.ids.forEach(id=>{const v=this.vis[id];v.pv=RM?0:9+from.size*2;v.happy=1.1});
-    SFX.merge(a.combo-1);duck(.4);this.vb(22);this.burst(cx,cy,COL[c.col].c,18,1);this.ring(cx,cy,COL[c.col].l);
-    this.say(cx,cy-.6,['ぷにっ','ぷにゅん','むにっ','ぺとっ'][a.combo%4]+(a.combo>1?' ×'+a.combo:''),COL[c.col].d);
+    if(c.stat){locked.add(c);this.lock(c,a.dir)}SFX.merge(a.combo-1);duck(.4);this.vb(c.stat?32:22);this.burst(cx,cy,COL[c.col].c,18,1);this.ring(cx,cy,COL[c.col].l);
+    this.say(cx,cy-.6,['ぷにっ','ぷにゅん','むにっ','ぺとっ'][a.combo%4]+(a.combo>1?' ×'+a.combo:''),COL[c.col].d,3);
     this.sh.vx+=dx*60;this.sh.vy+=dy*60;this.o.onMerge&&this.o.onMerge(c.col)}}
-  if(!quiet){this.dyeIn(k);this.doorCheck(k)}
+  if(!quiet){this.dyeIn(k);this.doorCheck(k);this.sway(F)}
   for(const e of F.ev){const x=e.i%this.W,y=(e.i/this.W)|0;if(quiet)continue;
    if(e.t==='pow'){this.o.onDye&&this.o.onDye(e.i,e.c);this.pw[e.i]=1;SFX.powder();this.burst(x,y,COL[e.c].c,14,.7);this.say(x,y-.5,'チェンジ！',COL[e.c].d)}
-   if(e.t==='syr'){SFX.syrup();this.vb(15);this.burst(x,y,'#e0a020',8,.4);this.say(x,y-.5,'ねばっ',"#a8670a")}
-   if(e.t==='brk'){SFX.crack();this.vb(28);this.burst(x,y,'#e0a85a',16,.9);this.burst(x,y,'#fff1d6',6,.6);this.say(x,y-.5,'パリン！','#a0601a');this.sh.vx+=DXY[a.dir][0]*120;this.sh.vy+=DXY[a.dir][1]*120;this.hitstop=RM?0:.06;(this.bk||(this.bk={}))[e.i]=1}
-   if(e.t==='fill'){SFX.plug();this.vb(24);this.say(x,y-.85,'すぽっ！','#c0577e');this.hitstop=RM?0:.07;this.fl[e.i]={t:0,id:P.ids[e.i-dy*this.W-dx],P}}
+   if(e.t==='syr'){SFX.syrup();this.vb(15);this.oz[e.i]=0;this.say(x,y-.5,'ねばっ',"#a8670a",0)}
+   if(e.t==='brk'){SFX.crack();this.vb(28);this.burst(x,y,'#e0a85a',16,.9);this.burst(x,y,'#fff1d6',6,.6);this.say(x,y-.5,'パリン！','#a0601a',2);this.sh.vx+=DXY[a.dir][0]*120;this.sh.vy+=DXY[a.dir][1]*120;this.hitstop=RM?0:.06;(this.bk||(this.bk={}))[e.i]=1}
+   if(e.t==='fill'){SFX.plug();this.vb(24);this.say(x,y-.85,'すぽっ！','#c0577e',2);this.hitstop=RM?0:.07;this.fl[e.i]={t:0,id:P.ids[e.i-dy*this.W-dx],P}}
    if(e.t==='gate'){SFX.gate();this.vb(6);this.burst(x,y,COL[e.c].l,6,.4);(this.gw||(this.gw={}))[e.i]=1}}
   // とまったグミ: このステップで動いて、次は動かない
   const stopped=[...F.mov].filter(id=>!N||!N.mov.has(id));if(!stopped.length||quiet)return;
+  this.wall(F,F.list.filter(c=>!c.stat&&c.ids.some(id=>stopped.includes(id))),a.dir);
   const done=new Set();let soft=0;
   for(const id of stopped){const c=this.compAt(F,id);if(!c||done.has(c))continue;done.add(c);
    // 何にぶつかった？ 先頭のマスの先を調べる
-   let hard=false,wall=false,mm=[],solid=false;for(const cid of c.ids){const p=F.P.get(cid),nx=p[0]+dx,ny=p[1]+dy;if(nx<0||ny<0||nx>=this.W||ny>=this.H||this.T[ny*this.W+nx]==='#'){wall=true;continue}const j=ny*this.W+nx;const gj=F.g[j];if(gj==='o'&&c.col!=='o')mm.push(F.ids[j]);else if(gj!=='.'&&!c.ids.includes(F.ids[j]))solid=true;if(gj!=='.'&&!c.ids.includes(F.ids[j])&&gj!==gj.toLowerCase())hard=true}
-   const sz=c.ids.length,v0=RM?0:Math.min(16,8+(a.k)*1.2);c.ids.forEach(cid=>{const v=this.vis[cid];v.sd=a.dir;v.sv=v0});
+   let hard=false,wall=false,mm=[],solid=false;for(const cid of c.ids){const p=F.P.get(cid),nx=p[0]+dx,ny=p[1]+dy;if(nx<0||ny<0||nx>=this.W||ny>=this.H||this.T[ny*this.W+nx]==='#'){wall=true;continue}const j=ny*this.W+nx;const gj=F.g[j];if(gj==='o'&&c.col!=='o')mm.push(F.ids[j]);else if(gj!=='.'&&!c.ids.includes(F.ids[j]))solid=true;if(gj!=='.'&&!c.ids.includes(F.ids[j])&&gj!==gj.toLowerCase()){hard=true;this.pn[F.ids[j]]={t:.033,p:.5}}}
+   const sz=c.ids.length,v0=RM?0:Math.min(16,8+(a.k)*1.2);c.ids.forEach(cid=>{const v=this.vis[cid];v.sd=a.dir;v.sv=v0*(locked.has(c)?.3:1)});
    // 受け止めたマシュマロは つぶれて おし返す。のったグミも いっしょに しずんで もどる
    if(c.col==='o')this.vis[c.ids[0]].hug=.3;for(const m of mm){const v=this.vis[m];v.sd=a.dir;v.sv=RM?0:Math.max(v.sv,v0);v.hug=.45}if(mm.length&&!wall&&!hard&&!solid)this.vis[c.ids[0]].on=mm[0];
-   if(!F.ev.some(e=>e.t==='syr'&&c.cells.includes(e.i))){if(c.col==='o'||(mm.length&&!hard)){if(!soft++)SFX.marsh()}else SFX.bump(sz,hard);this.vb(wall?12:8)}
+   if(locked.has(c)){}else if(!F.ev.some(e=>e.t==='syr'&&c.cells.includes(e.i))){if(c.col==='o'||(mm.length&&!hard)){if(!soft++)SFX.marsh()}else SFX.bump(sz,hard);this.vb(wall?12:8)}
    // 着地点にほこり
    for(const cid of c.ids){const p=F.P.get(cid);const nx=p[0]+dx,ny=p[1]+dy;const inside=nx>=0&&ny>=0&&nx<this.W&&ny<this.H&&!c.ids.includes(F.ids[ny*this.W+nx]);if(inside||wall)this.dust(p[0]+dx*.48,p[1]+dy*.48,dx,dy)}
    this.sh.vx+=dx*(wall?90:40)*Math.sqrt(sz);this.sh.vy+=dy*(wall?90:40)*Math.sqrt(sz)}}
@@ -478,10 +489,44 @@ class Board{
  rwAt(k){const w=this.rw,u=k/w.n;return w.T*(u<.5?Math.sqrt(u/2):1-Math.sqrt((1-u)/2))}
  rwEnd(){if(!this.rw)return;this.rw=null;for(const id in this.vis)this.vis[id].pv=RM?0:6;this.o.onRewind&&this.o.onRewind(0)}
  shown(){return this.anim?this.anim.F[this.anim.k]:this.rw?this.rw.F[Math.min(this.rw.k+1,this.rw.n)]:this.cur}
+ // ---- 矢の床・ピン・みずあめ の手ごたえ（絵だけ。手の長さは変えない）----
+ // 矢の床: グミが通った順に 矢が なびく
+ sway(F){const a=this.anim;let n=0;for(const id of F.mov){const p=F.P.get(id);if(!p)continue;const i=p[1]*this.W+p[0];if(ARW[this.T[i]]===undefined||this.T[i]==='.')continue;this.ow[i]=0;n++}
+  if(n){a.ow=(a.ow|0)+1;if(a.ow<6)SFX.breeze(a.ow-1);this.vb(5)}}
+ // 矢の床が かべになって止めた: 止めた矢が 首をふって おし返す。still=はじめから動けなかったグミ（おしつけられて つぶれる）
+ wall(F,list,dir,still){const[dx,dy]=DXY[dir],a=this.anim;let n=0;for(const c of list){let b=0;for(const i of c.cells){const x=i%this.W+dx,y=(i/this.W|0)+dy,j=y*this.W+x;if(x<0||y<0||x>=this.W||y>=this.H||ARW[this.T[j]]===undefined||ARW[this.T[j]]===dir||F.g[j]!=='.')continue;this.ob[j]={t:0,dir};b=n=1}
+   if(b&&still)for(const id of c.ids){const v=this.vis[id];v.sd=dir;v.sv=RM?0:7}}
+  if(n&&!a.nd){a.nd=1;SFX.nudge();this.vb(6)}}
+ // ピンに とまった: ピンが打ちこまれ、かたまりは ゆれずに止まり、つやが ピンから走る。盤ごと すべった向きへ ごつんと ずれる
+ lock(c,dir){const g=this.anim.F[this.anim.k],pins=c.cells.filter(i=>g.g[i]!==c.col);for(const i of pins)this.pn[g.ids[i]]={t:0,p:1};for(const id of c.ids)this.vis[id].pv=RM?0:2;
+  const i=pins[0];this.lk.push({ids:new Set(c.ids),x:i%this.W+.5,y:(i/this.W|0)+.5,t:0});if(!RM)this.kick={dir,t:0};SFX.lock()}
+ // みずあめから 出る: しっぽと水あめの間に 糸がのびる（.62マスで切れる）
+ pull(F,dir){this.sy=[];this.oz={};if(RM)return;const A=F[0],B=F[1],[dx,dy]=DXY[dir],o=dx?1:0;for(const c of A.list)for(const i of c.cells){if(this.T[i]!=='~'||!B.mov.has(A.ids[i]))continue;
+   const X=i%this.W,Y=i/this.W|0;let q=i;for(;;){const j=q-dx-dy*this.W,x=q%this.W-dx;if(x<0||x>=this.W||!c.cells.includes(j))break;q=j}this.sy.push({i,X,Y,dx,dy,id:A.ids[q],cut:-1,L:0})}}
+ // しっぽから 水あめのふちまで（マス）
+ synLen(l){const p=this.state().pos(l.id);return p?(p[0]-l.X)*l.dx+(p[1]-l.Y)*l.dy-.25:-1}
+ fxStep(dt){for(const k in this.ow)if((this.ow[k]+=dt)>=.6)delete this.ow[k];for(const k in this.ob)if((this.ob[k].t+=dt)>=.42)delete this.ob[k];for(const k in this.oz)if((this.oz[k]+=dt)>=.4)delete this.oz[k];for(const k in this.pd)if((this.pd[k]+=dt)>=.45)delete this.pd[k];
+  for(const k in this.pn)if((this.pn[k].t+=dt)>=.4)delete this.pn[k];if(this.lk.length)this.lk=this.lk.filter(l=>(l.t+=dt)<.34);if(this.kick&&(this.kick.t+=dt)>=.22)this.kick=null}
+ // グミを動かしたあとに見る。切れた瞬間に「ぷつっ」（1手1回）
+ fxPull(dt){if(!this.sy.length)return;let snap=0;this.sy=this.sy.filter(l=>{if(l.cut>=0)return(l.cut+=dt)<.15;const L=this.synLen(l);if(L>=.62||(!this.anim&&L>0)){l.cut=0;l.L=Math.min(L,.85);this.pd[l.i]=0;snap=1;
+    for(let n=0;n<3;n++)this.parts.push({x:l.X+.5+l.dx*l.L*.4,y:l.Y+.5+l.dy*l.L*.4,vx:l.dx*1.2+(n-1)*1.3*Math.abs(l.dy),vy:l.dy*1.2+(n-1)*1.3*Math.abs(l.dx)-.6,g:6,life:0,max:.32,r:.05,c:'#e08a24'});return true}
+   l.L=Math.max(0,L);return!!this.anim});if(snap){SFX.snap();this.vb(6)}}
+ // 糸3本。のびるほど細く、切れたら 両がわへ ちぢむ
+ drawPull(){const x=this.x,s=this.s;for(const l of this.sy){if(l.L<=.02)continue;const cut=l.cut>=0,u=cut?l.cut/.15:0,k=(1-u)*(1-u),L=l.L,p=[-l.dy,l.dx];x.save();x.translate((l.X+.5)*s,(l.Y+.5)*s);x.lineCap='round';
+   const seg=(a,b,o,w)=>{const at=t=>{const q=o*(1-.35*Math.sin(Math.PI*Math.min(1,t/L)));return[(l.dx*(t-.2)+p[0]*q)*s,(l.dy*(t-.2)+p[1]*q)*s]};x.beginPath();for(let n=0;n<=6;n++)x.lineTo(...at(a+(b-a)*n/6));
+     for(const[c,z]of[['#a85a0a',w+.045],['#f2a83a',w],['#ffe3a0',w*.3]]){x.strokeStyle=c;x.lineWidth=z*s;x.stroke()}};
+   for(const[o,w]of[[-.25,.1],[.02,.14],[.26,.09]]){const z=w*Math.max(.3,1-L*.95);if(!cut)seg(0,L+.1,o,z);else{seg(0,L*.45*k,o,z+.05*u);const e=this.synLen(l);if(e>0&&e<1.4)seg(e+.1-L*.4*k,e+.1,o,z)}}
+   x.restore()}}
+ // のった瞬間: 水あめが グミの足もとから むにゅっと おし出されて、すぐ引く（グミの下にかく。体・顔・印には かからない）
+ drawOoze(){const x=this.x,s=this.s,W=this.W;for(const k in this.oz){const i=+k,t=this.oz[k],h=RM?1:t<.18?1-Math.exp(-24*t)*Math.cos(30*t)*.6:Math.max(0,1-(t-.18)/.22);x.save();x.globalAlpha=Math.min(1,(.4-t)/.1);x.translate((i%W+.5)*s,((i/W|0)+.5)*s);
+   for(const[q,z]of[['#a85a0a',.03],['#eda035',0]]){x.fillStyle=q;x.beginPath();for(const[a,b,r,e]of[[0,.36,.42+.17*h,.12+.12*h],[-.2,.46,.12,.05+.16*h],[.16,.46,.15,.05+.21*h]]){x.moveTo((a+r+z)*s,b*s);x.ellipse(a*s,b*s,(r+z)*s,(e+z)*s,0,0,7)}x.fill()}
+   x.strokeStyle='#ffe9b8';x.lineWidth=s*.035;x.lineCap='round';x.beginPath();x.arc(.16*s,(.46+.1*h)*s,.08*s,.5,1.5);x.stroke();x.restore()}}
+ // つや: ピンから 外へ走る白い輪（かたまりの形の中だけ。顔・印の下）
+ drawSheen(G){for(const l of this.lk){if(!l.ids.has(G.cells[0].id))continue;const x=this.x,s=this.s,u=l.t/.34;x.save();x.clip();x.strokeStyle='#fff';x.globalAlpha=(1-u)*(RM?.35:.75);x.lineWidth=s*(RM?9:.3);x.beginPath();x.arc(l.x*s,l.y*s,RM?1:s*(.4+u*Math.max(2,G.maxx-G.minx,G.maxy-G.miny)),0,7);x.stroke();x.restore()}}
  // ---- スイッチとびら・あな の演出（絵だけ。ルールと手の長さには関わらない）----
  isOpen(g){return this.T.some((t,i)=>t==='%'&&g[i]!=='.'&&g[i]!=='x')}
  // もどす・面のはじめ: 今の盤のとおりの絵に そのまま合わせる（音も動きもなし）
- fxReset(){this.ref=null;this.dye={};this.pw={};for(const id in this.vis){this.vis[id].on=null;this.vis[id].hug=0}this.fl={};this.links=[];this.sw={};this.T.forEach((t,i)=>{if(t==='%')this.sw[i]=this.cur.g[i]!=='.'?1:0});const o=this.isOpen(this.cur.g);this.dr={open:o,t:9,wait:0,from:o?1:0}}
+ fxReset(){this.ref=null;this.ow={};this.ob={};this.oz={};this.pd={};this.pn={};this.lk=[];this.sy=[];this.kick=null;this.dye={};this.pw={};for(const id in this.vis){this.vis[id].on=null;this.vis[id].hug=0}this.fl={};this.links=[];this.sw={};this.T.forEach((t,i)=>{if(t==='%')this.sw[i]=this.cur.g[i]!=='.'?1:0});const o=this.isOpen(this.cur.g);this.dr={open:o,t:9,wait:0,from:o?1:0}}
  doorTo(open,wait){this.dr={from:this.doorPos(),open,t:0,wait}}
  // とびらの開きぐあい 0=しまる 1=あく。ためる(wait) → ばねで行きすぎて止まる
  doorPos(){const d=this.dr,to=d.open?1:0;if(RM||d.t>.6)return to;
@@ -518,9 +563,10 @@ class Board{
  burst(x,y,c,n,pow){if(RM)n=Math.min(n,4);for(let i=0;i<n;i++){const a=Math.random()*6.28,v=(1.5+Math.random()*3.5)*pow;this.parts.push({x:x+.5,y:y+.5,vx:Math.cos(a)*v,vy:Math.sin(a)*v-1.5*pow,g:7,life:0,max:.45+Math.random()*.35,r:.05+Math.random()*.08,c,star:Math.random()<.35})}}
  ring(x,y,c){if(!RM)this.parts.push({x:x+.5,y:y+.5,vx:0,vy:0,g:0,life:0,max:.35,r:.3,c,ring:1})}
  dust(x,y,dx,dy){if(RM)return;for(let i=0;i<4;i++){const sp=(Math.random()-.5)*3;this.parts.push({x:x+.5,y:y+.5,vx:-dx*.6+dy*sp,vy:-dy*.6+dx*sp,g:0,life:0,max:.3+Math.random()*.2,r:.06+Math.random()*.05,c:'rgba(255,255,255,.9)',drag:4})}}
- say(x,y,t,c){this.texts.push({x:x+.5,y:y+.5,t,c,life:0})}
+ // 文字は 重ねない: 重さ w が小さい方を出さない（くっつく3 > われる・うまる2 > ほか1 > ねばっ0）。同じなら 新しい方
+ say(x,y,t,c,w=1){x+=.5;y+=.5;const hit=o=>Math.abs(o.x-x)<(o.t.length+t.length)*.17+.08&&Math.abs(o.y-o.life*.55-y)<.95;if(this.texts.some(o=>o.w>w&&hit(o)))return;this.texts=this.texts.filter(o=>!hit(o));this.texts.push({x,y,t,c,w,life:0})}
  // ---- 毎フレーム ----
- update(dt){this.time+=dt;if(this.L){const g=this.shown().g;for(const i in this.sw)this.sw[i]=Math.max(0,Math.min(1,this.sw[i]+(g[i]!=='.'?dt:-dt)/(RM?.001:.12)))}if(this.dr)this.dr.t+=dt;if(this.ref&&(this.ref.t+=dt)>=.25)this.ref=null;for(const l of this.links||[])l.t+=dt;if(this.links&&this.links.length&&this.links[0].t>.5)this.links=[];
+ update(dt){this.time+=dt;if(this.L){this.fxStep(dt);const g=this.shown().g;for(const i in this.sw)this.sw[i]=Math.max(0,Math.min(1,this.sw[i]+(g[i]!=='.'?dt:-dt)/(RM?.001:.12)))}if(this.dr)this.dr.t+=dt;if(this.ref&&(this.ref.t+=dt)>=.25)this.ref=null;for(const l of this.links||[])l.t+=dt;if(this.links&&this.links.length&&this.links[0].t>.5)this.links=[];
   for(const k in this.dye)if((this.dye[k].t+=dt)>=.24)delete this.dye[k];for(const k in this.pw)if((this.pw[k]-=dt*2.4)<=0)delete this.pw[k];
   for(const k in this.fl){const f=this.fl[k],b=f.t;f.t+=dt;if(b<.09&&f.t>=.09)this.crumbs(+k);if(f.t>.8)delete this.fl[k]}
   if(this.gw)for(const k in this.gw){this.gw[k]-=dt*2.5;if(this.gw[k]<=0)delete this.gw[k]}
@@ -532,6 +578,7 @@ class Board{
    v.happy=Math.max(0,v.happy-dt);if(v.hug)v.hug=Math.max(0,v.hug-dt);v.no=Math.max(0,v.no-dt*2.2);v.blink-=dt;if(v.blink<-.12)v.blink=1.5+Math.random()*3.5}
   if(this.rw){const w=this.rw;w.t+=dt;while(w.k<w.n&&w.t>=this.rwAt(w.k+1)){w.k++;SFX.rewind(w.k,w.n);if(w.k<w.n)this.o.onRewind&&this.o.onRewind(w.n-w.k)}if(w.k>=w.n){this.vb(14);this.rwEnd()}}
   if(this.anim&&!(this.hold>performance.now())){if(this.hitstop>0)this.hitstop-=dt;else{const a=this.anim;a.t+=dt;while(a.k<a.n&&a.t>=this.sched(a.k+1)){a.k++;this.arrive(a.k)}if(a.k>=a.n&&a.t>=a.T+.02)this.settle()}}
+  if(this.L)this.fxPull(dt);
   this.parts=this.parts.filter(p=>{p.life+=dt;p.vy+=p.g*dt;if(p.drag){p.vx*=1-p.drag*dt;p.vy*=1-p.drag*dt}p.x+=p.vx*dt;p.y+=p.vy*dt;return p.life<p.max});
   this.texts=this.texts.filter(t=>(t.life+=dt)<.9)}
  // 今の各グミの位置（アニメ中は補間）
@@ -542,14 +589,15 @@ class Board{
   const vel=1/(t1-t0);
   return{F:B,pos:id=>{const p=A.P.get(id),q=B.P.get(id);return[p[0]+(q[0]-p[0])*f,p[1]+(q[1]-p[1])*f]},col:id=>B.C.get(id),moving:B.mov,vel}}
  draw(){const x=this.x,d=this.dpr,s=this.s;x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,this.cw,this.ch);if(!this.L)return;
-  x.save();x.translate(this.ox+this.sh.x*.02,this.oy+this.sh.y*.02);
+  const kk=this.kick?s*.07*Math.exp(-13*this.kick.t)*Math.cos(26*this.kick.t):0,kd=this.kick?DXY[this.kick.dir]:[0,0];
+  x.save();x.translate(this.ox+this.sh.x*.02+kd[0]*kk,this.oy+this.sh.y*.02+kd[1]*kk);
   this.drawTray();
   const st=this.state();
   // かげ → グミ本体（かたまりごと）
   const list=st.F.list.filter(c=>!this.gone||!this.gone.has(c.ids[0])).map(c=>this.compGeo(c,st));
   for(const c of list)this.drawComp(c,true);
   this.drawLinks();// 糸は グミの下を通す（顔にかけない）
-  this.drawFalling();
+  this.drawFalling();this.drawPull();this.drawOoze();
   for(const c of list)this.drawComp(c,false);
   this.drawOver();this.drawPowderOn();this.drawSwitchOn();this.drawStops();this.drawWhy();this.drawArrow();
   // 粒と文字
@@ -572,9 +620,9 @@ class Board{
   for(let y=0;y<H;y++)for(let xx=0;xx<W;xx++){const t=this.T[y*W+xx],cx=xx*s,cy=y*s;
    if(t!=='#'){x.fillStyle=(xx+y)%2?'#fdeee4':'#fff3ea';this.rr(cx+s*.06,cy+s*.06,s*.88,s*.88,s*.24);x.fill()}
    if(t==='%')this.drawSwitch(cx,cy,GG[y*W+xx]!=='.');if(t==='=')this.drawDoor(cx,cy,dOpen);
-   if(t==='~')this.drawSyrup(cx,cy);
+   if(t==='~')this.drawSyrup(cx,cy,y*W+xx);
    if(t>='1'&&t<='5')this.drawPowder(cx,cy,'abcde'[t-1]);
-   if('^>v<'.includes(t))this.drawOneWay(cx,cy,'^>v<'.indexOf(t));
+   if('^>v<'.includes(t))this.drawOneWay(cx,cy,'^>v<'.indexOf(t),this.ow[y*W+xx],this.ob[y*W+xx]);
    if(t>='A'&&t<='E')this.drawGate(cx,cy,t.toLowerCase())}
   for(let y=0;y<H;y++)for(let xx=0;xx<W;xx++)if(this.T[y*W+xx]==='#')this.drawChoco(xx*s,y*s);
   const G=this.shown().g;const G0=this.L.g;for(let i=0;i<G.length;i++){if(G[i]==='x')this.drawBiscuit(i%W*s,(i/W|0)*s);if(G[i]==='h')this.drawHole(i%W*s,(i/W|0)*s);else if(G0[i]==='h')this.drawPlug(i%W*s,(i/W|0)*s,i)}}
@@ -599,11 +647,17 @@ class Board{
   x.fillStyle='#c98a3c';for(const[a,b]of[[.3,.3],[.7,.3],[.5,.55],[.3,.75],[.7,.75]]){x.beginPath();x.arc(cx+a*s,cy+b*s*.95,s*.045,0,7);x.fill()}
   x.strokeStyle='#7a4a14';x.lineWidth=s*.05;x.lineCap='round';x.lineJoin='round';x.beginPath();x.moveTo(cx+s*.5,cy+s*.1);x.lineTo(cx+s*.42,cy+s*.32);x.lineTo(cx+s*.58,cy+s*.48);x.lineTo(cx+s*.46,cy+s*.68);x.lineTo(cx+s*.56,cy+s*.86);x.moveTo(cx+s*.58,cy+s*.48);x.lineTo(cx+s*.82,cy+s*.42);x.stroke()}
  // いっぽうつうこう: 床に3つの山形が流れる（向きがひと目でわかる）
- drawOneWay(cx,cy,dir){const x=this.x,s=this.s,t=this.time;x.save();x.translate(cx+s/2,cy+s/2);x.rotate(dir*Math.PI/2);
-  x.fillStyle='rgba(54,197,240,.22)';this.rr(-s*.4,-s*.4,s*.8,s*.8,s*.2);x.fill();x.beginPath();x.rect(-s*.4,-s*.4,s*.8,s*.8);x.clip();
-  x.strokeStyle='#1d9bd1';x.lineWidth=s*.09;x.lineCap='round';x.lineJoin='round';
-  for(let k=0;k<3;k++){const y=((k/3+(RM?0:t*.6))%1)*s*.9-s*.45;x.globalAlpha=1-Math.abs(y)/(s*.5);x.beginPath();x.moveTo(-s*.2,y+s*.12);x.lineTo(0,y-s*.06);x.lineTo(s*.2,y+s*.12);x.stroke()}
+ // w=グミが通ってからの秒: 矢が 1/3周ぶん 前へ とばされ、草のように 両うでが あおられて ゆれ戻る。白く光って もとの青へ
+ drawOneWay(cx,cy,dir,w,B){if(B)return this.drawBlock(cx,cy,dir,B);const x=this.x,s=this.s,t=this.time,on=w>=0,e=on?Math.max(0,1-w/.6):0,go=on&&!RM?(1-Math.exp(-7*w))/(1-Math.exp(-4.2))*4/3:0,fl=on&&!RM?Math.exp(-6*w)*Math.cos(20*w)*.2:0;x.save();x.translate(cx+s/2,cy+s/2);x.rotate(dir*Math.PI/2);
+  x.fillStyle='rgba(54,197,240,'+(.22+.6*e)+')';const z=.4+.05*e;this.rr(-s*z,-s*z,s*z*2,s*z*2,s*.2);x.fill();x.beginPath();x.rect(-s*z,-s*z,s*z*2,s*z*2);x.clip();
+  x.lineCap='round';x.lineJoin='round';const a=.12+fl,b=.2-Math.abs(fl)*.25;
+  for(let k=0;k<3;k++){const y=((k/3+(RM?0:t*.6)+go)%1)*s*.9-s*.45;x.globalAlpha=Math.min(1,(1-Math.abs(y)/(s*.5))*(1+e));x.beginPath();x.moveTo(-s*b,y+s*a);x.quadraticCurveTo(-s*b*.45,y+s*(.03+fl*.1),0,y-s*.06);x.quadraticCurveTo(s*b*.45,y+s*(.03+fl*.1),s*b,y+s*a);
+   x.strokeStyle='#1d9bd1';x.lineWidth=s*(.09+.08*e);x.stroke();if(e){x.globalAlpha*=Math.min(1,e*1.5);x.strokeStyle='#fff';x.lineWidth=s*.085;x.stroke()}}
   x.restore()}
+ // かべになった矢: こい青の板が おされて 1度へこみ、おし返す。矢は 流れを止めて 首を横にふる（白く光って流れる「通った」と 反対の見え方）
+ drawBlock(cx,cy,dir,B){const x=this.x,s=this.s,t=B.t,e=Math.min(1,(.42-t)/.14),[dx,dy]=DXY[B.dir],p=RM?0:Math.exp(-11*t)*Math.cos(32*t)*.1*s,q=RM?0:Math.exp(-5*t)*Math.sin(44*t)*.11*s;x.save();x.translate(cx+s/2+dx*p,cy+s/2+dy*p);x.rotate(dir*Math.PI/2);
+  x.fillStyle='rgba(54,197,240,.22)';this.rr(-s*.4,-s*.4,s*.8,s*.8,s*.2);x.fill();x.globalAlpha=e;x.fillStyle='#0f5f8c';this.rr(-s*.46,-s*.46,s*.92,s*.92,s*.22);x.fill();x.fillStyle='#2487bb';this.rr(-s*.4,-s*.4,s*.8,s*.8,s*.17);x.fill();
+  x.globalAlpha=1;x.lineCap='round';x.lineJoin='round';x.strokeStyle=e>.5?'#fff':'#1d9bd1';x.lineWidth=s*.12;for(const y of[-.17,.13]){x.beginPath();x.moveTo(-s*.22+q,(y+.12)*s);x.lineTo(q,(y-.07)*s);x.lineTo(s*.22+q,(y+.12)*s);x.stroke()}x.restore()}
  // いなずまの印: スイッチと、つながる しましまのとびらに 同じ印をつける（色がなくても 組だと分かる）
  bolt(cx,cy,r,fill,line,lw){const x=this.x;x.beginPath();for(const[a,b]of BOLT)x.lineTo(cx+a*r,cy+b*r);x.closePath();if(line){x.lineJoin='round';x.strokeStyle=line;x.lineWidth=lw;x.stroke()}x.fillStyle=fill;x.fill()}
  // いろのとびら: その色の「のれん」。2本の柱と横棒、すそが丸い3まいの布。下は床が見える＝同じ色のグミは くぐれる
@@ -619,12 +673,12 @@ class Board{
    if(t!=='='){const C=COL[t.toLowerCase()];if(Y&&same(i-W)){x.fillStyle=C.d;for(const a of[-1,1])x.fillRect(a*s*.43-s*.06,-s*.47,s*.12,s*.13)}else this.gateBar(C)}
    else for(const a of[-1,1]){const j=X+a>=0&&X+a<W&&same(i+a);for(const[y,h]of j?[[-.47,.13],[.34,.13]]:[[-.42,.88]]){x.fillStyle='#5b3aa8';x.fillRect(a*s*.445-s*.05,y*s,s*.1,h*s);x.fillStyle=p>.5?'#ffd24a':'#8a5cff';x.fillRect(a*s*.41-s*.015,y*s,s*.03,h*s)}}
    x.restore()})}
- // グミが のっている 色の床: マスのふちに 粉のつぶ、左下のかどに 床の印。くっついている辺には つぶを置かない（切れて見せない）
+ // グミが のっている 色の床: マスのふちに 粉のつぶ、左下のかどに 床の印（小さい盤では大きめ: 直径19pxか マスの半分まで）。くっついている辺と、2×2の まん中には つぶを置かない（切れて見せない）
  drawPowderOn(){const x=this.x,s=this.s,W=this.W,g=this.shown().g;this.T.forEach((t,i)=>{if(!(t>='1'&&t<='5')||'.xh'.includes(g[i]))return;const k='abcde'[t-1],C=COL[k],X=i%W,Y=i/W|0,c=g[i].toLowerCase(),
    same=(a,b)=>c!=='o'&&X+a>=0&&X+a<W&&g[i+a+b*W]&&g[i+a+b*W].toLowerCase()===c;
-   x.save();x.translate((X+.5)*s,(Y+.5)*s);const D=[];for(const[a,b]of[[1,0],[0,1],[-1,0],[0,-1]])for(const u of same(a,b)?[-.36,.36]:[-.36,-.18,0,.18,.36])D.push([a*.455-b*u,b*.455+a*u]);
+   x.save();x.translate((X+.5)*s,(Y+.5)*s);const D=[];for(const[a,b]of[[1,0],[0,1],[-1,0],[0,-1]])for(const u of same(a,b)?[-.36,.36]:[-.36,-.18,0,.18,.36]){if(same(a,b)){const e=u<0?-1:1,p=-b*e,q=a*e;if(same(p,q)&&same(a+p,b+q))continue}D.push([a*.455-b*u,b*.455+a*u])}
    for(const[c,r]of[['#fff',.078],[C.d,.05]]){x.fillStyle=c;x.beginPath();for(const[a,b]of D){x.moveTo((a+r)*s,b*s);x.arc(a*s,b*s,r*s,0,7)}x.fill()}
-   x.fillStyle='#fff';x.strokeStyle=C.d;x.lineWidth=s*.035;x.beginPath();x.arc(-s*.36,s*.36,s*.145,0,7);x.fill();x.stroke();mark(x,k,-s*.36,s*.36,s*.092,.36);x.restore()})}
+   x.fillStyle='#fff';x.strokeStyle=C.d;x.lineWidth=s*.035;const R=Math.max(.145,Math.min(.25,9.5/s)),o=s*(.4035-R*.3);x.beginPath();x.arc(-o,o,s*R,0,7);x.fill();x.stroke();mark(x,k,-o,o,s*R*.635,.36);x.restore()})}
  // スイッチ: 四角い台から もり上がった 丸い押しボタン。のると へこむ
  drawSwitch(cx,cy,on){const x=this.x,s=this.s,h=on?s*.03:s*.14,e=(y,rx,ry,c)=>{x.fillStyle=c;x.beginPath();x.ellipse(0,y,rx,ry,0,0,7);x.fill()};x.save();x.translate(cx+s/2,cy+s/2);
   x.fillStyle='#8f80b5';this.rr(-s*.43,-s*.38,s*.86,s*.84,s*.14);x.fill();x.fillStyle='#e4dcf7';this.rr(-s*.43,-s*.42,s*.86,s*.8,s*.14);x.fill();
@@ -649,7 +703,7 @@ class Board{
   x.fillStyle='#6b3a1f';this.rr(cx+s*.04,cy+s*.02,s*.92,s*.92,s*.2);x.fill();x.fillStyle='#8a5130';this.rr(cx+s*.1,cy+s*.06,s*.8,s*.78,s*.16);x.fill();
   x.fillStyle='#7a4526';this.rr(cx+s*.18,cy+s*.14,s*.27,s*.27,s*.06);x.fill();this.rr(cx+s*.55,cy+s*.14,s*.27,s*.27,s*.06);x.fill();this.rr(cx+s*.18,cy+s*.5,s*.27,s*.27,s*.06);x.fill();this.rr(cx+s*.55,cy+s*.5,s*.27,s*.27,s*.06);x.fill();
   x.fillStyle='rgba(255,230,200,.35)';this.rr(cx+s*.14,cy+s*.08,s*.6,s*.06,s*.03);x.fill()}
- drawSyrup(cx,cy){const x=this.x,s=this.s,t=this.time;x.save();x.translate(cx+s/2,cy+s/2);
+ drawSyrup(cx,cy,i){const x=this.x,s=this.s,t=this.time,w=this.pd[i],q=w>=0?Math.exp(-9*w)*Math.cos(28*w)*.16:0;x.save();x.translate(cx+s/2,cy+s/2);if(q)x.scale(1-q,1+q);
   // 平たい水たまり＋たれる糸。グミと見まちがえないよう低く・カラメル色・すけ感
   x.fillStyle='rgba(150,70,0,.22)';x.beginPath();x.ellipse(0,s*.12,s*.44,s*.3,0,0,7);x.fill();
   const g=x.createRadialGradient(-s*.1,0,s*.02,0,s*.06,s*.44);g.addColorStop(0,'rgba(255,214,140,.95)');g.addColorStop(.6,'rgba(226,138,36,.9)');g.addColorStop(1,'rgba(170,85,10,.9)');x.fillStyle=g;
@@ -705,7 +759,8 @@ class Board{
   const gr=x.createLinearGradient(0,G.miny*s,0,G.maxy*s);gr.addColorStop(0,C.l);gr.addColorStop(.35,C.c);gr.addColorStop(1,C.d);x.fillStyle=gr;shape(0);x.fill();
   x.fillStyle=C.c;x.globalAlpha=.75;shape(s*.07);x.fill();x.globalAlpha=1;
   for(const c of G.cells){const X=c.x*s,Y=c.y*s;x.fillStyle='rgba(255,255,255,.55)';x.beginPath();x.ellipse(X+s*.32,Y+s*.25,s*.15,s*.08,-.6,0,7);x.fill();x.beginPath();x.arc(X+s*.2,Y+s*.42,s*.04,0,7);x.fill();
-   if(c.hard)this.drawPin(X,Y)}
+   if(c.hard)this.drawPin(X,Y,this.pn&&this.pn[c.id])}
+  if(this.lk&&this.lk.length){shape(0);this.drawSheen(G)}
   if(MARK[G.cells[0].col]&&!F.deco)for(const[X,Y,q]of this.marksOf(G))mark(x,G.cells[0].col,X*s,Y*s,q*s,q>.2?.34:.3);
   for(const c of G.cells)this.drawDye(c);// 印も 粉が通りすぎてから 新しい印になる
   this.drawFace(G);x.restore()}
@@ -722,13 +777,16 @@ class Board{
  // 印の場所: 1つのグミは 右下のすみ（口と くっついて見えないように）。くっついたら 顔のないマスに 大きく1つ、大きなかたまりは 3マス以上はなして 足す（ならべすぎない）。ピンのマスは なるべくよける
  marksOf(G){const f=this.faceCell(G);if(G.cells.length<2)return[f.hard?[f.x+.725,f.y+.755,.115]:[f.x+.715,f.y+.75,.128]];const o=[],d=(a,b)=>Math.round(Math.abs(a.x-b.x)+Math.abs(a.y-b.y));
   for(const c of G.cells.filter(c=>c!==f).sort((a,b)=>!!a.hard-!!b.hard||d(a,f)-d(b,f)||a.id-b.id))if(o.every(q=>d(q,c)>2.9))o.push(c);return o.map(c=>[c.x+.5,c.y+(c.hard?.62:.52),.21])}
- drawPin(X,Y){const x=this.x,s=this.s;
+ drawPin(X,Y,q){const x=this.x,s=this.s;
   // ハードグミ: 濃いめ＋ななめの光＋大きな銀のピン（動かないことがひと目でわかる）
   x.fillStyle='rgba(40,0,20,.22)';this.rr(X+s*.1,Y+s*.1,s*.8,s*.8,s*.24);x.fill();
   x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=s*.07;x.beginPath();x.moveTo(X+s*.2,Y+s*.62);x.lineTo(X+s*.62,Y+s*.2);x.moveTo(X+s*.36,Y+s*.78);x.lineTo(X+s*.78,Y+s*.36);x.stroke();
-  const px=X+s*.5,py=Y+s*.16;x.fillStyle='rgba(0,0,0,.3)';x.beginPath();x.ellipse(px+s*.04,py+s*.1,s*.17,s*.08,0,0,7);x.fill();
+  // 打ちこみ: 2コマ うき上がり → 沈んで 小さくはねる。同時に 銀の火花の線。p=1 くっついた / .5 ちがう色が ぶつかった
+  const u=q?q.t-.033:0,px0=X+s*.5,py0=Y+s*.16;x.save();if(q){if(u>0&&u<.2){const f=u/.2;x.lineCap='round';x.globalAlpha=1-f*f;for(const[c,w]of[['#4f5568',.075],['#fff',.04]]){x.strokeStyle=c;x.lineWidth=s*w;x.beginPath();for(let i=0;i<8;i++){const a=i*.785+.39,r0=s*(.2+.14*q.p*(RM?.5:f)),r1=r0+s*.13*q.p*(1-f*.6);x.moveTo(px0+Math.cos(a)*r0,py0+Math.sin(a)*r0);x.lineTo(px0+Math.cos(a)*r1,py0+Math.sin(a)*r1)}x.stroke()}x.globalAlpha=1}
+   if(!RM){const z=u<0?1+.45*q.p:1-Math.exp(-13*u)*Math.cos(34*u)*.3*q.p;x.translate(px0,py0-(u<0?s*.13*q.p:0));x.scale(z,z);x.translate(-px0,-py0)}}
+  const px=px0,py=py0;x.fillStyle='rgba(0,0,0,.3)';x.beginPath();x.ellipse(px+s*.04,py+s*.1,s*.17,s*.08,0,0,7);x.fill();
   const g=x.createRadialGradient(px-s*.06,py-s*.06,s*.01,px,py,s*.18);g.addColorStop(0,'#fff');g.addColorStop(.35,'#e4e8f0');g.addColorStop(1,'#8a90a3');x.fillStyle=g;x.beginPath();x.arc(px,py,s*.17,0,7);x.fill();x.strokeStyle='#4f5568';x.lineWidth=s*.035;x.stroke();
-  x.fillStyle='#ff4f8b';x.beginPath();x.arc(px,py,s*.07,0,7);x.fill()}
+  x.fillStyle='#ff4f8b';x.beginPath();x.arc(px,py,s*.07,0,7);x.fill();x.restore()}
  // 1つだけのグミは 口の下に印が入るぶん 顔を少し上げる（ピンのグミは ピンに当たるので上げない）
  faceUp(G){const c=G.cells[0];return c.col==='o'?-.09:G.cells.length<2&&!c.hard&&MARK[c.col]?.09:0}
  // 顔はかたまりの重心にいちばん近いマス

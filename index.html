@@ -141,14 +141,13 @@ html.hasday:not(.back) .ggfb-fab{top:calc(env(safe-area-inset-top,0px) + 2px)!im
 .g.s .pic img{height:calc(100% - 24px)}
 .g.s .mark{inset:auto 0 0;height:24px;justify-content:center;padding:0;border-radius:0;font-size:12px;white-space:nowrap;box-shadow:none}
 .g.s .mark.cont{background:#ffe6ef}
-.g.s[data-game=gummy-game] img{object-position:62% 0}.g.s[data-game=gummy-fps] img{object-position:45% 0}.g.s[data-game=gumi-bridge] img{object-position:0 0}.g.s[data-game=gummy-stick] img{object-position:88% 0}.g.s[data-game=gummy-escape] img{object-position:58% 0}
+.g.s[data-game=gummy-game] img{object-position:62% 0}.g.s[data-game=gummy-fps] img{object-position:68% 0}.g.s[data-game=gumi-bridge] img{object-position:0 0}.g.s[data-game=gummy-stick] img{object-position:88% 0}.g.s[data-game=gummy-escape] img{object-position:58% 0}
 /* --f は見せたい所の中心（絵の幅を1とした位置）。枠の縦横の比で写る幅が変わるので、広い時は顔を1つ多く入れて途中で切らない。thumb.webp を変えたらここも見直す */
 @supports (width:1cqw){.list .g.s .pic{container-type:size}
 .list .g.s img{--h:max(64px,100cqh - 24px);--w:calc(var(--h)*8/3);object-position:clamp(100cqw - var(--w),50cqw - var(--f)*var(--w),0px) 0}
-.g.s[data-game=gummy-game] img{--f:.531}.g.s[data-game=gumi-bridge] img{--f:0}.g.s[data-game=gummy-stick] img{--f:.745}.g.s[data-game=gummy-escape] img{--f:.516}
-.list .g.s[data-game=gummy-fps] img{object-position:min(0px,100cqw - .561*var(--w)) 0}
+.g.s[data-game=gummy-game] img{--f:.531}.g.s[data-game=gumi-bridge] img{--f:0}.g.s[data-game=gummy-stick] img{--f:.745}.g.s[data-game=gummy-escape] img{--f:.516}.g.s[data-game=gummy-fps] img{--f:.6}
 @container (min-aspect-ratio:47/40){.g.s[data-game=gummy-game] img{--f:.638}
-.list .g.s[data-game=gummy-fps] img{object-position:calc(50cqw - .553*var(--w)) 0}
+.g.s[data-game=gummy-fps] img{--f:.578}
 .list .g.s[data-game=gummy-stick] img{--h:calc(max(64px,100cqh - 24px)*1.15);height:var(--h);top:calc(var(--h)*-.042);object-position:100% 0}}}
 .g.s .tx{align-content:center;gap:4px 8px;padding:9px 10px 11px 12px}
 .g.s h2{font-size:17px}
@@ -175,6 +174,16 @@ html.hasday:not(.back) .ggfb-fab{top:calc(env(safe-area-inset-top,0px) + 2px)!im
 .list.nx .g:not(.s) .pic,.list.solo .g.s .pic{aspect-ratio:auto;height:88px;min-height:0}
 .list.nx .g:not(.s) .tx,.list.solo .g.s .tx{padding:8px 12px 10px}
 .list.nx:not(.solo) .g.s .tx{min-height:88px}}
+/* 低いカードが1枚だけの時（前回のゲームの右に「次はこれ」）。高さのちがいは絵をのばして埋め、ボタンの下を空白にしない。
+   横にしたスマホでは、前回のゲームの説明を引っこめて段を低くし、2枚のボタンを今より上に置く */
+@media (min-width:700px),(orientation:landscape) and (max-height:500px) and (min-width:480px){
+.list.nx.solo .g:nth-child(-n+2){display:flex;flex-direction:column}
+.list.nx.solo .g:nth-child(-n+2) .pic{flex:1 0 auto}
+.list.nx.solo .g:nth-child(-n+2) .pic img{position:absolute;inset:0}}
+@media (orientation:landscape) and (max-height:500px) and (min-width:480px){
+.list.nx.solo .g:first-child .d1{display:none}
+.list.nx.solo .g:nth-child(-n+2) .pic{height:auto;min-height:88px}}
+@media (orientation:landscape) and (max-height:500px) and (min-width:480px) and (max-width:699px){.list.nx.solo .g:first-child .tags span:nth-child(n+3){display:none}}
 @media (prefers-reduced-motion:reduce){.bears svg,.sndm p{animation:none}.snd span,.g,.day a.d,.me button,.share button,.box>summary .chev{transition:none}}
 </style>
 <script src="net/mqtt.min.js"></script><script src="net/feedback.js" defer></script><script src="net/transfer.js" defer></script></head>
@@ -220,7 +229,7 @@ html.hasday:not(.back) .ggfb-fab{top:calc(env(safe-area-inset-top,0px) + 2px)!im
    ステージ数(t と all)は各ゲームの定義の数: ショット=ST(練習場 free を除く) / ファイト=CHS / 橋=STAGES / くっつき=DATA.levels / 脱出=LEVELS。ゲーム側でふやしたらここも直す */
 const G=[
  {p:'gummy-game',n:'グミ・ショット',d:'実在グミの能力で|飛ばして、|ブロックと|おじゃまグミを|くずす。',t:['192ステージ','部屋で同時対戦'],c:'#ff5f6d',all:192,alt:'紫のグミをパチンコで飛ばす画面'},
- {p:'gummy-fps',n:'グミファイト サバイバル',d:'グミ島に降りて|武器をひろい、|最後の1体まで|生きのこる|FPS。',t:['サバイバル','チャレンジ32'],c:'#3d7bff',all:0,alt:'3Dのグミ島とタイトル'},
+ {p:'gummy-fps',n:'グミファイト サバイバル',d:'グミ島に降りて|武器をひろい、|最後の1体まで|生きのこる|FPS。',t:['サバイバル','チャレンジ32'],c:'#3d7bff',all:0,alt:'3Dの島で赤・青・黄のグミのベアが撃ち合う画面'},
  {p:'gumi-bridge',n:'グミのびーる橋',d:'グミを伸ばして|橋をかけ、|グミンを|ゴールへ。',t:['168ステージ','早解き対戦','今日の問題ランキング'],c:'#ffb81c',all:168,alt:'がけの間にグミの橋をかけた画面'},
  {p:'gummy-stick',n:'くっつきグミ',d:'スワイプで|全部のグミが|すべる。|同じ色を|くっつけて|ひとかたまりに。',t:['200ステージ','今日の問題'],c:'#8a5cff',all:200,alt:'盤面のグミとチョコ'},
  {p:'gummy-escape',n:'ぷるぷる脱出',d:'グミになって|つぶれて|伸びて、|お菓子工場から脱出。',t:['88ステージ','ランキング','ゴースト'],c:'#1fb3c9',all:88,alt:'工場の床ではねる赤いグミ'}];

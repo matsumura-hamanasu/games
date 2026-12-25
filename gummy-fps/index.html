@@ -448,6 +448,9 @@ body .ggmo-fab{top:auto!important;bottom:calc(var(--sb) + 12px)!important;left:c
 @media (max-width:389px){#kpop{font-size:13px;padding-left:10px;padding-right:10px;gap:6px}}
 @media (max-width:340px),(max-height:350px){#over .stats span{font-size:10px;letter-spacing:-.5px}}
 @media (max-width:340px){#kpop{font-size:12px}#kpop i{width:16px;height:16px}}
+/* 降りる前の大きい地図の間は、案内の帯を地図に重ねない（周077）: 縦は地図のすぐ下、横は地図の左 */
+#mm.big~#hint{top:calc(var(--st) + 24px + min(64vh,74vw,300px))}
+@media (max-height:430px){#mm.big~#hint{top:50%;left:auto;right:calc(50% + min(35vh,130px) + 14px);transform:translateY(-50%);white-space:normal;text-align:center;max-width:calc(50vw - min(35vh,130px) - 26px)}}
 </style>
 <script>
 /* 横画面モード（設定「画面の向き: よこ」）。
@@ -1860,16 +1863,17 @@ function botStep(b,dt){
   if(t&&t.alive&&ai.vis&&ai.react<=0&&ai.fireCd<=0&&!ai.rel&&!ai.heal&&Math.abs(da)<.35&&state!='title'){
     const d=Math.hypot(t.x-b.x,t.z-b.z);
     if(!g){if(d<PW.start&&!b.pw)pwStart(b,t);}   // 素手: ふりかぶってから打つ（game29.js）
-    else if(g.mag>0&&d<WP[g.t].range){
+    else if(g.mag>0&&d<WP[g.t].range&&!(t.isP&&wsHold(b,d))){   // 警告の一発の後の間（game30.js）
       const w=WP[g.t],h=hitbox(t);const hd=ai.aimHead;
       const tx=hd?h[0]:h[4],ty=hd?h[1]:h[5],tz=hd?h[2]:h[6];const ey=eyeY(b);
       let dx=tx-b.x,dy=ty-ey,dz=tz-b.z;const dl=Math.hypot(dx,dy,dz);dx/=dl;dy/=dl;dz/=dl;
       const mov=(Math.hypot(t.isP?P.vx:t.vx||0,t.isP?P.vz:t.vz||0)>2?1.35:1)*(t.isP&&P.y>P.gy+.25?1.25:1);
       const spr=w.botSp*(1.9-ai.warm*1.15)*mov*(Math.hypot(b.vx,b.vz)>1?1.5:1)*(t.isP?DIFF:3);
       const dirs=[];for(let k=0;k<(w.pel||1);k++){const s=w.pel?w.spr*(t.isP?1:1.9):spr;const ex=gauss()*s,ey2=gauss()*s,ez=gauss()*s;let a=dx+ex,b2=dy+ey2,c=dz+ez;const l=Math.hypot(a,b2,c);dirs.push([a/l,b2/l,c/l]);}
-      g.mag--;fireShot(b,dirs,g);b.wob=Math.max(b.wob,.35);
+      const wn=t.isP&&wsShot(b,dirs,d);g.mag--;fireShot(b,dirs,g);b.wob=Math.max(b.wob,.35);
       if(w.auto){ai.burst++;if(ai.burst>=3+(Math.random()*3|0)){ai.burst=0;ai.fireCd=.45+Math.random()*.5;}else ai.fireCd=w.rof*1.3;}
       else ai.fireCd=w.rof*(1.5+Math.random()*.9)+(w.t=='sniper'?.6:0);
+      if(wn)wsAfter(b);
     }
   }
   // visuals
@@ -4099,7 +4103,7 @@ const _fs23=fireShot;fireShot=function(a,dirs,...r){
 const _dm23=damage;damage=function(t,amt,src,...r){
   if(src===P&&t&&t!==P&&!nwLive())NW.hit.set(t,gameT);
   if(t!==P||!src||src!==nwShot||!P.alive||!nwSolo())return _dm23(t,amt,src,...r);
-  if(gameT-NW.l0>NW.gap){NW.on=!graceNow()&&!nwMine(src);NW.f0=gameT;NW.re=NW.on&&gameT-NW.mvT<.5;NW.pre=NW.on&&nwHid();NW.nf=NW.on&&!NW.ff&&STAGE===''&&!BIG&&gameT-(P.t0||0)<NW.ft&&!P.guns.some(g=>g);if(NW.on)NW.ff=true;NW.x=P.x;NW.z=P.z;NW.yaw=P.yaw;}
+  if(gameT-NW.l0>NW.gap){NW.on=!graceNow()&&!nwMine(src);NW.f0=gameT;NW.re=NW.on&&(gameT-NW.mvT<.5||wsRe());NW.pre=NW.on&&nwHid();NW.nf=NW.on&&!NW.ff&&STAGE===''&&!BIG&&gameT-(P.t0||0)<NW.ft&&!P.guns.some(g=>g);if(NW.on)NW.ff=true;NW.x=P.x;NW.z=P.z;NW.yaw=P.yaw;}
   NW.l0=gameT;
   if(nwLive()&&!nwMine(src)){amt=nwReact()||NW.pre?Math.min(amt*NW.k,Math.max(0,P.hp-1)):amt*(NW.nf?NW.k:NW.ks);NW.src=src;}
   try{return _dm23(t,amt,src,...r);}finally{NW.src=null;}};
@@ -4150,7 +4154,7 @@ function tutStep(dt){
   const co=$('coach'),off=()=>{co.hidden=true;tutUnhint();};
   if(!selfTut||state!='play'||!P.alive){if(!co.hidden||TUT.own)off();TUT.cur='';return;}
   const bn=performance.now()-TUT.bn<2000;
-  if(P.phase!='ground'){co.hidden=true;if(P.phase=='fly'&&!bn&&(TUT.own||$('hint').hidden))tutHint(TUTX.jo);else tutUnhint();return;}
+  if(P.phase!='ground'){co.hidden=true;if(P.phase=='fly'&&gameT<6&&!bn&&(TUT.own||$('hint').hidden))tutHint(TUTX.jo);else tutUnhint();return;}
   if(P.hp<TUT.hp-.01)TUT.hurt=T;TUT.hp=P.hp;
   const hot=T-TUT.hurt<3&&T>=TUT.hurt||outZone(P);
   const busy=bn||P.heal>0||!!P.car||(!TUT.own&&!$('hint').hidden)||!$('pick').hidden||!$('drive').hidden||!$('chgoal').hidden;
@@ -4557,6 +4561,36 @@ const _die29=die;die=function(t,...r){if(t&&t.pw)pwEnd(t);return _die29(t,...r);
 const _st29=start;start=function(...a){pwClr();return _st29(...a);};
 const _tt29=toTitle;toTitle=function(...a){pwClr();return _tt29(...a);};
 window.__PW={PW,of:b=>b.pw};
+/* ================= 30: 遠くから撃たれる時は、最初の1発が「警告」（周077） =================
+   着地の後、遠く（中央40m）から撃たれた時、外れた弾は 音と細い線だけで 向きの印が出ず、印が出るのは当たってからだった。
+   ・WNG.far m 以上はなれたベアが、WNG.gap 秒ぶりに自分をねらった最初の1発は、わざと体のすぐ横を通す（次の警告まで WNG.again 秒＝出たり入ったりで弾をさけ続けられないように）（太い弾の線・風を切る音・大きめの銃の音）。
+   ・同時に、黄色い印で「ねらわれてる」・向き・距離を出す（game26 の印。当てられたら 今までどおり赤い印と名前に変わる）。
+   ・そこから WNG.wait 秒は、遠くのベアは だれも自分に撃たない＝逃げるか撃ち返すかを選ぶ間。ねらいの定まり（warm）も0からやり直す＝待つ間に ねらいが良くならない。その後の強さは今までと同じ
+   ひとりの試合（どのステージも）だけ。自分から先にしかけた相手・近い相手・パンチ・チーム・協力・チャレンジ・カートは今までどおり（nwSolo） */
+const WNG={far:15,gap:6,again:25,wait:1,off:.95,l0:-99,hold:-99,w:false,n:0,on:true,t:-99,x:0,z:0,yaw:0,keep:8};
+const wsHold=(b,d)=>gameT<WNG.hold&&d>=WNG.far&&!nwMine(b);
+// 撃つ直前に game4.js botStep から。警告にする時は弾の向きを書きかえて true
+function wsShot(b,dirs,d){
+  if(!WNG.on||!nwSolo()||P.phase!='ground')return false;const q=gameT-WNG.l0;WNG.l0=gameT;if(q<=WNG.gap||gameT-WNG.t<WNG.again||d<WNG.far||nwMine(b))return false;
+  // 体の横 WNG.off m。左右のうち、自分が見ている側を通す（うしろから撃たれても線が見える）
+  const ex=b.x,ey=eyeY(b),ez=b.z,dx=P.x-ex,dz=P.z-ez,l=Math.hypot(dx,dz)||1,nx=-dz/l,nz=dx/l,s=nx*-Math.sin(P.yaw)+nz*-Math.cos(P.yaw)<0?-1:1;
+  const tx=dx+nx*s*WNG.off,ty=P.y+1.15-ey,tz=dz+nz*s*WNG.off,m=Math.hypot(tx,ty,tz);
+  for(let i=0;i<dirs.length;i++){const k=(i?((i*7)%5-2)*.004:0);const y=ty/m+k,q=Math.hypot(tx/m,y,tz/m);dirs[i]=[tx/m/q,y/q,tz/m/q];}   // 長さ1にそろえる（当たりの計算が長さ1の前提）
+  WNG.t=gameT;WNG.x=P.x;WNG.z=P.z;WNG.yaw=P.yaw;WNG.hold=gameT+WNG.wait;WNG.n++;WNG.w=true;TUT.shot=T;return true;}
+// 警告の後に もう動いた・向いた・撃った人は、初めて当てられた時に「反応した」とみなす（game23）。
+// ないと、警告で早く物かげに入って止まった人ほど、当てられた時の 気づく時間が短くなる
+const wsRe=()=>gameT-WNG.t<WNG.keep&&(Math.hypot(P.x-WNG.x,P.z-WNG.z)>.4||Math.abs(Math.atan2(Math.sin(P.yaw-WNG.yaw),Math.cos(P.yaw-WNG.yaw)))>.45||LN.shot>WNG.t);
+function wsAfter(b){WNG.w=false;b.ai.burst=0;b.ai.warm=0;b.ai.fireCd=Math.max(b.ai.fireCd,WNG.wait);
+  const dx=b.x-P.x,dz=b.z-P.z,l=Math.hypot(dx,dz)||1;soundAt(WP[curGun(b).t].snd,P.x+dx/l*7,P.z+dz/l*7,1);vib(20);hbWarn(b);}
+const _tr30=tracer;tracer=function(x0,y0,z0,x1,y1,z1,c,w){_tr30(x0,y0,z0,x1,y1,z1,c,WNG.w?.09:w);if(WNG.w)tracers[(trI-1+tracers.length)%tracers.length].t=.32;};
+// 印: いつもの印（game26）を黄色で。赤い印（当てられた）が出ている間は出さない。当てられたら すぐ赤に代わる
+{const st=document.createElement('style');st.textContent='#hud.wn #hb{border-color:#ffd23f}#hud.wn #hbx .i{stroke:#ffd23f}#hud.wn #hbx .o{stroke:#4a0f2a}#hud.wn #hbd .dir.nw{border-top-color:#ffd23f;filter:drop-shadow(0 0 2px #4a0f2a) drop-shadow(0 0 2px #4a0f2a)}#hud.wn #hbd .dir.nw::after{border-bottom-color:#ffd23f}';document.head.appendChild(st);}
+let wsWn=false;
+function hbWarn(a){if(HB.on)return;hbHit(a);if(!HB.on)return;wsWn=true;$('hud').classList.add('wn');HBE.firstChild.textContent='ねらわれてる！';HB.w=HBE.offsetWidth;}
+const _ho30=hbOff;hbOff=function(){_ho30();if(wsWn){wsWn=false;$('hud').classList.remove('wn');}};
+const _hh30=hbHit;hbHit=function(a){if(wsWn)hbOff();return _hh30(a);};
+const _st30=start;start=function(...a){WNG.l0=WNG.hold=WNG.t=-99;WNG.n=0;WNG.w=false;return _st30(...a);};
+window.__WNG=WNG;
 }
 </script>
 </body></html>

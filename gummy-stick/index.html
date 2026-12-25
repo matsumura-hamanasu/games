@@ -399,7 +399,7 @@ const DXY=DIRS,BOLT=[[.18,-1],[-.62,.16],[-.06,.16],[-.18,1],[.62,-.2],[.06,-.2]
 function frameOf(g,ids,W,H){const P=new Map(),C=new Map();for(let i=0;i<g.length;i++)if(ids[i]>=0){P.set(ids[i],[i%W,(i/W)|0]);C.set(ids[i],g[i].toLowerCase())}
   const{lab,list}=comps(g,W,H);return{g,ids,P,C,list:list.map(c=>({ids:c.cells.map(i=>ids[i]),cells:c.cells,col:c.col,stat:c.stat}))}}
 class Board{
- constructor(cv,o={}){this.cv=cv;this.x=cv.getContext('2d');this.o=o;this.parts=[];this.texts=[];this.sh={x:0,y:0,vx:0,vy:0};this.lean={d:0,a:0,v:0,tgt:0};this.hitstop=0;this.time=0;this.vis={};this.arrow=null;this.dead=false}
+ constructor(cv,o={}){this.cv=cv;this.x=cv.getContext('2d');this.o=o;this.parts=[];this.texts=[];this.late=[];this.sh={x:0,y:0,vx:0,vy:0};this.lean={d:0,a:0,v:0,tgt:0};this.hitstop=0;this.time=0;this.vis={};this.arrow=null;this.dead=false}
  load(L){this.L=L;this.W=L.W;this.H=L.H;this.T=L.T.split('');const g=L.g.split('');this.cur=frameOf(g,g.map((c,i)=>c==='.'||c==='x'||c==='h'?-1:i),this.W,this.H);
   this.vis={};for(const id of this.cur.P.keys())this.vis[id]={sq:0,sv:0,sd:0,po:0,pv:0,happy:0,blink:1+Math.random()*3,no:0};
   this.gone=null;this.anim=null;this.rw=null;this.hist=[];this.fxReset();this.parts=[];this.texts=[];this.arrow=null;this.movers();this.layout()}
@@ -418,14 +418,15 @@ class Board{
   else if(this.T[i]==='#'){AU.tone(900,{d:.05,v:.08,type:'square',to:600});this.burst(gx,gy,'#8a5130',5,.4)}
   else if(this.T[i]==='~'){SFX.syrup()}else if(this.T[i]>='1'&&this.T[i]<='5'){SFX.powder();this.burst(gx,gy,COL['abcde'[this.T[i]-1]].c,6,.4)}}
  skip(){if(!this.anim)return;this.dye={};this.sy=[];const a=this.anim,o0=this.isOpen(a.F[a.k].g);while(a.k<a.n){a.k++;this.arrive(a.k,true)}if(this.isOpen(a.F[a.n].g)!==o0){this.links=[];this.doorTo(!o0,0)}this.settle()}
- tryMove(dir){if(!this.L)return false;this.rwEnd();if(this.anim)this.skip();
+ tryMove(dir){if(!this.L)return false;this.rwEnd();this.lateRun(9);if(this.anim)this.skip();
   if(this.o.canMove&&!this.o.canMove())return false;// 動いていた手で決着した・手数を使いきった → 次の手は受けない
   const r=move(this.T,this.W,this.H,this.cur.g,dir,this.cur.ids,true);
   if(!r.moved){this.refuse(dir);return false}
   this.hist.push(this.cur);const F=[this.cur,...r.steps.map(s=>frameOf(s.g,s.ids,this.W,this.H))];
   F.forEach((f,k)=>{if(k)f.mov=new Set(r.steps[k-1].mov.map(i=>r.steps[k-1].ids[i]));f.ev=k?r.steps[k-1].ev:[]});
   const n=F.length-1,T=(RM?.06:1)*(.075+.045*n);
-  this.anim={dir,F,n,T,t:0,k:0,combo:this.combo0||0,merged:0};for(const id in this.vis)this.vis[id].on=null;this.dye={};this.dyeIn(0);this.arrow=null;this.ref=null;this.lastDir=dir;
+  this.anim={dir,F,n,T,t:0,k:0,combo:this.combo0||0,merged:0};for(const id in this.vis)this.vis[id].on=null;this.dye={};this.dyeIn(0);this.arrow=null;this.ref=null;this.lastDir=dir;this.sn=(this.sn|0)+1;
+  {const E=F.flatMap(f=>f.ev);this.anim.top=E.some(e=>e.t==='fill')?5:E.some(e=>e.t==='brk')?4:0;this.anim.shut=this.isOpen(F[0].g)&&!this.isOpen(F[n].g)}
   this.pull(F,dir);this.wall(F[0],F[0].list.filter(c=>!c.stat&&!F[1].mov.has(c.ids[0])),dir,true);
   SFX.whoosh(n);this.o.onStart&&this.o.onStart(dir);return true}
  sched(k){const a=this.anim;return a.T*Math.sqrt(k/a.n)}
@@ -451,18 +452,21 @@ class Board{
  arrive(k,quiet){const a=this.anim,F=a.F[k],P=a.F[k-1],N=a.F[k+1],[dx,dy]=DXY[a.dir],s=this.s;
   const locked=new Set();// くっついた？ 前のフレームでは別だったかたまりが、ひとつになっていたら
   const pc=new Map();P.list.forEach((c,ci)=>c.ids.forEach(id=>pc.set(id,ci)));
+  // われる・うまる と ほぼ同時の くっつき: 絵と音だけ .13秒あとに ずらす（目が しかけ→グミ の順に追える。手の長さと入力は変えない）
+  if(F.ev.some(e=>e.t==='brk'||e.t==='fill'))a.gt=this.time;const lag=a.gt===undefined?0:Math.max(0,.13-(this.time-a.gt));
   for(const c of F.list){const from=new Set(c.ids.map(id=>pc.get(id)));if(from.size>1){a.merged++;a.combo++;
     if(quiet)continue;let cx=0,cy=0;c.ids.forEach(id=>{const p=F.P.get(id);cx+=p[0];cy+=p[1]});cx/=c.ids.length;cy/=c.ids.length;
-    this.hitstop=RM?0:.075;c.ids.forEach(id=>{const v=this.vis[id];v.pv=RM?0:9+from.size*2;v.happy=1.1});
-    if(c.stat){locked.add(c);this.lock(c,a.dir)}SFX.merge(a.combo-1);duck(.4);this.vb(c.stat?32:22);this.burst(cx,cy,COL[c.col].c,18,1);this.ring(cx,cy,COL[c.col].l);
-    this.say(cx,cy-.6,['ぷにっ','ぷにゅん','むにっ','ぺとっ'][a.combo%4]+(a.combo>1?' ×'+a.combo:''),COL[c.col].d,3);
+    this.hitstop=RM?0:.075;if(c.stat){locked.add(c);this.lock(c,a.dir)}this.vb(c.stat?32:22);const n=a.combo-1,pop=()=>{c.ids.forEach(id=>{const v=this.vis[id];if(v){v.pv=RM?0:9+from.size*2;v.happy=1.1}});SFX.merge(n);duck(.4);this.burst(cx,cy,COL[c.col].c,18,1);this.ring(cx,cy,COL[c.col].l)};
+    if(lag>.02)this.late.push({t:lag,f:pop});else pop();
+    const at=a.shut?this.place(k,cx,cy,4,[[0,-.6],[0,.6],[0,-1.3],[0,1.3],[1,-.6],[-1,-.6],[1,.6],[-1,.6],[0,-2],[0,2]]):[cx,cy-.6];
+    this.say(at[0],at[1],['ぷにっ','ぷにゅん','むにっ','ぺとっ'][a.combo%4]+(a.combo>1?' ×'+a.combo:''),COL[c.col].d,3);
     this.sh.vx+=dx*60;this.sh.vy+=dy*60;this.o.onMerge&&this.o.onMerge(c.col)}}
   if(!quiet){this.dyeIn(k);this.doorCheck(k);this.sway(F)}
   for(const e of F.ev){const x=e.i%this.W,y=(e.i/this.W)|0;if(quiet)continue;
    if(e.t==='pow'){this.o.onDye&&this.o.onDye(e.i,e.c);this.pw[e.i]=1;SFX.powder();this.burst(x,y,COL[e.c].c,14,.7);this.say(x,y-.5,'チェンジ！',COL[e.c].d)}
    if(e.t==='syr'){SFX.syrup();this.vb(15);this.oz[e.i]=0;this.say(x,y-.5,'ねばっ',"#a8670a",0)}
-   if(e.t==='brk'){SFX.crack();this.vb(28);this.burst(x,y,'#e0a85a',16,.9);this.burst(x,y,'#fff1d6',6,.6);this.say(x,y-.5,'パリン！','#a0601a',2);this.sh.vx+=DXY[a.dir][0]*120;this.sh.vy+=DXY[a.dir][1]*120;this.hitstop=RM?0:.06;(this.bk||(this.bk={}))[e.i]=1}
-   if(e.t==='fill'){SFX.plug();this.vb(24);this.say(x,y-.85,'すぽっ！','#c0577e',2);this.hitstop=RM?0:.07;this.fl[e.i]={t:0,id:P.ids[e.i-dy*this.W-dx],P}}
+   if(e.t==='brk'){SFX.crack();this.vb(28);this.burst(x,y,'#e0a85a',16,.9);this.burst(x,y,'#fff1d6',6,.6);{const q=this.place(k,x,y,4,[[0,-.5],[0,.05],[0,.5]]);this.say(q[0],q[1],'パリン！','#a0601a',4)};this.sh.vx+=DXY[a.dir][0]*120;this.sh.vy+=DXY[a.dir][1]*120;this.hitstop=RM?0:.06;(this.bk||(this.bk={}))[e.i]=1}
+   if(e.t==='fill'){SFX.plug();this.vb(24);{const q=this.place(k,x,y,4,[[0,-.85],[0,.85],[1.25,0],[-1.25,0],[1.15,-.75],[-1.15,-.75],[1.15,.75],[-1.15,.75],[0,-1.5],[0,1.5]],1);this.say(q[0],q[1],'すぽっ！','#c0577e',5,[x+.5,y+.5])};this.hitstop=RM?0:.07;this.fl[e.i]={t:0,id:P.ids[e.i-dy*this.W-dx],P}}
    if(e.t==='gate'){SFX.gate();this.vb(6);this.burst(x,y,COL[e.c].l,6,.4);(this.gw||(this.gw={}))[e.i]=1}}
   // とまったグミ: このステップで動いて、次は動かない
   const stopped=[...F.mov].filter(id=>!N||!N.mov.has(id));if(!stopped.length||quiet)return;
@@ -478,9 +482,16 @@ class Board{
    // 着地点にほこり
    for(const cid of c.ids){const p=F.P.get(cid);const nx=p[0]+dx,ny=p[1]+dy;const inside=nx>=0&&ny>=0&&nx<this.W&&ny<this.H&&!c.ids.includes(F.ids[ny*this.W+nx]);if(inside||wall)this.dust(p[0]+dx*.48,p[1]+dy*.48,dx,dy)}
    this.sh.vx+=dx*(wall?90:40)*Math.sqrt(sz);this.sh.vy+=dy*(wall?90:40)*Math.sqrt(sz)}}
+ // 字の置き場所: 顔・しかけ・しまるとびら・盤の外に かからない所を 近い順にえらぶ（own=そのマスも あける）
+ place(k,x,y,len,at,own){const a=this.anim,w=len*.17+.08,h=.27,bad=[],hit=(X,Y,q)=>Math.abs(q[0]-X)<w+q[2]&&Math.abs(q[1]-Y)<h+q[2];
+  for(const F of k<a.n?[a.F[k],a.F[a.n]]:[a.F[k]])for(const c of F.list){const l=c.ids.map(id=>{const p=F.P.get(id);return{id,x:p[0],y:p[1]}}),m=k=>l.reduce((s,p)=>s+p[k]+.5,0)/l.length,p=this.faceCell({cells:l,cx:m('x'),cy:m('y')});bad.push([p.x,p.y,.26,3])}
+  this.T.forEach((t,i)=>{const g=a.F[a.n].g[i];if(t==='='&&a.shut)bad.push([i%this.W,i/this.W|0,.42,9]);else if(t==='%'||g==='h'||g==='x')bad.push([i%this.W,i/this.W|0,.3,1])});if(own)bad.push([x,y,.4,9]);
+  let b=null,m=1e9;at.forEach(([u,v],n)=>{let X=x+u,Y=y+v;X=Math.max(w-.62,Math.min(this.W-.38-w,X));if(Y<Math.max(-.95,-.13-this.oy/this.s)||Y>this.H-.2)return;let c=n*.15;for(const q of bad)if(hit(X,Y,q))c+=q[3];if(c<m){m=c;b=[X,Y]}});return b||[x,y-.6]}
+ // あとに ずらした くっつきの絵と音。次の手が来たら 待たずに すぐ出す
+ lateRun(dt){if(this.late.length)this.late=this.late.filter(l=>(l.t-=dt)>0||(l.f(),false))}
  settle(){const a=this.anim;this.cur=a.F[a.n];this.anim=null;this.combo0=0;this.movers();this.o.onSettle&&this.o.onSettle(a)}
  // 動いている間は その手をなかったことにする（着地も決着もさせない）
- undo(){this.rwEnd();const h=this.hist.pop();if(!h)return false;this.anim=null;this.hitstop=0;this.combo0=0;this.cur=h;this.fxReset();this.arrow=null;this.movers();for(const id in this.vis){this.vis[id].pv=RM?0:5}SFX.undo();return true}
+ undo(){this.rwEnd();const h=this.hist.pop();if(!h)return false;this.anim=null;this.hitstop=0;this.combo0=0;this.cur=h;this.fxReset();this.texts=[];this.arrow=null;this.movers();for(const id in this.vis){this.vis[id].pv=RM?0:5}SFX.undo();return true}
  // n手まとめてもどす: 盤はすぐ もどった形になり、絵だけが 1手ずつ逆にすべる（合計0.6秒まで。さわると すぐ終わる）
  rewind(n){this.rwEnd();if(this.anim||n<1||n>this.hist.length)return false;if(n===1||RM)for(let i=1;i<n;i++)this.cur=this.hist.pop();if(n===1||RM)return this.undo();
   const F=[this.cur];for(let i=0;i<n;i++)F.push(this.hist.pop());this.cur=F[n];this.hitstop=0;this.combo0=0;this.fxReset();this.arrow=null;this.movers();for(const id in this.vis)this.vis[id].no=0;
@@ -526,8 +537,8 @@ class Board{
  // ---- スイッチとびら・あな の演出（絵だけ。ルールと手の長さには関わらない）----
  isOpen(g){return this.T.some((t,i)=>t==='%'&&g[i]!=='.'&&g[i]!=='x')}
  // もどす・面のはじめ: 今の盤のとおりの絵に そのまま合わせる（音も動きもなし）
- fxReset(){this.ref=null;this.ow={};this.ob={};this.oz={};this.pd={};this.pn={};this.lk=[];this.sy=[];this.kick=null;this.dye={};this.pw={};for(const id in this.vis){this.vis[id].on=null;this.vis[id].hug=0}this.fl={};this.links=[];this.sw={};this.T.forEach((t,i)=>{if(t==='%')this.sw[i]=this.cur.g[i]!=='.'?1:0});const o=this.isOpen(this.cur.g);this.dr={open:o,t:9,wait:0,from:o?1:0}}
- doorTo(open,wait){this.dr={from:this.doorPos(),open,t:0,wait}}
+ fxReset(){this.late=[];this.ref=null;this.ow={};this.ob={};this.oz={};this.pd={};this.pn={};this.lk=[];this.sy=[];this.kick=null;this.dye={};this.pw={};for(const id in this.vis){this.vis[id].on=null;this.vis[id].hug=0}this.fl={};this.links=[];this.sw={};this.T.forEach((t,i)=>{if(t==='%')this.sw[i]=this.cur.g[i]!=='.'?1:0});const o=this.isOpen(this.cur.g);this.dr={open:o,t:9,wait:0,from:o?1:0}}
+ doorTo(open,wait,slam){this.dr={from:this.doorPos(),open,t:0,wait,slam}}
  // とびらの開きぐあい 0=しまる 1=あく。ためる(wait) → ばねで行きすぎて止まる
  doorPos(){const d=this.dr,to=d.open?1:0;if(RM||d.t>.6)return to;
   if(d.t<d.wait)return d.from+(d.open?-1:1)*.14*Math.sin(d.t/d.wait*Math.PI*.6);
@@ -542,7 +553,14 @@ class Board{
   const small=brief||(a.tick&&open===this.isOpen(a.F[0].g));
   if(small){a.tick=(a.tick|0)+1;if(a.tick<3)SFX.door(open,0,true)}
   else{SFX.door(open,wait);this.vb(open?14:9);this.T.forEach((t,i)=>{if(t==='%'&&(open?g:g0)[i]!=='.')this.T.forEach((u,j)=>{if(u==='=')this.links.push({i,j,open,t:0})})})}
-  this.doorTo(open,wait)}
+  this.doorTo(open,wait,!small&&!open)}
+ // しまった とびらの「ばたん」: 戸が合わさった瞬間に とびら自身が ひとまわり大きく出て、白→金のふちが すっと縮む。グミが はさまっている とびらは ふちと柱だけ（顔にかけない）
+ drawSlam(){const d=this.dr;if(!d||!d.slam)return;const t=d.t-d.wait-.03,x=this.x,s=this.s,g=this.shown().g;if(t<0||t>.5)return;const e=Math.pow(1-t/.5,2),z=RM?1:1+.2*Math.exp(-9*t)*Math.cos(22*t),al=Math.min(1,(.5-t)/.15);
+  this.T.forEach((c,i)=>{if(c!=='=')return;x.save();x.translate((i%this.W+.5)*s,((i/this.W|0)+.5)*s);x.scale(z,z);if(g[i]==='.')this.drawDoor(-s/2,-s/2,0);
+   const o=RM?.46:.45+.09*e;x.globalAlpha=al;for(const[q,w]of[['#3d2480',.15],[t<.1&&!RM?'#fff':'#ffd24a',.08]]){x.strokeStyle=q;x.lineWidth=s*w;this.rr(-s*o,-s*o,s*o*2,s*o*2,s*.18);x.stroke()}x.restore()})}
+ // あなが うまった合図: マスのふちに 白とピンクの輪が ぱっと出て 床にすいこまれる。すぐ上に グミが来ても 見える
+ drawFilled(){const x=this.x,s=this.s;for(const k in this.fl){const t=this.fl[k].t-(RM?0:.07);if(t<0||t>.6)continue;const i=+k,u=t/.6,o=RM?.46:.45+.14*Math.exp(-9*t);x.save();x.translate((i%this.W+.5)*s,((i/this.W|0)+.5)*s);x.globalAlpha=Math.min(1,(1-u)/.35);
+   for(const[q,w]of[['#c0577e',.13],['#fff',.07]]){x.strokeStyle=q;x.lineWidth=s*w;this.rr(-s*o,-s*o,s*o*2,s*o*2,s*.24);x.stroke()}x.restore()}}
  // スイッチ→とびらの光の糸。開く: 玉が走って糸がとびらへ吸いこまれる / 閉まる: 糸がスイッチへ巻きもどる
  drawLinks(){const x=this.x,s=this.s,W=this.W;for(const l of this.links){const ax=l.i%W+.5,ay=(l.i/W|0)+.5,bx=l.j%W+.5,by=(l.j/W|0)+.5,D=Math.hypot(bx-ax,by-ay)||1;
    const b=Math.min(.5,D*.14),mx=(ax+bx)/2+(by-ay)/D*b,my=(ay+by)/2-(bx-ax)/D*b,at=q=>[((1-q)*(1-q)*ax+2*q*(1-q)*mx+q*q*bx)*s,((1-q)*(1-q)*ay+2*q*(1-q)*my+q*q*by)*s];
@@ -563,8 +581,8 @@ class Board{
  burst(x,y,c,n,pow){if(RM)n=Math.min(n,4);for(let i=0;i<n;i++){const a=Math.random()*6.28,v=(1.5+Math.random()*3.5)*pow;this.parts.push({x:x+.5,y:y+.5,vx:Math.cos(a)*v,vy:Math.sin(a)*v-1.5*pow,g:7,life:0,max:.45+Math.random()*.35,r:.05+Math.random()*.08,c,star:Math.random()<.35})}}
  ring(x,y,c){if(!RM)this.parts.push({x:x+.5,y:y+.5,vx:0,vy:0,g:0,life:0,max:.35,r:.3,c,ring:1})}
  dust(x,y,dx,dy){if(RM)return;for(let i=0;i<4;i++){const sp=(Math.random()-.5)*3;this.parts.push({x:x+.5,y:y+.5,vx:-dx*.6+dy*sp,vy:-dy*.6+dx*sp,g:0,life:0,max:.3+Math.random()*.2,r:.06+Math.random()*.05,c:'rgba(255,255,255,.9)',drag:4})}}
- // 文字は 重ねない: 重さ w が小さい方を出さない（くっつく3 > われる・うまる2 > ほか1 > ねばっ0）。同じなら 新しい方
- say(x,y,t,c,w=1){x+=.5;y+=.5;const hit=o=>Math.abs(o.x-x)<(o.t.length+t.length)*.17+.08&&Math.abs(o.y-o.life*.55-y)<.95;if(this.texts.some(o=>o.w>w&&hit(o)))return;this.texts=this.texts.filter(o=>!hit(o));this.texts.push({x,y,t,c,w,life:0})}
+ // 大きい字は 盤に いつも1つ: うまる5 > われる4 > くっつく3 > ほか1 > ねばっ0。同じ手の中で 後から重い しかけが来るなら 軽い字は はじめから出さない。to=しっぽの先
+ say(x,y,t,c,w=1,to){const a=this.anim;if(a&&a.top>w||this.texts.some(o=>o.sn===this.sn&&(o.w>w||w>3&&o.w===w)))return;this.texts=[{x:x+.5,y:y+.5,t,c,w,to,sn:this.sn,life:0}]}
  // ---- 毎フレーム ----
  update(dt){this.time+=dt;if(this.L){this.fxStep(dt);const g=this.shown().g;for(const i in this.sw)this.sw[i]=Math.max(0,Math.min(1,this.sw[i]+(g[i]!=='.'?dt:-dt)/(RM?.001:.12)))}if(this.dr)this.dr.t+=dt;if(this.ref&&(this.ref.t+=dt)>=.25)this.ref=null;for(const l of this.links||[])l.t+=dt;if(this.links&&this.links.length&&this.links[0].t>.5)this.links=[];
   for(const k in this.dye)if((this.dye[k].t+=dt)>=.24)delete this.dye[k];for(const k in this.pw)if((this.pw[k]-=dt*2.4)<=0)delete this.pw[k];
@@ -578,7 +596,7 @@ class Board{
    v.happy=Math.max(0,v.happy-dt);if(v.hug)v.hug=Math.max(0,v.hug-dt);v.no=Math.max(0,v.no-dt*2.2);v.blink-=dt;if(v.blink<-.12)v.blink=1.5+Math.random()*3.5}
   if(this.rw){const w=this.rw;w.t+=dt;while(w.k<w.n&&w.t>=this.rwAt(w.k+1)){w.k++;SFX.rewind(w.k,w.n);if(w.k<w.n)this.o.onRewind&&this.o.onRewind(w.n-w.k)}if(w.k>=w.n){this.vb(14);this.rwEnd()}}
   if(this.anim&&!(this.hold>performance.now())){if(this.hitstop>0)this.hitstop-=dt;else{const a=this.anim;a.t+=dt;while(a.k<a.n&&a.t>=this.sched(a.k+1)){a.k++;this.arrive(a.k)}if(a.k>=a.n&&a.t>=a.T+.02)this.settle()}}
-  if(this.L)this.fxPull(dt);
+  if(this.L)this.fxPull(dt);this.lateRun(dt);
   this.parts=this.parts.filter(p=>{p.life+=dt;p.vy+=p.g*dt;if(p.drag){p.vx*=1-p.drag*dt;p.vy*=1-p.drag*dt}p.x+=p.vx*dt;p.y+=p.vy*dt;return p.life<p.max});
   this.texts=this.texts.filter(t=>(t.life+=dt)<.9)}
  // 今の各グミの位置（アニメ中は補間）
@@ -599,13 +617,14 @@ class Board{
   this.drawLinks();// 糸は グミの下を通す（顔にかけない）
   this.drawFalling();this.drawPull();this.drawOoze();
   for(const c of list)this.drawComp(c,false);
-  this.drawOver();this.drawPowderOn();this.drawSwitchOn();this.drawStops();this.drawWhy();this.drawArrow();
+  this.drawOver();this.drawSlam();this.drawFilled();this.drawPowderOn();this.drawSwitchOn();this.drawStops();this.drawWhy();this.drawArrow();
   // 粒と文字
   for(const p of this.parts){const k=p.life/p.max;x.globalAlpha=1-k;x.fillStyle=p.c;
    if(p.ring){x.strokeStyle=p.c;x.lineWidth=s*.08*(1-k);x.beginPath();x.arc(p.x*s,p.y*s,s*(.3+k*.9),0,7);x.stroke()}
    else if(p.star){this.starPath(p.x*s,p.y*s,p.r*s*1.6*(1-k*.5));x.fill()}else{x.beginPath();x.arc(p.x*s,p.y*s,p.r*s*(1-k*.6),0,7);x.fill()}}
   x.globalAlpha=1;
-  for(const t of this.texts){const k=t.life/.9,sc=k<.15?k/.15*1.2:k<.3?1.2-(k-.15)/.15*.2:1;x.save();x.translate(t.x*s,(t.y-k*.5)*s);x.scale(sc,sc);x.globalAlpha=k>.7?(1-k)/.3:1;
+  for(const t of this.texts){const k=t.life/.9,sc=k<.15?k/.15*1.2:k<.3?1.2-(k-.15)/.15*.2:1;x.save();x.translate(t.x*s,(t.y-k*(t.to||t.w===3&&this.dr.slam?.1:.5))*s);x.scale(sc,sc);x.globalAlpha=k>.7?(1-k)/.3:1;
+   if(t.to){const a=Math.atan2(t.to[1]-t.y,t.to[0]-t.x),h=Math.abs(Math.cos(a))>.8?.72:.3;x.save();x.rotate(a);x.fillStyle=t.c;x.strokeStyle='#fff';x.lineWidth=s*.07;x.lineJoin='round';x.beginPath();x.moveTo(s*h,-s*.1);x.lineTo(s*(h+.15),0);x.lineTo(s*h,s*.1);x.closePath();x.stroke();x.fill();x.restore()}
    x.font=`800 ${s*.34|0}px "M PLUS Rounded 1c",sans-serif`;x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';x.lineWidth=s*.12;x.strokeStyle='#fff';x.strokeText(t.t,0,0);x.fillStyle=t.c;x.fillText(t.t,0,0);x.restore()}
   x.restore()}
  starPath(cx,cy,r){const x=this.x;x.beginPath();for(let i=0;i<10;i++){const rr=i%2?r*.45:r,a=-Math.PI/2+i*Math.PI/5;x.lineTo(cx+rr*Math.cos(a),cy+rr*Math.sin(a))}x.closePath()}
@@ -632,15 +651,15 @@ class Board{
   const gr=x.createRadialGradient(0,s*.08,s*.03,0,0,s*.38);gr.addColorStop(0,'#1c0904');gr.addColorStop(.7,'#3d1a0b');gr.addColorStop(1,'#6b3a1f');x.fillStyle=gr;x.beginPath();x.ellipse(0,0,s*.37,s*.35,0,0,7);x.fill();
   x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=s*.04;x.beginPath();x.ellipse(0,0,s*.37,s*.35,0,Math.PI*.15,Math.PI*.85);x.stroke();
   const b=Math.sin(t*1.7)*.5+.5;x.fillStyle='rgba(255,230,200,'+(.12+b*.12)+')';x.beginPath();x.arc(-s*.1,s*.06,s*.035*(1+b),0,7);x.fill();x.beginPath();x.arc(s*.12,-s*.05,s*.025,0,7);x.fill();x.restore()}
- // うまった あな: 床と同じ高さの つぎあて（ぬい目つき）。白くて平ら＝もう通れる
+ // うまった あな: まわりと同じ床のタイルに、あなの形の丸い マシュマロの ふた。すき間なく平ら＝もう通れる
  // 0〜.09秒 マシュマロが沈む → 底についたら横にふくらんで あなをふさぐ → ぷるんと平らに
  crumbs(i){if(RM)return;for(let n=0;n<8;n++){const a=n/8*6.28+.3,c=Math.cos(a),q=Math.sin(a);this.parts.push({x:i%this.W+.5+c*.4,y:(i/this.W|0)+.5+q*.4,vx:c*1.7,vy:q*1.7,g:0,drag:6,life:0,max:.34,r:.055,c:n%2?'#8a5130':'#c98f6a'})}this.sh.vy+=70}
  drawPlug(cx,cy,i){const x=this.x,s=this.s,f=this.fl[i],t=f&&!RM?f.t:9;
   if(t<.09){this.drawHole(cx,cy);const u=t/.09;this.drawMarsh(f.P,f.id,cx/s,cy/s,.999-.3*u*u,null);return}
   const u=t-.09,w=u>.6?1:1-Math.exp(-15*u)*Math.cos(30*u)*.34;x.save();x.translate(cx+s/2,cy+s/2);
-  x.fillStyle='#d9a888';this.rr(-s*.44,-s*.44,s*.88,s*.88,s*.24);x.fill();
-  x.scale(w,2-w>1.12?1.12:2-w<.8?.8:w);x.fillStyle='#fffafc';this.rr(-s*.395,-s*.395,s*.79,s*.79,s*.2);x.fill();
-  x.strokeStyle='#c98f6a';x.lineWidth=s*.045;x.lineCap='round';x.setLineDash([s*.085,s*.095]);this.rr(-s*.3,-s*.3,s*.6,s*.6,s*.14);x.stroke();x.setLineDash([]);x.restore()}
+  x.fillStyle='#fff3ea';this.rr(-s*.44,-s*.44,s*.88,s*.88,s*.24);x.fill();
+  x.scale(w,2-w>1.12?1.12:2-w<.8?.8:w);const e=(r,y,c)=>{x.fillStyle=c;x.beginPath();x.ellipse(0,y*s,r*s,r*s*.95,0,0,7);x.fill()};
+  e(.39,0,'#b9805c');e(.345,0,'#f3cfda');e(.345,-.025,'#fffafc');x.strokeStyle='#f6dbe4';x.lineWidth=s*.04;x.lineCap='round';x.beginPath();x.arc(0,-s*.02,s*.2,.5,2.6);x.stroke();x.restore()}
  // ひびビスケット: チョコより明るいきつね色＋ひび。1回でわれる見た目
  drawBiscuit(cx,cy){const x=this.x,s=this.s;x.fillStyle='rgba(120,70,10,.25)';this.rr(cx+s*.06,cy+s*.13,s*.88,s*.86,s*.18);x.fill();
   x.fillStyle='#c98a3c';this.rr(cx+s*.06,cy+s*.04,s*.88,s*.88,s*.18);x.fill();x.fillStyle='#e8b366';this.rr(cx+s*.11,cy+s*.08,s*.78,s*.74,s*.14);x.fill();
@@ -1143,8 +1162,8 @@ const flyEnd=()=>document.querySelectorAll('.fly').forEach(e=>e.remove());
 GB.o.onDye=(i,c)=>{if(RM||document.querySelectorAll('.fly').length>1)return;const t=$('cols').querySelector(`[data-c="${c}"] canvas`)||$('cols'),q=t.getBoundingClientRect(),r=$('cv').getBoundingClientRect(),e=document.createElement('canvas');e.width=e.height=52;e.className='fly';miniGum(e,c);document.body.append(e);
  const x0=r.left+GB.ox+(i%GB.W+.5)*GB.s-13,y0=r.top+GB.oy+((i/GB.W|0)+.5)*GB.s-13,x1=q.left+q.width/2-13,y1=q.top+q.height/2-13,P=(u,k)=>`translate(${x0+(x1-x0)*u*u}px,${y0+(y1-y0)*u}px) scale(${k})`;
  e.animate([{transform:P(0,.5)},{transform:P(.12,1.35),offset:.25},{transform:P(.6,1.15),offset:.65},{transform:P(1,.9)}],{duration:460,fill:'forwards',easing:'cubic-bezier(.4,0,.7,1)'}).onfinish=()=>{if(!e.isConnected)return;e.remove();const d=$('cols').querySelector(`[data-c="${c}"]`);if(d&&scr==='game')d.animate([{transform:'scale(1)'},{transform:'scale(1.22)',offset:.35},{transform:'scale(1)'}],{duration:260})}};
-GB.o.onStart=()=>{flyEnd();G.used++;hideHand();hintAsk(false);tipOff();hud();FIT.moved()};
-GB.o.onRefuse=()=>toast('その方向には うごけないよ');
+GB.o.onStart=()=>{flyEnd();G.used++;hideHand();hintAsk(false);tipOff();nogoOff();hud();FIT.moved()};
+GB.o.onRefuse=()=>toast(NOGO);
 GB.o.onSettle=a=>{G.setT=performance.now();G.joy=groupsLeft(GB.cur.g,GB.W,GB.H)<groupsLeft(a.F[0].g,GB.W,GB.H)?GB.cur:null;hud.dy=a.F.some(f=>f.ev&&f.ev.some(e=>e.t==='pow'));hud();if(G.over)return;const g=G;// やりなおし・もどるで面が変わっていたら 前の結果は出さない
  if(solved(GB.cur.g,GB.W,GB.H)){G.over=true;G.first=!(SV.stars[G.i]|0);keepStars();setTimeout(()=>{if(G===g)win()},RM?100:380);return}
  if(G.used>=lim()){G.over=true;loseIn(500)}};
@@ -1228,10 +1247,11 @@ function doHint(){{const t=performance.now();if(t-tapT>600){mash=false;quick=t-M
  FIT.ask(true,()=>{clearTimeout(slow);g.asking=false;if(G===g&&GB.cur===c&&!GB.busy()&&!G.over&&!$('scrim').classList.contains('on'))tellHint();else if(G===g&&$('toast').textContent==='かんがえちゅう…')$('toast').classList.remove('on')})}
 // 残り手数で解けない形: 何回もどすかだけ言う（回数も★も減らさない・どう動かすかは言わない）
 // 盤の話をする札（TIP）は いつも今の盤に合わせる: 手をうつ・面を変えると消す。「もどす」のたびに 残りの回数を言い直し、解ける形にもどったら そう言って短く消える
+const NOGO='その方向には うごけないよ',nogoOff=()=>{if($('toast').textContent===NOGO)toastOff()};// 動けたら（もどしても）すぐ消す
 let TIP=null;const TIPOK='ここから とけるよ';
 function tip(t,ms,back){toast(t,ms);TIP={t,back}}
 function tipOff(){if(TIP&&$('toast').textContent===TIP.t)toastOff();TIP=null}
-function tipUndo(){if(!TIP||!TIP.back){if(TIP&&TIP.t!==TIPOK)tipOff();return}// 解ける形より前まで もどしすぎても「ここから とけるよ」は本当なので そのまま
+function tipUndo(){nogoOff();if(!TIP||!TIP.back){if(TIP&&TIP.t!==TIPOK)tipOff();return}// 解ける形より前まで もどしすぎても「ここから とけるよ」は本当なので そのまま
  const n=FIT.known()?FIT.back():-1;tipOff();if(n>0)tip(`あと ${n}回 もどすと とけるよ`,2600,true);else if(!n)tip(TIPOK,1400)}
 function tellHint(){const n=FIT.back();if(n>0){tip(`あと ${n}回 もどすと とけるよ`,2600,true);return}
  const s=FIT.ans;if(!s||s.d<0)return;const again=G.hintAt===GB.cur;GB.arrow=s.d;

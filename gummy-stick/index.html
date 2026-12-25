@@ -953,28 +953,30 @@ function fit(T,W,H,g0,r){if(solved(g0,W,H))return{n:0,d:-1};const seen=new Set([
  return null}
 // ---------- ヒントの「なぜ」 ----------
 // 解ける道 path（'0'〜'3' の並び）を 本物のルールで走らせ、起きた事だけを言う。言う事は この手の一番だいじな1つだけ。
-// この手で目立つ事がない時は、つぎに目立つ事が起きる手のための 壁・みずあめ、それも無ければ「○手さきで」。向きは この手の矢印しか見せない。
-// 返す物: t=文 k=種類 at=何手さきの事か ids=光らせるグミ tiles=光らせる床（どちらも 今の盤の上）
+// この手で目立つ事がない時は、つぎに目立つ事が起きる手のための 壁・みずあめ、それも無ければ その先の事。
+// この手が くっつくだけの時（矢印を見れば分かる）は、その先で一番だいじな事を言う。先の事には かならず「あとで」を付け、向きや手順は言わない。
+// 返す物: t=文 k=種類 at=何手さきの事か ids=文の主役のグミ show=ふちどるグミ（主役のいる かたまり ぜんぶ） tiles=ふちどる床（どれも 今の盤の上）
 const CN={a:'あか',b:'きいろ',c:'みどり',d:'あお',e:'むらさき',o:'マシュマロ'};
-function hintKey(T,W,H,r){const{A,Z,F,ev}=r,at=(f,id)=>{const p=f.P.get(id);return p?p[1]*W+p[0]:-1},hit=[];
+function hintKeys(T,W,H,r){const{A,Z,F,ev}=r,at=(f,id)=>{const p=f.P.get(id);return p?p[1]*W+p[0]:-1},hit=[];
  const on=(k,t,ids,tiles=[])=>hit.push({k,t,ids:[...ids],tiles:[...new Set(tiles)]}),col=id=>A.C.get(id),name=id=>CN[col(id)];
  // くっついた: はじめ べつべつだった かたまりが、おわりに 1つ
  const from=new Map();A.list.forEach((c,i)=>c.ids.forEach(id=>from.set(id,i)));
  const join=Z.list.filter(c=>c.col!=='o').map(c=>({c,n:new Set(c.ids.map(id=>from.get(id)))})).filter(o=>o.n.size>1);
- if(solved(Z.g,W,H)){on('solve','ぜんぶ そろうよ',join.flatMap(o=>o.c.ids));return hit[0]}
+ if(solved(Z.g,W,H)){on('solve','ぜんぶ そろうよ',join.flatMap(o=>o.c.ids));return hit}
  for(const e of ev)if(e.t==='fill'){const id=[...A.P.keys()].find(i=>col(i)==='o'&&!Z.P.has(i)&&r.at[i]===e.i);if(id!==undefined){on('fill','マシュマロが あなを うめるよ',[id],[e.i]);break}}
  const open=f=>T.some((t,i)=>t==='%'&&f.g[i]!=='.'&&f.g[i]!=='x');
  if(T.includes('=')&&open(Z)&&!open(A)){const i=T.findIndex((t,j)=>t==='%'&&Z.ids[j]>=0),id=Z.ids[i];on('switch',`${CN[Z.C.get(id)]}が スイッチを ふむよ`,Z.list.find(c=>c.ids.includes(id)).ids,[i])}
  const dy=[...Z.C].filter(([id,c])=>c!==col(id)).map(e=>e[0]);
- if(dy.length){const a=col(dy[0]),b=Z.C.get(dy[0]),q=dy.filter(id=>col(id)===a&&Z.C.get(id)===b);on('dye',`${CN[a]}が ${CN[b]}に かわるよ`,q,ev.filter(e=>e.t==='pow'&&e.c===b&&q.includes(e.id)).map(e=>e.i))}
- const one=join.find(o=>Z.list.filter(c=>c.col===o.c.col).length===1);
- if(one)on('whole',`${CN[one.c.col]}が ぜんぶ くっつくよ`,one.c.ids);
- if(join.length)on('merge',`${CN[join[0].c.col]}どうしが くっつくよ`,join[0].c.ids);
+ if(dy.length){const a=col(dy[0]),b=Z.C.get(dy[0]),q=dy.filter(id=>col(id)===a&&Z.C.get(id)===b);// かたまりの一部だけ かわる時は 何こかを言う
+  const part=A.list.some(c=>c.ids.some(id=>q.includes(id))&&!c.ids.every(id=>q.includes(id)));on('dye',`${CN[a]}${part?`の ${q.length}こ`:''}が ${CN[b]}に かわるよ`,q,ev.filter(e=>e.t==='pow'&&e.c===b&&q.includes(e.id)).map(e=>e.i))}
  const bk=ev.filter(e=>e.t==='brk').map(e=>e.i);if(bk.length){const[dx,dyy]=DIRS[r.d],w=bk[0],id=Z.ids[w-dyy*W-dx];if(id>=0)on('break',`${CN[Z.C.get(id)]}が ビスケットを わるよ`,Z.list.find(c=>c.ids.includes(id)).ids,[w])}
  // 通りぬけた: 前も後も その上にいないのに、とちゅうで通った
  const pass=(k,ok,say)=>{for(const id of Z.P.keys()){const i=F.map(f=>at(f,id)).find(i=>i>=0&&ok(T[i]));if(i!==undefined&&!ok(T[at(A,id)])&&!ok(T[at(Z,id)])){on(k,`${name(id)}が ${say}`,A.list[from.get(id)].ids,[i]);return}}};
  pass('door',t=>t==='=','とびらを とおるよ');pass('gate',t=>t>='A'&&t<='E','のれんを くぐるよ');
- return hit[0]||null}
+ const one=join.find(o=>Z.list.filter(c=>c.col===o.c.col).length===1);
+ if(one)on('whole',`${CN[one.c.col]}が ぜんぶ くっつくよ`,one.c.ids);
+ if(join.length)on('merge',`${CN[join[0].c.col]}どうしが くっつくよ`,join[0].c.ids);
+ return hit}
 function hintRun(T,W,H,f,d){const m=move(T,W,H,f.g,d,f.ids,true),F=[f,...m.steps.map(s=>frameOf(s.g,s.ids,W,H))],at={},ev=[];// at: グミが さいごに入ったマス（あなに落ちた分も）
  const[dx,dy]=DIRS[d];m.steps.forEach((s,k)=>{for(const e of s.ev)if(e.t==='fill')at[F[k].ids[e.i-dy*W-dx]]=e.i;ev.push(...s.ev.map(e=>({...e,id:F[k+1].ids[e.i]})))});
  return{d,A:f,Z:F[F.length-1],F,ev,at}}
@@ -983,17 +985,31 @@ function hintWall(T,W,H,r,c){const[dx,dy]=DIRS[r.d],Z=r.Z,A=r.A;if(c.stat||r.ev.
  for(const i of c.cells){const x=i%W+dx,y=(i/W|0)+dy;if(T[i]==='~'||x<0||y<0||x>=W||y>=H)return null;const j=y*W+x,t=T[j];if(t==='#'||t==='='||ARW[t]!==undefined&&ARW[t]!==r.d||t>='A'&&t<='E'&&t.toLowerCase()!==c.col||Z.g[j]==='x'||Z.g[j]==='h')return null;
   if(Z.ids[j]<0)continue;const o=Z.list.find(k=>k.cells.includes(j));if(o===c)continue;if(b&&b!==o)return null;b=o}
  return b}
-function hintWhy(T,W,H,cur,path){const R=[];let f=cur;for(const d of path){const r=hintRun(T,W,H,f,+d);R.push(r);f=r.Z;const k=hintKey(T,W,H,r);if(!k)continue;const j=R.length-1;
-  if(!j)return{...k,at:0,t:k.k==='solve'?'これで '+k.t:k.t};
-  const P=new Set(k.ids),touch=c=>c.ids.some(id=>P.has(id)),pos=(f,b)=>b.ids.map(id=>f.P.get(id)).join('|');
-  // この手で置いた物が、だいじな手に出るグミを（この手か、もっと先で）止める壁になる
-  for(let i=0;i<=j;i++)for(const c of R[i].Z.list){if(!touch(c))continue;const b=hintWall(T,W,H,R[i],c);if(!b||b.col===c.col)continue;
+const HJOIN={merge:1,whole:1},HRANK=['fill','switch','dye','break','door','gate'];
+function hintWhy(T,W,H,cur,path){const R=[],K=[];let f=cur;for(const d of path){const r=hintRun(T,W,H,f,+d);R.push(r);f=r.Z;K.push(hintKeys(T,W,H,r))}
+ // 文の色と 今の盤の色が ちがうグミ（先で色がかわる物）は、読む人には 別のグミに見えるので なるべく使わない
+ const now=(k,c)=>k.ids.every(id=>cur.C.get(id)===c),head=k=>Object.keys(CN).find(c=>k.t.startsWith(CN[c])),same=k=>now(k,head(k));
+ const out=k=>{const q=new Set(k.ids);return{...k,show:cur.list.filter(c=>c.ids.some(id=>q.has(id))).flatMap(c=>c.ids)}};
+ const later=(k,j)=>out({...k,at:j,t:k.k==='solve'?`あと${j+1}手で ${k.t}`:'あとで '+k.t});
+ const pos=(f,b)=>b.ids.map(id=>f.P.get(id)).join('|');
+ // この手で置いた物が（この手か、もっと先で）ほかのグミを止める壁になる。want=止まるグミの条件
+ const wall=(n,want)=>{for(let i=0;i<=n;i++)for(const c of R[i].Z.list){if(!want(c,i))continue;const b=hintWall(T,W,H,R[i],c);if(!b||b.col===c.col||!now(b,b.col)||!now(c,c.col))continue;
    if(i&&(pos(R[0].A,b)===pos(R[0].Z,b)||R.slice(0,i+1).some(q=>pos(q.Z,b)!==pos(R[0].Z,b))))continue;
-   return{k:'wall',at:i,t:`${CN[b.col]}が ${CN[c.col]}を とめる かべに なるよ`,ids:[...b.ids,...c.ids],tiles:[],a:c.ids,b:b.ids}}
-  for(const c of R[0].Z.list)if(touch(c)&&!c.stat){const w=c.cells.filter(i=>T[i]==='~'&&R[0].ev.some(e=>e.t==='syr'&&e.i===i));if(!w.length)continue;
-   const m=move(T.map((t,i)=>w.includes(i)?'.':t),W,H,R[0].A.g,+path[0],R[0].A.ids);if(c.ids.some(id=>m.ids[c.cells[c.ids.indexOf(id)]]!==id))return{k:'syrup',at:0,t:`${CN[c.col]}が みずあめで とまるよ`,ids:c.ids,tiles:w}}
-  return{...k,at:j,t:(j===1?'この手の つぎに ':j+'手さきで ')+k.t}}
- return null}
+   return out({k:'wall',at:i,t:i?`あとで ${CN[b.col]}が ${CN[c.col]}を とめるよ`:`${CN[b.col]}が ${CN[c.col]}を とめる かべに なるよ`,ids:[...b.ids,...c.ids],tiles:[],a:c.ids,b:b.ids})}return null};
+ const syrup=want=>{for(const c of R[0].Z.list)if(want(c)&&!c.stat){const w=c.cells.filter(i=>T[i]==='~'&&R[0].ev.some(e=>e.t==='syr'&&e.i===i));if(!w.length)continue;
+   const m=move(T.map((t,i)=>w.includes(i)?'.':t),W,H,R[0].A.g,+path[0],R[0].A.ids);if(c.ids.some(id=>m.ids[c.cells[c.ids.indexOf(id)]]!==id))return out({k:'syrup',at:0,t:`${CN[c.col]}が みずあめで とまるよ`,ids:c.ids,tiles:w})}return null};
+ // その壁は 本当に要るか: 壁のグミを消して 同じ道を走らせても、ほかの色が ぜんぶ そろうなら 要らない
+ const need=w=>{const q=new Set(w.b);let g=cur.g.map((v,i)=>q.has(cur.ids[i])?'.':v),ids=cur.ids.map(id=>q.has(id)?-1:id);for(const d of path){const m=move(T,W,H,g,+d,ids);g=m.g;ids=m.ids}
+  const n={},b=cur.C.get(w.b[0]);for(const c of frameOf(g,ids,W,H).list)if(c.col!=='o'&&c.col!==b)n[c.col]=(n[c.col]||0)+1;return Object.values(n).some(v=>v>1)};
+ // 先で一番だいじな事（しかけ）。J=この手の主役 のする事を先に見る
+ const big=J=>{let best=null,q=1e9;K.forEach((ks,j)=>{if(j)for(const k of ks){const n=HRANK.indexOf(k.k);if(n<0||!same(k))continue;const v=(k.ids.some(id=>J.has(id))?0:1e4)+n*100+j;if(v<q){q=v;best=[k,j]}}});return best&&later(...best)};
+ const k0=K[0].find(same)||K[0][0];
+ if(k0&&!HJOIN[k0.k])return out({...k0,at:0,t:k0.k==='solve'?'これで '+k0.t:k0.t});
+ if(k0){// くっつくだけ: くっついたグミが先でする事 → ほかのグミが先でする事 → 壁・みずあめ → くっつく事
+  const J=new Set(K[0].flatMap(k=>k.ids));const s=big(J);if(s)return s;const w=wall(R.length-1,c=>c.ids.some(id=>J.has(id)))||wall(R.length-1,()=>true);
+  if(w&&k0.k==='whole'&&!need(w))return out({...k0,at:0});return w||syrup(()=>true)||out({...k0,at:0})}
+ const j=K.findIndex(k=>k.length);if(j<0)return null;const k=K[j].find(same)||K[j][0],P=new Set(k.ids),touch=c=>c.ids.some(id=>P.has(id));
+ return wall(j,touch)||syrup(touch)||HJOIN[k.k]&&big(new Set([...cur.P].filter(([id,p])=>String(R[0].Z.P.get(id))!==String(p)).map(e=>e[0])))||later(k,j)}
 const FIT={w:undefined,q:null,no:0,good:0,bad:1e9,lim:0,g:null,ans:null,wait:[],L:null,act:0,cut:0,cutR:0,cutT:0,cutS:'',cutA:-1,
  worker(){if(this.w===undefined)try{const u=this.url=this.url||URL.createObjectURL(new Blob([`const DIRS=${JSON.stringify(DIRS)},ARW=${JSON.stringify(ARW)};${comps};${move};${solved};${fit};onmessage=e=>{const[id,T,W,H,g,r]=e.data;postMessage([id,fit(T,W,H,g,r)])}`],{type:'text/javascript'}));
    const w=this.w=new Worker(u);w.onmessage=e=>{const q=this.q;if(this.w!==w||!q||e.data[0]!==q.id)return;this.q=null;if(q.r>=this.cutR)this.cut=0;this.take(q,e.data[1]);this.pump()};w.onerror=e=>{e.preventDefault&&e.preventDefault();w.terminate();if(this.w!==w)return;this.w=null;this.q=null;this.pump()}}catch(e){this.w=null}return this.w},
@@ -1101,22 +1117,23 @@ function press(b){AU.init();const a=b.dataset.a;SFX.tap();
   close:()=>closeSheet(),undoLose:undoLose})[a]?.()}
 // ヒント: ★が減る時だけ、1回目は「もういちど おすと ヒント」の吹き出し → 2回目で使う。
 // 吹き出しは 4.5秒で引っこむが、ボタンの ふちどりが のこっている間（手をうつ・もどす・面を変えるまで）は 次の1回で使える。ゆっくり読んだ人を ふりだしにもどさない。
+// ただし 引っこんで20秒より後は 意味を忘れているので、使わずに もう一度 吹き出しを出す。0.25秒より短い間の つづけ押しも 連打とみて 使わない（吹き出しは出たまま）。
 // 「つぎへ」「やってみる」の連打が そのまま下のヒントに落ちた分は使わない。見分け方は 場所と間:
 // 前の画面でたたいていた所（24px以内）を、0.6秒より短い間で たたき続けている時だけ連打とみなす。
 // 指を動かして押した人・ひと呼吸おいた人は 待たせない。一覧から開いた面も待たせない。
-let taps=[],tapT=-1e9,guard=[],mash=false,askT=null;
+let taps=[],tapT=-1e9,guard=[],mash=false,askT=null,askAt=0,hintT=-1e9,quick=false;
 addEventListener('pointerdown',e=>{const x=e.clientX,y=e.clientY;if(e.timeStamp-tapT>600){taps=[];guard=[]}tapT=e.timeStamp;
- const b=e.target.closest&&e.target.closest('#bHint');if(b&&!b.disabled&&!RM)b.animate([{scale:1},{scale:.93,offset:.25},{scale:1.04,offset:.6},{scale:1}],{duration:220});// 使えない時も 押せた事は 指がふれた瞬間に見せる
+ const b=e.target.closest&&e.target.closest('#bHint');quick=!!b&&e.timeStamp-hintT<250;if(b)hintT=e.timeStamp;if(b&&!b.disabled&&!RM)b.animate([{scale:1},{scale:.93,offset:.25},{scale:1.04,offset:.6},{scale:1}],{duration:220});// 使えない時も 押せた事は 指がふれた瞬間に見せる
  mash=guard.some(p=>Math.hypot(p[0]-x,p[1]-y)<=24);if(mash)guard.push([x,y]);taps.push([x,y]);if(taps.length>8)taps.shift();if(guard.length>16)guard.shift()},true);
 function hintGuard(){guard=scr==='map'?[]:taps.slice()}
-function hintAsk(on){const b=$('bHint');clearTimeout(askT);b.classList.remove('slow');b.classList.toggle('ask',!!on);b.classList.remove('mute');if(on){toastOff();$('askTx').innerHTML='もういちど おすと ヒント<small>★は 2つまでに なるよ</small>';askT=setTimeout(()=>b.classList.add('mute'),4500)}}
+function hintAsk(on){const b=$('bHint');clearTimeout(askT);b.classList.remove('slow');b.classList.toggle('ask',!!on);b.classList.remove('mute');if(on){askAt=performance.now();toastOff();$('askTx').innerHTML='もういちど おすと ヒント<small>★は 2つまでに なるよ</small>';askT=setTimeout(()=>b.classList.add('mute'),4500)}}
 // 連打とみなした時: 使わないが、押せた事と どうすれば出るかは すぐ見せる
 function hintSlow(){hintAsk(false);toastOff();const b=$('bHint');$('askTx').innerHTML='ひといき おいて おしてね<small>れんだでは つかわないよ</small>';b.classList.add('slow');askT=setTimeout(()=>b.classList.remove('slow'),1200)}
 function hintCosts(){return!G.hinted&&!G.capped&&G.used<=G.L.opt}
-function doHint(){if(performance.now()-tapT>600)mash=false;// 連打のしるしは 手が止まれば消す（キーボードや読み上げの押し方でも使える）
+function doHint(){if(performance.now()-tapT>600)mash=quick=false;// 連打のしるしは 手が止まれば消す（キーボードや読み上げの押し方でも使える）
  if(G.over||G.hint<=0||$('scrim').classList.contains('on'))return;
  if(GB.busy())return;if(mash){hintSlow();return}
- if(hintCosts()&&!(FIT.known()&&FIT.back()>0)&&!$('bHint').classList.contains('ask')){hintAsk(true);vib(8);return}
+ if(hintCosts()&&!(FIT.known()&&FIT.back()>0)&&(quick||!$('bHint').classList.contains('ask')||performance.now()-askAt>24500)){hintAsk(true);vib(8);return}
  hintAsk(false);if(G.asking)return;const g=G,c=GB.cur;g.asking=true;let slow=setTimeout(()=>{if(G===g)toast('かんがえちゅう…',6000)},180);
  FIT.ask(true,()=>{clearTimeout(slow);g.asking=false;if(G===g&&GB.cur===c&&!GB.busy()&&!G.over&&!$('scrim').classList.contains('on'))tellHint();else if(G===g&&$('toast').textContent==='かんがえちゅう…')$('toast').classList.remove('on')})}
 // 残り手数で解けない形: 何回もどすかだけ言う（回数も★も減らさない・どう動かすかは言わない）
@@ -1128,7 +1145,7 @@ function tipUndo(){if(!TIP||!TIP.back){if(TIP&&TIP.t!==TIPOK)tipOff();return}// 
  const n=FIT.known()?FIT.back():-1;tipOff();if(n>0)tip(`あと ${n}回 もどすと とけるよ`,2600,true);else if(!n)tip(TIPOK,1400)}
 function tellHint(){const n=FIT.back();if(n>0){tip(`あと ${n}回 もどすと とけるよ`,2600,true);return}
  const s=FIT.ans;if(!s||s.d<0)return;const again=G.hintAt===GB.cur;GB.arrow=s.d;
- const y=hintWhy(GB.T,GB.W,GB.H,GB.cur,s.p),say=y?y.t:`あと${s.n}手で とけるよ`;if(y){const c=GB.cur,q=new Set(y.ids);GB.why={c,tiles:y.tiles,sets:c.list.map(k=>k.cells.filter(i=>q.has(c.ids[i]))).filter(k=>k.length)}}
+ const y=hintWhy(GB.T,GB.W,GB.H,GB.cur,s.p),say=y?y.t:`あと${s.n}手で とけるよ`;if(y){const c=GB.cur,q=new Set(y.show);GB.why={c,tiles:y.tiles,sets:c.list.map(k=>k.cells.filter(i=>q.has(c.ids[i]))).filter(k=>k.length)}}
  if(again){tip(say,4500);return}// 同じ盤で もう一度おすと（ただ）同じ理由を もう一度
  G.hintAt=GB.cur;G.hint--;G.hinted=true;GB.lean.d=s.d;GB.lean.tgt=.5;setTimeout(()=>GB.lean.tgt=0,260);hud();tip(say,4500)}
 // 指チュートリアル

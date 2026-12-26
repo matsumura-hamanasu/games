@@ -1869,14 +1869,32 @@ function canNext(k){if(k.why!='fall'&&k.why!='heavy'||!k.r||k.side!=1)return fal
 const TIP_HOP='つながっていない橋へ、うつっても いいよ';
 // a bridge is up already that hangs together with nothing he starts on: then telling him about such bridges is no news
 function apart(){const id=i=>{const [x,y]=S.pegs[i],b=S.blocks.findIndex(b=>Math.abs(b.y-y)<2&&x>=b.x-1&&x<=b.x+b.w+1);return b<0?i:'b'+b},seen=new Set(['b0']);for(let k=0;k<=placed.length;k++)for(const p of placed)if(seen.has(id(p.a))||seen.has(id(p.b))){seen.add(id(p.a));seen.add(id(p.b))}return placed.some(p=>!seen.has(id(p.a)))}
+// ---- is a line true for these bridges? ----
+// fixScan has tried what one change does here; the answer itself is known without trying. W: the changes that win, done: all of them were tried
+const TIP_FLAG='旗から ぎゃくに、道を考えてみよう',TIP_MIX='橋の組み合わせを、変えてみよう',NEAR={col:'おしい！ 橋は そのままで、グミだけ 変えよう',here:'おしい！ この橋を なおせば、わたれるよ',other:'おしい！ ほかの橋の ほうを、なおしてみよう',add:'おしい！ のこったグミを 1本 つなごう',one:'おしい！ 橋を 1本 なおせば、わたれるよ',far:'思いきって、道ごと 変えてみよう'};
+function fixNow(){const l=canonRopes(S,placed.map(p=>[p.a,p.b,p.type])),f=fixOf(l),s=S.sol&&S.sol.length?oneStep(l,canonRopes(S,S.sol)):null;return {W:s?[s,...f.W]:f.W,done:f.done}}
+function tipPair(k){if(k.a!=null)return [k.a,k.b];if(!k.r)return null;const n=k.r.nodes;return [pegAt(n[0]),pegAt(n[n.length-1])]}
+// true / false: this line speaks of a change that wins / that does not. null: it is no such line
+function tipTrue(t,k,W){const x=tipPair(k),me=w=>!!x&&w.at.some(q=>isPair(q,x[0],x[1])),any=f=>W.some(f);
+ if(t==TIP.swap||t==NEAR.col)return any(w=>w.k=='swap'||w.k=='col');if(t==TIP.kind)return any(w=>(w.k=='swap'||w.k=='col')&&me(w));
+ if(t==TIP.other||t==NEAR.other)return !!x&&any(w=>w.k!='add'&&!me(w));if(t==TIP.rest||t==NEAR.add||t.startsWith('この橋の先に'))return any(w=>w.k=='add');
+ if(t==TIP.peg)return any(w=>w.np);if(t==TIP.link)return any(w=>w.k=='end'&&!w.np);if(t==NEAR.one)return !x&&any(w=>w.k!='add'&&w.k!='swap');
+ if(t==NEAR.here)return any(w=>w.k!='swap'&&me(w));if(!x||/ぎゃくに|組み合わせ|旗まで進める|この先へ進める|道ごと|赤い丸|残ったあめ|先に わたる所|うつっても|数字くぎ|ハートの橋|のばすほど|たるむよ/.test(t))return null;
+ return any(w=>w.k!='swap'&&me(w))}
+// the lines for this loss, only those that are not known to be wrong. first: the first loss of its kind, base is kept unless it is wrong
+function tipSure(L,k,base,first){if(noStart(k))return L;const F=fixNow(),W=F.W,on=t=>tipTrue(t,k,W);
+ if(W.length){const Y=[...L,NEAR.here,NEAR.col,NEAR.other,NEAR.add,NEAR.one].filter(on);if(first&&on(base)==null)Y.unshift(base);if(Y.length)return [...Y,TIP_FLAG]}
+ if(first)return L;const s=S.sol||[],off=placed.filter(p=>!s.some(q=>isPair(q,p.a,p.b))).length,sure=t=>t==TIP.swap||t==TIP.rest||t==TIP.peg||t==TIP.link||on(t)==null;
+ // one change is not enough (all tried), or not known yet: nothing is said about which bridge
+ const Y=L.filter(sure);if(F.done&&off>1)Y.unshift(NEAR.far);if(!Y.includes(TIP_MIX))Y.push(TIP_MIX);return Y}
 function tipList(k,base){if(noStart(k))return TIP_START;const L=[],split=canSplit(k),n=placed.length,I=ideas.get(S)||{},any=Object.keys(stock).some(hasStock);
  if(I.num&&!placed.some(p=>S.num[p.a]!=null||S.num[p.b]!=null?!w.ropes.some(r=>r.rode&&isPair([p.a,p.b],pegAt(r.nodes[0]),pegAt(r.nodes[r.nodes.length-1]))):false))L.push('数字くぎには、わたらない橋も いるよ');if(I.heart)L.push('ハートの橋は、わたらなくても いいよ');if(I.hop&&!apart())L.push(TIP_HOP);
  L.sort((a,b)=>(tipMem.n[a]||0)-(tipMem.n[b]||0));L.unshift(base);if(split)L.push('長い橋1本より、短い橋2本で つないでみよう','グミは のばすほど、細くて 切れやすいよ');if(any&&canNext(k))L.push('この橋の先に、もう1本 つないでみよう');
  if(k.why=='spike'&&k.on&&k.on.length)L.push('グミンが乗ると、橋は もっと たるむよ');
  for(const t of tipFit())if(t!=TIP.rest||!split)L.push(t);
  if(n>1&&otherOff(k))L.push(TIP.other);
- L.push('旗から ぎゃくに、道を考えてみよう');return L.filter((t,i)=>L.indexOf(t)==i)}
-function tipPick(kind,k,base){if(!solo()||!base)return base;try{if(!tipMem||tipMem.S!==S)tipMem={S,n:{},kind:{},all:0,last:'',most:0};const M=tipMem;M.most=Math.max(M.most,placed.length);const L=tipList(k,base),again=M.kind[kind]||M.all>1;M.kind[kind]=1;M.all++;
+ L.push(TIP_FLAG);return L.filter((t,i)=>L.indexOf(t)==i)}
+function tipPick(kind,k,base){if(!solo()||!base)return base;try{if(!tipMem||tipMem.S!==S)tipMem={S,n:{},kind:{},all:0,last:'',most:0};const M=tipMem;M.most=Math.max(M.most,placed.length);const again=M.kind[kind]||M.all>1,L=tipSure(tipList(k,base),k,base,!again);M.kind[kind]=1;M.all++;if(!again&&!L.includes(base))base=L[0];
  // least used first; the order of the list decides between equals.
  let t=base;if(again||M.last==base)t=L.filter(q=>q!=M.last).map((q,i)=>[M.n[q]||0,i,q]).sort((a,b)=>a[0]-b[0]||a[1]-b[1])[0][2];
  M.n[t]=(M.n[t]||0)+1;M.last=t;return t}catch(e){return base}}
@@ -2002,7 +2020,7 @@ function pegAt(n){return S.pegs.findIndex(p=>Math.abs(p[0]-n.x)<.5&&Math.abs(p[1
 function ropeIds(){return w.ropes.map(r=>[pegAt(r.nodes[0]),pegAt(r.nodes[r.nodes.length-1]),r.type])}
 function physWorker(){if(planWk!==null)return planWk;try{const src=document.getElementById('physSrc').textContent;
  planWk=new Worker(URL.createObjectURL(new Blob([src+"\n"+loseScan+"\n"+ideaScan+"\n"+crossScan+"\n"+brkScan+"\n"+steepScan+"\n"+placeRun+"\n"+inSol+"\n"+stopScan+"\n"+planRun+"\nonmessage=e=>{if(e.data.idea){let i=null;try{i=ideaScan(e.data.S)}catch(q){}postMessage({id:e.data.id,idea:i});return}const ls=e.data.lose;if(ls){const l=loseScan(canonWorld(e.data.S,e.data.ropes),ls.smooth,ls.noGrip);postMessage({id:e.data.id,lose:l});if(!l&&!ls.steep){let b=null;try{b=brkScan(e.data.S,e.data.ropes,ls.smooth,ls.noGrip)}catch(q){}postMessage({id:e.data.id,brk:b})}let x=null;if(!ls.steep&&!ls.stop)try{x=crossScan(e.data.S,e.data.ropes,ls.smooth,ls.noGrip,l);if(x&&inSol(e.data.S,e.data.ropes,x.x))x=null}catch(q){}postMessage({id:e.data.id,cross:x});return}planRun(e.data.S,e.data.ropes,e.data.one,r=>postMessage({id:e.data.id,r:{...r,more:1}}),r=>postMessage({id:e.data.id,r}))}"],{type:'text/javascript'})));
- planWk.onmessage=e=>{if('idea' in e.data){const s=ideaJobs[e.data.id];delete ideaJobs[e.data.id];if(s)ideas.set(s,e.data.idea);return}if('lose' in e.data){const r=loseJobs[e.data.id];if(r)r.lose=e.data.lose;return}if('brk' in e.data){const r=loseJobs[e.data.id];if(r){r.brk=e.data.brk;brkLate(r)}return}if('cross' in e.data){const r=loseJobs[e.data.id];delete loseJobs[e.data.id];if(r){r.cross=e.data.cross||r.stop||null;crossLate(r);if(steepQ&&r===runRes&&state=='fail'&&!resShown)failSay(steepQ)}return}const j=planJobs[e.data.id];if(j&&e.data.r.more){j.base=e.data.r;planLate(j);return}delete planJobs[e.data.id];if(j)planDone(j,e.data.r)};
+ planWk.onmessage=e=>{if('idea' in e.data){const s=ideaJobs[e.data.id];delete ideaJobs[e.data.id];if(s)ideas.set(s,e.data.idea);return}if('lose' in e.data){const r=loseJobs[e.data.id];if(r)r.lose=e.data.lose;return}if('brk' in e.data){const r=loseJobs[e.data.id];if(r){r.brk=e.data.brk;brkLate(r)}return}if('cross' in e.data){const r=loseJobs[e.data.id];delete loseJobs[e.data.id];if(r){r.cross=e.data.cross||r.stop||null;crossLate(r);if(r===runRes&&state!='build')askFix(ropeIds());if(steepQ&&r===runRes&&state=='fail'&&!resShown)failSay(steepQ)}return}const j=planJobs[e.data.id];if(j&&e.data.r.more){j.base=e.data.r;planLate(j);return}delete planJobs[e.data.id];if(j)planDone(j,e.data.r)};
  planWk.onerror=()=>{planWk=false;const js=Object.values(planJobs);planJobs={};if(planWait)for(const j of js)planHere(j)}}catch(e){planWk=false}return planWk}
 function planDone(j,r){if(j.gen!=planGen)return;if(j.used){Object.assign(j.used,{steep:r.steep,many:r.many});steepLate(j.used);if(r.stop){const u=j.used;const same=u.smooth===r.stop.smooth&&JSON.stringify(u.noGrip)==JSON.stringify(r.stop.noGrip);u.stop=u.cross=same?r.stop:{...r.stop,far:1,f:u.lose?Math.max(1,u.lose.at-24):0};crossLate(u)}}planMem.set(j.key,r);if(j.cb)j.cb(r)}
 // the reason came after the loss but before the sheet: the bridge and the words of the sheet use it
@@ -2014,7 +2032,7 @@ const planKey=(c,one)=>(one?'':'mp')+JSON.stringify(c);
 function planAsk(ropes,cb){const c=canonRopes(S,ropes),one=solo(),key=planKey(c,one),m=planMem.get(key);if(m){cb&&cb(m);return}
  const same=Object.values(planJobs).find(j=>j.key==key&&j.gen==planGen);if(same){if(cb){same.cb=cb;planLate(same)}return same}
  const j={key,ropes:c,gen:planGen,cb,one},wk=physWorker();if(!wk){if(cb)planHere(j);return}
- const id=++planId;planJobs[id]=j;try{wk.postMessage({id,S:JSON.parse(JSON.stringify(S)),ropes:c,one})}catch(e){delete planJobs[id];if(cb)planHere(j)}}
+ fixStop();const id=++planId;planJobs[id]=j;try{wk.postMessage({id,S:JSON.parse(JSON.stringify(S)),ropes:c,one})}catch(e){delete planJobs[id];if(cb)planHere(j)}}
 // ---- a run that is known to be lost (plan() at GO) and gets stuck: do not wait out the 6 s of the rule ----
 // The same steps are run ahead once to see how it ends. at: the step from which nothing new happens (no way forward any more; a bridge
 // breaking right then is still seen) plus a short look (a stop is shown standing still for about 0.55 s, or it reads as cut off); i: who slides. Never asked for a won run, and only for a player alone: vs and co-op keep their timing.
@@ -2111,13 +2129,38 @@ function ideaScan(S){const R=canonRopes(S,S.sol),w=canonWorld(S,R);if(plan(w).re
  if(!won)return null;const id=i=>{const [x,y]=S.pegs[i],b=S.blocks.findIndex(b=>Math.abs(b.y-y)<2&&x>=b.x-1&&x<=b.x+b.w+1);return b<0?i:'b'+b},on=R.filter((_,i)=>at[i]&&at[i][1]-at[i][0]>=20),seen=new Set(['b0']);
  for(let k=0;k<=on.length;k++)for(const [a,b] of on)if(seen.has(id(a))||seen.has(id(b))){seen.add(id(a));seen.add(id(b))}
  const off=R.filter((_,i)=>!at[i]);return {num:!!S.num&&off.some(q=>S.num[q[0]]!=null||S.num[q[1]]!=null),heart:(S.link||[]).some(l=>off.some(q=>l.includes(q[0])&&l.includes(q[1]))),hop:!seen.has('b'+(S.blocks.length-1))}}
+// ---- one change away from a win? (the advice of the sheet, los8.js) ----
+// How two sets of bridges (canonRopes) differ when it is by one change: k: col (another kind), swap (two kinds changed over), end (one end on another peg),
+// off, add; at: the bridges of l it is about; np: it needs a peg that had no bridge. null = the same, or more than one change
+function oneStep(l,m){const eq=(p,q)=>p[0]==q[0]&&p[1]==q[1],has=(L,q)=>L.some(p=>eq(p,q)&&p[2]==q[2]),A=l.filter(q=>!has(m,q)),B=m.filter(q=>!has(l,q)),used=new Set(l.flatMap(q=>[q[0],q[1]])),r=(k,at)=>({k,at:at.map(q=>[q[0],q[1]]),np:B.some(q=>!used.has(q[0])||!used.has(q[1]))});
+ if(!A.length&&B.length==1)return r('add',[]);if(A.length==1&&!B.length)return r('off',A);
+ if(A.length==1&&B.length==1)return eq(A[0],B[0])?r('col',A):[0,1].some(i=>B[0].includes(A[0][i]))&&A[0][2]==B[0][2]?r('end',A):null;
+ if(A.length==2&&B.length==2){const z=B.findIndex(q=>eq(q,A[0]));return z>=0&&eq(B[1-z],A[1])&&B[z][2]==A[1][2]&&B[1-z][2]==A[0][2]?r('swap',A):null}return null}
+// every bridge set one change away from l that GO would take, tried with the original rules (who wins is settled there, see plan()). The likely ones first, so that a
+// slow phone has something early. put({n: how many are tried, w: a change that wins, done}); from: go on after an earlier try. Never tells the player which peg
+function fixScan(S,l,from,ms,put){const t0=Date.now();l=canonRopes(S,l);const N=S.pegs.length,ty=Object.keys(S.stock||S.budget||{}),C=[],key=new Set(),sol=canonRopes(S,S.sol||[]),same=(p,q)=>p[0]==q[0]&&p[1]==q[1];
+ const ok=m=>{const n={};if(!m.length||m.some((q,z)=>q[0]==q[1]||!ropeOk(S,q[0],q[1],q[2])||m.some((p,k)=>k<z&&same(p,q))||crossBad(S,q[0],q[1],m.slice(0,z))))return false;
+   if(S.stock)for(const q of m)if((n[q[2]]=(n[q[2]]||0)+1)>(S.stock[q[2]]||0))return false;return budgetOk(S,m)&&numBad(S,m)==null&&!linkBad(S,m)};
+ const add=(m,s)=>{m=canonRopes(S,m);const k=JSON.stringify(m);if(!key.has(k)&&ok(m)){key.add(k);C.push([s-m.filter(q=>sol.some(p=>same(p,q))).length*2,m])}},put1=(z,q)=>l.map((o,k)=>k==z?q:o);
+ l.forEach((q,z)=>{for(const t of ty)if(t!=q[2])add(put1(z,[q[0],q[1],t]),0);for(let y=z+1;y<l.length;y++)if(l[y][2]!=q[2])add(l.map((o,k)=>k==z?[o[0],o[1],l[y][2]]:k==y?[o[0],o[1],q[2]]:o),0);add(l.filter((_,k)=>k!=z),0);
+  for(let p=0;p<N;p++){if(p!=q[1])add(put1(z,[q[0],p,q[2]]),1);if(p!=q[0])add(put1(z,[p,q[1],q[2]]),1)}});
+ for(let a=0;a<N;a++)for(let b=a+1;b<N;b++)for(const t of ty)add([...l,[a,b,t]],3);
+ C.sort((p,q)=>p[0]-q[0]);for(let n=from;n<C.length;n++){if(Date.now()-t0>ms){put({n,end:1});return}let w=null;if(simulate(canonWorld(S,C[n][1]),false).res=='win')w=oneStep(l,C[n][1]);put({n:n+1,w})}put({n:C.length,done:1})}
+// It has a worker of its own, which works only while a lost run is shown: started after the plan and the scans of that run are done, thrown away as soon as another
+// plan is asked for. So GO never waits for it. What was found stays, and the same bridges tried again go on from there. No worker: nothing is tried
+let fixWk=null,fixUrl='',fixS=null;const fixMem=new Map(),FIX_MS=5000;
+function fixOf(l){const k=JSON.stringify(canonRopes(S,l));if(fixS!==S){fixS=S;fixMem.clear()}if(!fixMem.has(k))fixMem.set(k,{n:0,W:[],done:0});return fixMem.get(k)}
+function fixGot(f,m){f.n=m.n;if(m.w)f.W.push(m.w);if(m.done)f.done=1}
+function fixStop(){if(fixWk){fixWk.terminate();fixWk=null}}
+function askFix(l){fixStop();if(!solo()||!planWk)return;const f=fixOf(l);if(f.done)return;try{fixUrl=fixUrl||URL.createObjectURL(new Blob([document.getElementById('physSrc').textContent+"\n"+oneStep+"\n"+fixScan+"\nonmessage=e=>fixScan(e.data.S,e.data.l,e.data.n,e.data.ms,m=>postMessage(m))"],{type:'text/javascript'}));
+ const k=fixWk=new Worker(fixUrl);k.onmessage=e=>{fixGot(f,e.data);if((e.data.done||e.data.end)&&fixWk===k)fixStop()};k.onerror=()=>{if(fixWk===k)fixStop()};k.postMessage({S:JSON.parse(JSON.stringify(S)),l,n:f.n,ms:FIX_MS})}catch(e){fixStop()}}
 let runRes=null,runF=0;const loseJobs={};
 const solo=()=>mode=='stage'||mode=='daily';
-function askLose(r,ropes){if(!solo()||r.res=='win'||'lose' in r)return;r.lose=null;
+function askLose(r,ropes){if(!solo()||r.res=='win')return;if('lose' in r){askFix(ropes);return}r.lose=null;
  if(planWk){const id=++planId;loseJobs[id]=r;try{planWk.postMessage({id,S:JSON.parse(JSON.stringify(S)),ropes:canonRopes(S,ropes),lose:{smooth:r.smooth,noGrip:r.noGrip,steep:!!r.steep,stop:!!r.stop}});return}catch(e){delete loseJobs[id]}}
  try{r.lose=loseScan(canonWorld(S,ropes),r.smooth,r.noGrip)}catch(e){}}
 function loseNow(why){const l=runRes&&runRes.lose;return !!l&&!runWins&&l.why==why&&runF>=l.at&&solo()}
-let planS=null;function planReset(stg){planGen++;planJobs={};if(stg!==planS){planS=stg;planMem.clear()}}
+let planS=null;function planReset(stg){if(stg!==planS)fixStop();planGen++;planJobs={};if(stg!==planS){planS=stg;planMem.clear()}}
 // ask early: a moment after the last change, once the static rules allow GO
 function planSoon(){clearTimeout(planT);if(!placed.length)return;planT=setTimeout(()=>{if(state!='build'||view!='play'||drag)return;const l=ropeIds();if(numBad(S,l)!=null||linkBad(S,l))return;planAsk(l)},180)}
 function startRun(){clearTimeout(planT);const l=ropeIds(),cw=canonWorld(S,l),old=w.ropes,oc=chars(w),g0=performance.now();

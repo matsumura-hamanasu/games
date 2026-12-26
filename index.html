@@ -256,7 +256,30 @@ html.hasday:not(.back) .ggfb-fab{top:calc(env(safe-area-inset-top,0px) + 2px)!im
 @container (min-aspect-ratio:2.95){#list .g:is(:not(.s),.solo>*):not(.w)[data-game=gummy-stick] img{position:absolute;inset:-2.76cqh auto auto calc(50% - 147.5cqh);width:295cqh;height:110.6cqh;-webkit-mask-image:linear-gradient(90deg,#0000,#000 6%,#000 94%,#0000);mask-image:linear-gradient(90deg,#0000,#000 6%,#000 94%,#0000)}}
 /* 低い小カードも、黄が半分だけ左に出る形（比 1.35 以上）では、少し小さくして黄から緑までを全部入れる */
 @container (min-aspect-ratio:1.35){#list:not(.solo) .g.s:not(.up):not(.w)[data-game=gummy-stick] img{--f:.581;--h:max(64px,100cqh - 24px);height:var(--h);top:0;object-position:clamp(100cqw - var(--w),50cqw - var(--f)*var(--w),0px) 0}}}
-@media (prefers-reduced-motion:reduce){.bears svg,.sndm p{animation:none}.snd span,.g,.day a.d,.me button,.share button,.box>summary .chev{transition:none}}
+/* 押したあと、次の画面が出るまで（.op）。すぐ沈んだまま保ち、字と点は少し待ってから出す（速い回線でちらつかせない）。
+   字は絵の下の帯・ボタンの中に重ねるだけで、並びも大きさも動かさない */
+.g.op{transform:scale(.97);box-shadow:0 1px 0 var(--line)}
+.g.rec.op{box-shadow:0 0 0 3px var(--ac),0 3px 0 var(--ac-d)}
+.g.op .go{position:relative;transform:translateY(2px);background:var(--ac-d);box-shadow:none}
+.g.op .go.q{background:#ffe6ef;box-shadow:inset 0 0 0 2px var(--line)}
+.day a.d.op{position:relative;transform:scale(.97);background:#ffe6ef;box-shadow:inset 0 0 0 2px var(--line)}
+.g.op .pic::after,.day .op small::after{content:"ひらいています";animation:opin .08s var(--opw,.3s) both}
+.g.op .pic::after{position:absolute;inset:auto 0 0;height:32px;background:var(--ink);color:#fff;font-size:14px;font-weight:800;line-height:32px;text-align:center;white-space:nowrap}
+.g.s.op .pic::after{height:24px;font-size:12px;line-height:24px}
+@media (orientation:landscape) and (max-height:500px) and (max-width:639px){.g.s.op .pic::after{font-size:11px}}
+.day .op small{position:relative;animation:opout .08s var(--opw,.3s) both}
+.day .op small::after{position:absolute;left:0;top:0;color:var(--ac-d);font-weight:800}
+.g.op .go,.day .op .i{--dot:#fff;animation:opout .08s var(--opw,.3s) both}
+.g.op .go.q,.day .op .i{--dot:var(--ac-d)}
+.day .op .i{position:relative}
+.g.op .go::after,.day .op .i::after{content:"";position:absolute;inset:0;margin:auto;width:28px;height:16px;--c:radial-gradient(circle closest-side,var(--dot) 92%,#0000);background:var(--c) 0 50%/7px 7px,var(--c) 50% 50%/7px 7px,var(--c) 100% 50%/7px 7px;background-repeat:no-repeat;animation:opin .08s var(--opw,.3s) both,opdot 1s var(--opw,.3s) ease-in-out infinite}
+.day .op .i::after{width:18px;height:12px;background-size:5px 5px}
+@keyframes opin{from{opacity:0}}
+@keyframes opout{to{color:transparent}}
+@keyframes opdot{0%,60%,100%{background-position:0 50%,50% 50%,100% 50%}15%{background-position:0 0,50% 50%,100% 50%}30%{background-position:0 50%,50% 0,100% 50%}45%{background-position:0 50%,50% 50%,100% 0}}
+@media (prefers-reduced-motion:reduce){.bears svg,.sndm p{animation:none}.snd span,.g,.day a.d,.me button,.share button,.box>summary .chev{transition:none}
+/* 動きなし: 点ははねず、字は同じ頃にぱっと出る */
+.g.op .pic::after,.g.op .go,.day .op small,.day .op small::after,.day .op .i{animation-duration:1ms}.g.op .go::after,.day .op .i::after{animation:opin 1ms var(--opw,.3s) both}}
 </style>
 <script src="net/mqtt.min.js"></script><script src="net/feedback.js" defer></script><script src="net/transfer.js" defer></script></head>
 <body>
@@ -267,6 +290,7 @@ html.hasday:not(.back) .ggfb-fab{top:calc(env(safe-area-inset-top,0px) + 2px)!im
 </header>
 <button type="button" class="snd" id="snd" aria-label="友だちに送る"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 7.5L12 3.5l4 4M5 12v6.5a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5V12"/></svg></span></button>
 <div class="sndm" role="status" aria-live="polite"><p class="jp" id="sndm"></p></div>
+<div role="status" aria-live="polite" id="ops" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></div>
 <main><div class="wrap">
   <section class="day" id="day" aria-labelledby="dayh" hidden></section>
   <div class="list" id="list"></div>
@@ -422,6 +446,28 @@ const clr=()=>{if(down){down.classList.remove('down');down=null}};
 list.addEventListener('pointerdown',e=>{const a=e.target.closest('.g');if(!a)return;clr();down=a;a.classList.add('down')});
 ['pointerup','pointercancel','pointerleave'].forEach(t=>list.addEventListener(t,clr));
 addEventListener('scroll',clr,{passive:true});
+/* 押したあと、次の画面が出るまで「ひらいています」。リンクの動きはそのままで、見た目だけ足す（別タブで開く押し方では出さない）。
+   同じカードの2度押しは、読みこみをやり直させないように止める。別のカードを押したら、そちらに移る。
+   ふつうに戻すのは、戻ってきた時・読みこみをやめた時・10秒たっても開かない時 */
+/* 往復は短いのに太さが足りない回線（通信制限中など）では、字が出る前に次のページへ切りかわり、画面がそのまま止まる。
+   端末の見立てか、この一覧の読みこみが遅かった時（いちばん速い1本でも250KB/秒より下）は、待たずに字を出す */
+const slow=()=>{try{
+ const c=navigator.connection;if(c&&(/2g|3g/.test(c.effectiveType)||c.downlink<1.5))return true;
+ const v=[...performance.getEntriesByType('navigation'),...performance.getEntriesByType('resource')].filter(r=>r.transferSize>9000&&r.responseStart>0).map(r=>r.transferSize/Math.max(1,r.responseEnd-r.responseStart));
+ return v.length>0&&Math.max(...v)<250}catch(e){return false}};
+let op=null,opT=0,opN=0,opAt=0;const ops=document.getElementById('ops');
+const opOff=()=>{clearTimeout(opT);if(op){op.classList.remove('op');op.removeAttribute('aria-busy')}op=null;ops.textContent=''};
+document.addEventListener('click',e=>{
+ const a=e.target.closest&&e.target.closest('#list a.g,#day a.d');
+ if(!a||e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+ if(a===op&&(window.navigation||e.timeStamp-opAt<2000)){e.preventDefault();return}
+ opOff();op=a;opN++;opAt=e.timeStamp;a.style.setProperty('--opw',slow()?'0s':'.3s');a.classList.add('op');a.setAttribute('aria-busy','true');
+ ops.textContent=a.querySelector('h2,b').textContent+'をひらいています';
+ opT=setTimeout(opOff,10000)});
+addEventListener('pageshow',opOff);
+addEventListener('keydown',e=>{if(e.key==='Escape')opOff()});
+/* ブラウザの「中止」。押しなおした時の、前の読みこみの中止では消さない */
+if(window.navigation&&navigation.addEventListener)navigation.addEventListener('navigate',e=>{const n=opN;if(op&&e.signal)e.signal.addEventListener('abort',()=>{if(n===opN)opOff()})});
 /* 友だちに送る。共有シート → だめならコピー → それもだめならリンクの字を見せる。
    入口は2つ（ヘッダーの丸ボタンと下の説明の中）で処理は1つ。結果は押したボタンのそばの out に出す */
 const shr=document.getElementById('shr'),snd=document.getElementById('snd'),shrs=document.getElementById('shrs'),sndm=document.getElementById('sndm');let shrT=0,shrAt=0;

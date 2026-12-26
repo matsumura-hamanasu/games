@@ -2096,11 +2096,19 @@ function drawMap(){
 }
 
 /* ================= balloon ================= */
+const BKT={r:1.6,y:.3};
 const balloon=new THREE.Group();{
   const env=new THREE.Mesh(geoS,gm(0xff4f86,.92));env.scale.set(5,5.6,5);env.position.y=8;balloon.add(env);
   for(let i=0;i<6;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(1,16,12,i/6*Math.PI*2,.25),gm(0xffffff,.95));s.scale.set(5.05,5.65,5.05);s.position.y=8;balloon.add(s);}
-  const bk=new THREE.Mesh(geoB,mat(0xffd23f));bk.scale.set(3.2,1.1,3.2);bk.position.y=-.2;balloon.add(bk);
-  for(const[x,z]of[[-1.4,-1.4],[1.4,-1.4],[-1.4,1.4],[1.4,1.4]]){const r=new THREE.Mesh(geoC,mat(0xffffff));r.scale.set(.05,4,.05);r.position.set(x*1.1,2.6,z*1.1);r.rotation.z=x*.08;r.rotation.x=-z*.08;balloon.add(r);}
+  // かご: 上のあいた丸いかご（周100。前は黄色い箱の上の面が、画面の下半分をふさいでいた）。半径と ふちの高さは game7.js の flyCam も使う
+  const tex=(w,h,rx,ry,draw)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'));const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);return t;};
+  const phg=(t,side)=>new THREE.MeshPhongMaterial({map:t,shininess:40,side:side||THREE.FrontSide,emissive:0x3a2410});
+  const wv=tex(64,64,14,3,g=>{g.fillStyle='#c97f2c';g.fillRect(0,0,64,64);for(const[x,y]of[[0,0],[32,32]]){g.fillStyle='#ffc861';g.fillRect(x+2,y+3,28,26);g.fillStyle='#ffdf98';g.fillRect(x+2,y+6,28,6);}for(const[x,y]of[[32,0],[0,32]]){g.fillStyle='#eda53f';g.fillRect(x+3,y+2,26,28);g.fillStyle='#ffc56a';g.fillRect(x+7,y+2,6,28);}});
+  const tub=new THREE.Mesh(new THREE.CylinderGeometry(BKT.r,BKT.r*.8,1.1,28,1,true),phg(wv,THREE.DoubleSide));tub.position.y=BKT.y-.55;balloon.add(tub);
+  const fl=new THREE.Mesh(new THREE.CylinderGeometry(BKT.r*.82,BKT.r*.8,.08,20),new THREE.MeshLambertMaterial({color:0xc98236}));fl.position.y=BKT.y-1.08;balloon.add(fl);
+  const st=tex(64,16,18,1,g=>{g.fillStyle='#fff';g.fillRect(0,0,64,16);g.fillStyle='#ff5f98';g.beginPath();g.moveTo(0,0);g.lineTo(32,0);g.lineTo(48,16);g.lineTo(16,16);g.fill();});
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(BKT.r,.075,10,48),phg(st));rim.material.emissive.setHex(0x331a22);rim.rotation.x=Math.PI/2;rim.position.y=BKT.y;balloon.add(rim);
+  for(let i=0;i<4;i++){const a=Math.PI/4+i*Math.PI/2,r=new THREE.Mesh(geoC,mat(0xffffff));r.scale.set(.028,4.2,.028);r.position.set(Math.cos(a)*(BKT.r+.12),BKT.y+2.1,Math.sin(a)*(BKT.r+.12));r.rotation.order='YXZ';r.rotation.y=-a;r.rotation.z=-.06;balloon.add(r);}
 }
 S.add(balloon);balloon.visible=false;
 
@@ -2116,19 +2124,19 @@ function resetActors(){
   Object.assign(P,{x:0,y:60,z:0,vy:0,hp:100,alive:true,crouch:false,guns:[null,null],cur:0,heals:0,kills:0,dmg:0,hs:0,phase:'fly',vx:0,vz:0,rel:0,heal:0,gy:0,deadT:0,lastHit:null,rank:0,t0:0});
   K.cr.set(0);P.cr=0;
   for(const b of BOTS){S.remove(b.g);Object.assign(b,{x:0,y:60,z:0,vy:0,vx:0,vz:0,hp:100,alive:true,cr:0,guns:[null,null],cur:0,heals:0,kills:0,dmg:0,hs:0,phase:'fly',wob:0,fl:0});
-    Object.assign(b.ai,{st:'loot',tgt:null,vis:false,lt:-99,react:0,warm:0,fireCd:0,burst:0,goal:null,path:[],gk:'',cov:null,covT:-9,ph:'go',pt:0,wc:0,rel:0,heal:0,item:null,ignore:new Set(),heard:-9,rush:0});
+    Object.assign(b.ai,{st:'loot',tgt:null,vis:false,lt:-99,react:0,warm:0,fireCd:0,burst:0,goal:null,path:[],gk:'',cov:null,covT:-9,ph:'go',pt:0,wc:0,rel:0,heal:0,item:null,ignore:new Set(),heard:-9,rush:0,prov:false});
     b.gunT='x';setBotGun(b);b.g.visible=false;b.umb.visible=false;S.add(b.g);A.push(b);}
 }
 function start(){
   ac();loops();sfx('tap');vib(15);
   for(const o of dnums)o.el.remove();dnums.length=0;feedEl.innerHTML='';PINGS.length=0;
   for(const p of parts)S.remove(p.m);parts.length=0;
-  resetActors();scatterLoot();zoneReset();
+  resetActors();flyOut();scatterLoot();zoneReset();
   const th=Math.random()*Math.PI*2,R0=ISL+34,off=(Math.random()-.5)*50;
   route={x0:Math.cos(th)*R0-Math.sin(th)*off,z0:Math.sin(th)*R0+Math.cos(th)*off,x1:-Math.cos(th)*R0-Math.sin(th)*off,z1:-Math.sin(th)*R0+Math.cos(th)*off,t:0};
   route.len=Math.hypot(route.x1-route.x0,route.z1-route.z0);
   for(const b of BOTS){b.ai.jumpAt=.12+Math.random()*.74;}
-  P.yaw=Math.atan2(-(route.x1-route.x0),-(route.z1-route.z0));P.pitch=-.35;
+  P.yaw=Math.atan2(-(route.x1-route.x0),-(route.z1-route.z0));P.pitch=VW()>VH()?-.55:-.45;   // 始めの向き: 進む先の町が、地図の下に広く見える
   state='play';gameT=0;T=T||0;
   ['title','over','pz','how','set'].forEach(close);$('hud').hidden=false;
   balloon.visible=true;$('mm').classList.add('big');$('jo').hidden=false;setCtl(false);
@@ -2138,7 +2146,7 @@ function start(){
 }
 function setCtl(on){['fire','ads','crh','jump','rel','heal','slots','sbase'].forEach(i=>$(i).hidden=!on);$('cross').classList.toggle('off',!on);}
 function jumpOut(){
-  if(P.phase!='fly')return;P.phase='fall';P.vy=-4;$('jo').hidden=true;$('mm').classList.remove('big');sfx('jumpout');vib(20);
+  if(P.phase!='fly')return;P.phase='fall';P.vy=-4;FLY.t=0;$('jo').hidden=true;$('mm').classList.remove('big');sfx('jumpout');vib(20);
   P.pitch=-.6;hint('左で行き先を調整、カサは自動で開くよ',3000);
   $('sbase').hidden=false;if(stick.id==null)stickHome();   // 隠れている間は場所が測れず、左上のすみに出ていた
 }
@@ -2173,7 +2181,7 @@ function gameOver(win){
 function pause(){if(state!='play'&&state!='dead')return;if(state=='dead')return;state='pause';firing=false;fireId=null;$('fire').classList.remove('dn2');open('pz');setLoop(windG,0);setLoop(humG,0);try{document.exitPointerLock&&document.exitPointerLock();}catch(e){}}
 // 閉じていく紙は約0.4秒 画面いっぱいに残り、そこへ置いた指を最後まで取っていた（はなすまで動けない）。遊びにもどった時点で指を下へ通す（周089）
 function resume(){if(state!='pause')return;close('pz');close('how');SH.pz.pass();SH.how.pass();state='play';last=performance.now();sfx('tap');touchBack();}
-function toTitle(){state='title';['over','pz','how'].forEach(close);$('hud').hidden=true;vm.visible=false;balloon.visible=false;$('title').hidden=false;$('vig').style.opacity=0;$('storm').style.opacity=0;setLoop(windG,0);setLoop(humG,0);
+function toTitle(){flyOut();state='title';['over','pz','how'].forEach(close);$('hud').hidden=true;vm.visible=false;balloon.visible=false;$('title').hidden=false;$('vig').style.opacity=0;$('storm').style.opacity=0;setLoop(windG,0);setLoop(humG,0);
   zoneM.visible=false;attract();showBest();}
 function attract(){
   for(const it of IT)S.remove(it.m);IT.length=0;
@@ -2326,6 +2334,26 @@ function aimAssist(dt){
     const ang=Math.hypot(a,b),lim=.06+.6/hd;if(ang<lim&&(!best||ang<best.ang)&&los(cam.position.x,cam.position.y,cam.position.z,h[4],h[5]+.2,h[6]))best={a,b,ang};}
   if(best){onTarget=true;if(firing||adsOn){const k=Math.min(1,dt*(adsOn?5:3));P.yaw+=best.a*k;P.pitch+=best.b*k*.5;clampP();}}
 }
+/* 気球の上の目線（周100）: かごのふちから少し身をのり出して、下の町を見る。動かすのは絵のカメラだけ（P.x・P.z・落ちる場所は同じ）。
+   ふちは いつも画面の下のはし近く（まん中から下へ .8）に来るように、向きに合わせてのり出す量を決める */
+const FLY={t:9,x:0,z:0,lean:0,dy:0,hd:0,fog:null};
+function flyOut(){if(FLY.fog){[S.fog.near,S.fog.far]=FLY.fog;FLY.fog=null;}FLY.t=9;FLY.lean=0;}
+function flyCam(dt){
+  const h=BKT.y,fly=P.phase=='fly';
+  if(fly){
+    const d=Math.max(.05,-P.pitch+Math.atan(.8*Math.tan(baseFov*Math.PI/360))),eh=1.7-h;
+    FLY.lean=Math.max(0,Math.min(BKT.r+.9,BKT.r-eh/Math.tan(d)));
+    FLY.x=-Math.sin(P.yaw);FLY.z=-Math.cos(P.yaw);FLY.t=9;
+    cam.position.x+=FLY.x*FLY.lean;cam.position.z+=FLY.z*FLY.lean;
+    cam.position.y+=FLY.dy=balloon.position.y-58;   // 気球のゆれに目線も乗る（ふちが上下しない）
+    if(!FLY.fog)FLY.fog=[S.fog.near,S.fog.far];
+  }else if(P.phase=='fall'&&FLY.t<1.4&&route){   // とびおり: のり出した所から、進んでいく気球を下に見送って、体の真上へもどる（かごの中をすりぬけて見えない）
+    FLY.t+=dt;const a=Math.min(1,FLY.t/.16),u=Math.max(0,Math.min(1,(FLY.t-.5)/.9)),b=u*u*(3-2*u),q=1.2*a*(2-a)/route.len;
+    cam.position.x+=(FLY.x*FLY.lean-(route.x1-route.x0)*q)*(1-b);cam.position.z+=(FLY.z*FLY.lean-(route.z1-route.z0)*q)*(1-b);cam.position.y+=FLY.dy*(1-b);
+  }
+  // かすみ: 高い所にいる間だけ遠くまで見せる。落ちるにつれて いつものかすみへもどる（かすみがルールのチャレンジは変えない）
+  if(FLY.fog){const k=CH&&CH.fog?0:fly?1:P.phase=='fall'?Math.max(0,Math.min(1,(P.y-24)/34)):0,[n,f]=FLY.fog;S.fog.near=n+45*k;S.fog.far=f+130*k;if(!fly&&k<=0){S.fog.near=n;S.fog.far=f;FLY.fog=null;}}
+}
 function update(dt){
   T+=dt;
   for(const s of[...springs])s.step(dt);
@@ -2334,9 +2362,9 @@ function update(dt){
   if(state=='pause'||state=='over'){return;}
   gameT+=dt;
   if(state=='play'||state=='dead'||state=='won')zoneStep(dt);
-  // route & balloon
+  // route & balloon（かごの向きは進む向きに合わせ、ロープが目の前を横切らないように小さくゆらす）
   if(route){route.t+=dt;const f=Math.min(1,route.t*15/route.len);route.cx=route.x0+(route.x1-route.x0)*f;route.cz=route.z0+(route.z1-route.z0)*f;
-    balloon.position.set(route.cx,58+Math.sin(T*.8)*.4,route.cz);balloon.rotation.y=T*.1;if(f>=1&&balloon.visible){balloon.visible=false;}
+    balloon.position.set(route.cx,58+Math.sin(T*.8)*.4,route.cz);balloon.rotation.y=Math.atan2(route.x0-route.x1,route.z0-route.z1)+Math.sin(T*.35)*.1;if(f>=1&&balloon.visible){balloon.visible=false;}
     for(const b of BOTS)if(b.alive&&b.phase=='fly'&&f>=b.ai.jumpAt)botJump(b);
     if(P.phase=='fly'&&f>=.97)jumpOut();}
   // ---------- player ----------
@@ -2416,11 +2444,11 @@ function update(dt){
     const eye=P.phase=='ground'?1.6-.62*P.cr:1.6;
     const bobY=P.phase=='ground'&&speed>.5?Math.abs(Math.sin(bobT))*.045*(1-K.ads.x*.8):0;
     if(P.phase!='fly')cam.position.set(P.x,P.y+eye-bobY-K.land.x*.08+(P.phase=='ground'?(P.so||0):0),P.z);
-    if(P.phase!='fly'){}
+    if(P.phase=='fly'||FLY.fog||FLY.t<1.4)flyCam(dt);
     cam.rotation.set(P.pitch+K.rec.x*.01,P.yaw,K.roll.x*.5);
     if(shake>0&&!RM){cam.position.x+=(Math.random()-.5)*shake;cam.position.y+=(Math.random()-.5)*shake;shake=Math.max(0,shake-dt*1.4);}
     const z=1+(zoomOf()-1)*K.ads.x;cam.fov=(baseFov+carFov)/z+K.fov.x*.05;cam.updateProjectionMatrix();
-    vmUpdate(dt,speed);tpCam(dt,speed);
+    vmUpdate(dt,speed);if(P.phase=='fly')FLY.hd=1;if(FLY.hd>.01){vm.position.y-=.13*FLY.hd;FLY.hd*=Math.exp(-dt*5);}tpCam(dt,speed);   // 気球では手を下げて、かごのふちに置く
     // sway from look delta
     K.sx.to(Math.max(-.06,Math.min(.06,-lookDX*.0009)),{damp:.7,resp:.25,keep:1});K.sy.to(Math.max(-.05,Math.min(.05,lookDY*.0009)),{damp:.7,resp:.25,keep:1});lookDX*=.5;lookDY*=.5;
     K.rec.to(0,{damp:1,resp:.12,keep:1});K.kz.to(0,{damp:.6,resp:.12,keep:1});K.kr.to(0,{damp:.55,resp:.16,keep:1});K.land.to(0,{damp:.55,resp:.3,keep:1});K.fov.to(0,{damp:.7,resp:.2,keep:1});
@@ -2549,7 +2577,7 @@ const _loot=scatterLoot;scatterLoot=function(){_loot();if(!CH)return;
   for(let i=IT.length-1;i>=0;i--)if(!IT[i].alive)IT.splice(i,1)};
 const _zs=zoneStep;zoneStep=function(dt){_zs(dt*(CH&&CH.zone||1))};
 const _dmg=damage;damage=function(t,amt,src,head,...r){if(t.gold&&head)amt=Math.min(amt,90);if(CH&&CH.body&&src&&src.isP&&!head)amt*=CH.body;if(CH&&CH.ptake&&t.isP)amt*=CH.ptake;const h0=t.hp,o=_dmg(t,amt,src,head,...r);if(t.isP)P.taken=(P.taken||0)+Math.max(0,h0-t.hp);return o};
-const _start=start;start=function(){DIFF=CH&&CH.diff||1.15;{const F=CH&&CH.fog,nt=CH&&CH.night;S.fog.near=F?F[0]:nt?30:50;S.fog.far=F?F[1]:nt?110:150;
+const _start=start;start=function(){flyOut();DIFF=CH&&CH.diff||1.15;{const F=CH&&CH.fog,nt=CH&&CH.night;S.fog.near=F?F[0]:nt?30:50;S.fog.far=F?F[1]:nt?110:150;
    S.background.set(nt?0x1c2448:SKY);S.fog.color.set(nt?0x1c2448:0xc9f0ff);const hl=S.children.find(o=>o.isHemisphereLight);if(hl){hl.intensity=nt?.5:.78;hl.color.set(nt?0x9fb4ff:0xffffff)}sun.intensity=nt?.38:.72;sun.color.set(nt?0xb8c4ff:0xfff4e8)}_start();
   $('chres').hidden=true;$('chnext').hidden=true;
   if(CH){$('alvn').textContent=A.length;setTimeout(()=>{if(state=='play')banner('ステージ'+(CHI+1)+'　'+CH.name,CH.rule)},600);
@@ -2724,7 +2752,7 @@ function tpGun(){const g=curGun(P),t=g?g.t:null;if(t===tpGunT)return;tpGunT=t;co
   if(m.gunM){m.hand.remove(m.gunM);m.gunM=null;}if(t){m.gunM=gunModel(t,mat);m.gunM.scale.setScalar(1.7);m.gunM.rotation.y=Math.PI;m.hand.add(m.gunM);}}
 const _tv=new THREE.Vector3();
 function tpCam(dt,speed){
-  const want=(set.view=='tp'||P.car)&&!adsOn&&state=='play'?1:0;
+  const want=(set.view=='tp'||P.car)&&!adsOn&&state=='play'&&P.phase!='fly'?1:0;   // 気球の上は いつも自分の目線（三人称だと、かごと気球で下の町がかくれる）
   if(tpS.t!==want)tpS.to(want,{damp:1,resp:.32,keep:1});
   const m=P.model;
   if(TPK<=.001){m.g.visible=false;return;}
@@ -4033,7 +4061,7 @@ function quickDrop(){
     route.t+=dt;const f=Math.min(1,route.t*15/route.len);route.cx=route.x0+(route.x1-route.x0)*f;route.cz=route.z0+(route.z1-route.z0)*f;
     for(const b of A)if(!b.isP&&b.alive){if(b.phase=='fly'){if(f>=b.ai.jumpAt)botJump(b);}else if(b.phase=='fall')botStep(b,dt);}}
   const s=dropSpot();if(!s)return;   // 見つからない時は気球のまま（とびおりるボタンが出ている）
-  jumpOut();Object.assign(P,{x:s.x,z:s.z,y:QY,vx:0,vz:0,vy:-12,umb:false,umbY:QUMB});
+  jumpOut();FLY.t=9;Object.assign(P,{x:s.x,z:s.z,y:QY,vx:0,vz:0,vy:-12,umb:false,umbY:QUMB});
   P.yaw=Math.atan2(-(s.it.x-s.x),-(s.it.z-s.z));P.pitch=-.75;cam.position.set(P.x,P.y+1.6,P.z);
   hint('左で行き先を調整できるよ',2200);}
 const _st20=start;start=function(...a){

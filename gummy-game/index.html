@@ -1402,8 +1402,12 @@ function guardOf(e){if(window.__yOff)return null;for(const b of B)if(b.t==='y'&&
 let won=0,wonT=0,wonS=0;
 function decide(e){if(won||VS||state!=='fly')return;const one=!ST[st].free&&!cont&&used.filter(u=>u).length===1;won=1;wonT=RM?33:one?58:57;cueOff();
  if(!RM){hs=9;slow=0;wonS=one?15:13;/* スローは止めが終わってから */zt=one?.14:.1;zhold=20;zx=e.x;zy=e.y}}
+// 数字は 敵1匹に1つ。出ている間（0.7秒）に また当たったら、足した数で もう一度はずむ（絵だけ。乱数の回数は前と同じ）
+function hurtNum(e,d){const j=d>=1?(Math.random()-.5)*20:0,c=e.weak>0?'#ff4f8b':'#ff7a00',y=e.y-e.r-8,o=TX.find(t=>t.sz&&t.e===e);
+ if(o){o.n+=d;o.t=String(Math.round(o.n));if(d<1)return;o.c=c;o.l=42;o.v=4;o.x=Math.max(e.x-20,Math.min(e.x+20,o.x));o.y=Math.max(y-24,Math.min(y,o.y))}/* 落ちた敵には ついていく */
+ else if(d>=1)TX.push({x:e.x+j,y,t:String(Math.round(d)),c,l:42,s:.5,v:4,sz:20,e,n:d})}
 function hurtEnemy(e,d,quiet,src){if(d<=0.02||e.dead)return;{const gd=guardOf(e);if(gd){if(!(e.bcd>0)){e.bcd=20;callout(e.x,e.y-e.r-22,'バリア！','#1f8fb8');sfx('clank');burst(e.x,e.y,'#b8f3ff',8,3)}e.bhit=12;return}}if(e.weak>0)d*=2;e.hp-=d;
- if(!quiet){e.hit=6;e.sq=Math.min(.4,.12+d*.03);sfx('hit',d);hs=Math.max(hs,Math.min(5,1+d/4|0));if(!RM)shake=Math.max(shake,Math.min(9,2+d*.6));if(d>=1)TX.push({x:e.x+(Math.random()-.5)*20,y:e.y-e.r-8,t:String(Math.round(d)),c:e.weak>0?'#ff4f8b':'#ff7a00',l:42,s:.5,v:4,sz:20})}
+ if(!quiet){e.hit=6;e.sq=Math.min(.4,.12+d*.03);sfx('hit',d);hs=Math.max(hs,Math.min(5,1+d/4|0));if(!RM)shake=Math.max(shake,Math.min(9,2+d*.6));hurtNum(e,d)}
  if(e.hp<=0){e.dead=1;combo++;ffH=FFH;const last=!E.some(o=>!o.dead);burst(e.x,e.y,'#46a83a',e.r>20?36:22,6);burst(e.x,e.y,'#fff',10,7);FX.push({die:Object.assign({},e),l:20,x:e.x,y:e.y});FX.push({ring:1,x:e.x,y:e.y,R:e.r*2.6,l:16,c:'#fff'});
   TX=TX.filter(t=>!t.kill);callout(e.x,e.y-30,e.r>20?'ボスをやっつけた！':combo>=2?`${combo}コンボ！`:'やっつけた！',combo>=3?GOLD:'#2d9a3a');TX[TX.length-1].kill=1;if(combo>=2)TX[TX.length-1].s=.4,TX[TX.length-1].big=1+Math.min(.8,combo*.12);
   sfx('kill',combo);hs=Math.max(hs,last?10:6);buzz(last?[18,40,30]:12);if(!RM){shake=Math.max(shake,e.r>20?16:8);zp=Math.max(zp,last?.1:.035);zx=e.x;zy=e.y;if(last)slow=50;if(last&&!ST[st].free&&!cont&&used.filter(u=>u).length===1){slow=110;callout(e.x,e.y-e.r-40,'ワングミ！','#e0a000');TX[TX.length-1].top=1;sfx('star',2)}}

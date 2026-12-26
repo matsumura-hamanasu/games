@@ -2159,12 +2159,13 @@ function gameOver(win){
   let best=99,nb=false,wins=0;try{best=+localStorage.getItem('gummybr-best')||99;wins=+localStorage.getItem('gummybr-wins')||0;if(rank<best){nb=best<99;localStorage.setItem('gummybr-best',rank);}if(win)localStorage.setItem('gummybr-wins',wins+1);}catch(e){}
   $('nbest').hidden=!nb;
   open('over');
-  const rk=$('rk'),t0=performance.now(),n0=teamOn()?new Set(A.filter(o=>!o.out).map(o=>o.team)).size:total;   // 数え始めは「人数」（チーム戦はチームの数）
-  (function cnt(now){const f=Math.max(0,Math.min(1,(now-t0)/800)),v=Math.round(n0-(n0-rank)*(1-(1-f)**3));   /* 次のコマの時刻は t0 より前のことがある（そのままだと #17 / 16 になる） */rk.textContent='#'+v;if(f<1)requestAnimationFrame(cnt);else{sfx(win?'fan':'star');rk.animate?rk.animate([{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:300,easing:'cubic-bezier(.23,1,.32,1)'}):0;}})(t0);
+  // 順位は出た時から正しい数字（前は人数から数えて #14→#2 と見えた）。紙が上がりきる頃に ポンとはずむ
+  const rk=$('rk');rk.textContent='#'+rank;setTimeout(()=>{if(state!='over')return;sfx(win?'fan':'star');if(rk.animate&&!RM)rk.animate([{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:300,easing:'cubic-bezier(.23,1,.32,1)'});},420);
   showBest();
 }
 function pause(){if(state!='play'&&state!='dead')return;if(state=='dead')return;state='pause';firing=false;fireId=null;$('fire').classList.remove('dn2');open('pz');setLoop(windG,0);setLoop(humG,0);try{document.exitPointerLock&&document.exitPointerLock();}catch(e){}}
-function resume(){if(state!='pause')return;close('pz');close('how');state='play';last=performance.now();sfx('tap');}
+// 閉じていく紙は約0.4秒 画面いっぱいに残り、そこへ置いた指を最後まで取っていた（はなすまで動けない）。遊びにもどった時点で指を下へ通す（周089）
+function resume(){if(state!='pause')return;close('pz');close('how');SH.pz.pass();SH.how.pass();state='play';last=performance.now();sfx('tap');touchBack();}
 function toTitle(){state='title';['over','pz','how'].forEach(close);$('hud').hidden=true;vm.visible=false;balloon.visible=false;$('title').hidden=false;$('vig').style.opacity=0;$('storm').style.opacity=0;setLoop(windG,0);setLoop(humG,0);
   zoneM.visible=false;attract();showBest();}
 function attract(){
@@ -2181,8 +2182,9 @@ function sheet(id,o={}){
     if(o.pop){const a=Math.max(0,Math.min(1,1-v));sh.style.opacity=a;sh.style.transform=`scale(${.95+.05*a})`;}
     else sh.style.transform=`translateY(${(v*H).toFixed(1)}px)`;
     scr.style.backgroundColor=`rgba(74,15,42,${(.45*Math.max(0,Math.min(1,1-v))).toFixed(3)})`;});
-  const api={open(){scr.hidden=false;H=sh.offsetHeight+40;isOpen=true;sp.done=null;if(sp.x>=1&&!o.pop)sp.set(1);sp.to(0,{damp:1,resp:o.pop?.3:.4});},
-    close(v){if(!isOpen)return;isOpen=false;sp.done=()=>{scr.hidden=true;};sp.to(1,{damp:1,resp:o.pop?.2:.28,v});},get isOpen(){return isOpen;}};
+  let psd=false;
+  const api={open(){if(psd){psd=false;scr.style.pointerEvents='';}scr.hidden=false;H=sh.offsetHeight+40;isOpen=true;sp.done=null;if(sp.x>=1&&!o.pop)sp.set(1);sp.to(0,{damp:1,resp:o.pop?.3:.4});},
+    close(v){if(!isOpen)return;isOpen=false;sp.done=()=>{scr.hidden=true;};sp.to(1,{damp:1,resp:o.pop?.2:.28,v});},pass(){if(!isOpen&&!scr.hidden){psd=true;scr.style.pointerEvents='none';}},get isOpen(){return isOpen;}};
   const hd=sh.querySelector('.handle');
   if(hd){let pid=null,y0=0,x0=0,hist=[];
     hd.addEventListener('pointerdown',e=>{pid=e.pointerId;try{hd.setPointerCapture(pid);}catch(_){}y0=e.clientY;x0=sp.x;springs.delete(sp);sp.v=0;hist=[[0,e.clientY,performance.now()]];});
@@ -2205,9 +2207,9 @@ $('vib').onclick=()=>{set.vib=!set.vib;saveSet();syncSet();vib(30);};
 ['aim','aim2'].forEach(i=>$(i).onclick=()=>{set.aim=!set.aim;saveSet();syncSet();sfx('tap');});
 ['auto','auto2'].forEach(i=>$(i).onclick=()=>{set.auto=!set.auto;saveSet();syncSet();sfx('tap');});
 syncSet();
-$('phelp').onclick=()=>{sfx('tap');open('how');};$('start').onclick=start;$('again').onclick=start;$('home').onclick=toTitle;$('quit').onclick=()=>{toTitle();};$('resume').onclick=resume;
+$('phelp').onclick=()=>{sfx('tap');open('how');};$('start').onclick=start;$('again').onclick=start;$('home').onclick=toTitle;$('quit').onclick=()=>{toTitle();};$('resume').onclick=e=>{RB.t=performance.now();RB.x=e.clientX;RB.y=e.clientY;resume();};
 $('pause').addEventListener('pointerdown',e=>e.stopPropagation());$('pause').onclick=()=>{sfx('tap');pause();};
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();NT=0;touchOff();}});
 let lockedOnce=false;
 document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement)lockedOnce=true;else if(lockedOnce&&state=='play')pause();});
 
@@ -2225,6 +2227,30 @@ let lookDX=0,lookDY=0;
 function lookBy(dx,dy,k){const z=1/Math.pow(1+(zoomOf()-1)*K.ads.x,.8);let f=1;if(usingTouch&&set.aim&&onTarget)f=.6;
   P.yaw-=dx*k*set.sens*z*f;P.pitch-=dy*k*set.sens*z*f;clampP();lookDX+=dx;lookDY+=dy;if(selfTut&&P.phase=='ground'&&Math.abs(dx)+Math.abs(dy)>2)tutDone('lk');}
 const playing=()=>state=='play';
+// 画面に残っている指。はなした知らせ（pointerup）が来ないまま消えた指は手ばなし、止めている間に動いた指は もどった時に合わせる（周089）
+const TCH=new Map(),RB={t:-9999,x:0,y:0};let rotHome=false,NT=0;   // NT: 画面に今ある指の数（touch の知らせで数える。来ない端末では0のまま）
+const touchOff=()=>{for(const[id,q]of[...TCH]){TCH.delete(id);up({pointerId:id,pointerType:q.pt});}};
+addEventListener('pointerdown',e=>{
+  // つづけるの2度押しの2回目が、下のボタンや（マウスなら）発砲にならないように
+  if(playing()&&performance.now()-RB.t<350&&Math.hypot(e.clientX-RB.x,e.clientY-RB.y)<40&&(e.pointerType=='mouse'||e.target!==cv)){e.preventDefault();e.stopImmediatePropagation();return;}
+  if(e.pointerType=='mouse')return;
+  if(e.isPrimary&&!NT)touchOff();   // 1本目の指が来た = ほかの指はもう無い（2本目も isPrimary で来る端末があるので、数えた指が0の時だけ）
+  TCH.set(e.pointerId,{pt:e.pointerType,x:e.clientX,y:e.clientY});},true);
+addEventListener('pointermove',e=>{const q=TCH.get(e.pointerId);if(q){q.x=e.clientX;q.y=e.clientY;}},true);
+for(const n of['pointerup','pointercancel'])addEventListener(n,e=>TCH.delete(e.pointerId),true);
+for(const n of['touchstart','touchend','touchcancel'])addEventListener(n,e=>{NT=e.touches.length;if(!NT)touchOff();},{capture:true,passive:true});
+// 止める・つづける: ほかの指を置いたまま押すと click が来ない。同じボタンの上ではなして60ミリ秒 来なければ、代わりに1回だけ押す。来た click はそのまま通す（周089）
+const BP=new Map();let bpT=0,bpB=null,bpNo=0;
+addEventListener('pointerdown',e=>{bpNo=0;if(e.pointerType=='mouse')return;const b=e.target.closest&&e.target.closest('#pause,#resume');if(b)BP.set(e.pointerId,{b,r:b.getBoundingClientRect()});},true);
+addEventListener('pointercancel',e=>{BP.delete(e.pointerId);},true);
+addEventListener('pointerup',e=>{const q=BP.get(e.pointerId);BP.delete(e.pointerId);if(!q)return;
+  const x=ROT.on?innerWidth-e.clientY:e.clientX,y=ROT.on?e.clientX:e.clientY,cx=e.clientX,cy=e.clientY,b=q.b,s=b.id=='pause'?'play':'pause';
+  if(state!=s||x<q.r.left||x>q.r.right||y<q.r.top||y>q.r.bottom)return;
+  clearTimeout(bpT);bpB=b;bpT=setTimeout(()=>{bpB=null;if(state!=s)return;bpNo=performance.now()+500;b.click();RB.x=cx;RB.y=cy;},60);},true);
+addEventListener('click',e=>{if(!e.isTrusted||!e.detail)return;
+  if(performance.now()<bpNo){bpNo=0;e.preventDefault();e.stopImmediatePropagation();return;}   // 代わりに押した後で おくれて来た click（開いたばかりの紙に当たって すぐ再開しないように）
+  if(bpB&&bpB.contains(e.target)){clearTimeout(bpT);bpB=null;}},true);
+function touchBack(){for(const[id,q]of TCH){if(id===look.id){look.lx=q.x;look.ly=q.y;}else if(id===stick.id)stickTo(q.x,q.y);}}   // 止めている間に動いた分で、視点がとばない
 const stickOn=e=>{stick.id=e.pointerId;stick.ox=e.clientX;stick.oy=e.clientY;stick.x=stick.y=0;sb.classList.add('act');bxS.set(e.clientX);byS.set(e.clientY);kxS.set(0);kyS.set(0);stHist=[[0,0,performance.now()]];};
 // 輪の中に置いた指は、ブラウザが近くのボタンへ寄せてもかならずスティックにする（周034）
 $('hud').addEventListener('pointerdown',e=>{if(!playing()||e.pointerType=='mouse'||stick.id!=null||P.phase=='fly'||sb.hidden||Math.hypot(e.clientX-homeX,e.clientY-homeY)>60)return;
@@ -2238,12 +2264,13 @@ cv.addEventListener('pointerdown',e=>{
 addEventListener('pointermove',e=>{
   if(!playing())return;
   if(e.pointerType=='mouse'){if(document.pointerLockElement||mouseDown)lookBy(e.movementX,e.movementY,.0024);return;}
-  if(e.pointerId===stick.id){const dx=e.clientX-stick.ox,dy=e.clientY-stick.oy,l=Math.hypot(dx,dy)||1,M=52,c=Math.min(l,M)/l;stick.x=dx*c/M;stick.y=-dy*c/M;const vl=l>M?M+rubber(l-M,M):l;kxS.set(dx/l*vl);kyS.set(dy/l*vl);stHist.push([KX,KY,performance.now()]);if(stHist.length>8)stHist.shift();}
+  if(e.pointerId===stick.id)stickTo(e.clientX,e.clientY);
   else if(e.pointerId===look.id){lookBy(e.clientX-look.lx,e.clientY-look.ly,.0046);look.lx=e.clientX;look.ly=e.clientY;}
 });
+function stickTo(x,y){const dx=x-stick.ox,dy=y-stick.oy,l=Math.hypot(dx,dy)||1,M=52,c=Math.min(l,M)/l;stick.x=dx*c/M;stick.y=-dy*c/M;const vl=l>M?M+rubber(l-M,M):l;kxS.set(dx/l*vl);kyS.set(dy/l*vl);stHist.push([KX,KY,performance.now()]);if(stHist.length>8)stHist.shift();}
 const up=e=>{
   if(e.pointerType=='mouse'){if(e.button==2){adsHold=false;setAds(false);}else{mouseDown=false;if(fireId==null)firing=false;}}
-  if(e.pointerId===stick.id){stick.id=null;stick.x=stick.y=0;sb.classList.remove('act');const[vx,vy]=velOf(stHist);kxS.to(0,{damp:.7,resp:.3,v:vx});kyS.to(0,{damp:.7,resp:.3,v:vy});bxS.to(homeX,{damp:1,resp:.4});byS.to(homeY,{damp:1,resp:.4});}
+  if(e.pointerId===stick.id){stick.id=null;stick.x=stick.y=0;sb.classList.remove('act');const[vx,vy]=velOf(stHist);kxS.to(0,{damp:.7,resp:.3,v:vx});kyS.to(0,{damp:.7,resp:.3,v:vy});bxS.to(homeX,{damp:1,resp:.4});byS.to(homeY,{damp:1,resp:.4});if(rotHome){rotHome=false;stickHome();}}
   if(e.pointerId===look.id)look.id=null;
   if(e.pointerId===fireId){fireId=null;firing=false;$('fire').classList.remove('dn2');}
 };
@@ -2446,7 +2473,7 @@ function update(dt){
   mapT-=dt;if(mapT<=0&&(state=='play'||state=='dead')){mapT=.1;drawMap();}
 }
 let baseFov=75;
-function resize(){const w=VW(),h=VH();R.setSize(w,h,false);cam.aspect=w/h;baseFov=w<h?90:74;cam.fov=baseFov;cam.updateProjectionMatrix();if(stick.id==null&&!$('hud').hidden)stickHome();}
+function resize(){const w=VW(),h=VH();R.setSize(w,h,false);cam.aspect=w/h;baseFov=w<h?90:74;cam.fov=baseFov;cam.updateProjectionMatrix();if($('hud').hidden)return;if(stick.id==null)stickHome();else rotHome=true;}   // 指を置いたまま回した時は、はなした時に輪の場所を測り直す
 addEventListener('resize',resize);resize();
 function loop(now){
   let dt=Math.min(.05,(now-last)/1000);last=now;
@@ -4453,7 +4480,8 @@ function vsStep(dt){
     if(gameT-v.mt>6&&b.alive){b.ai.noLook=T+20;vsEnd(v);VS.nx=0;continue;}   // 6秒 近づけない（道がふさがっている）ベアは あきらめて、別のベアが来る
     if(!b.alive||gameT-v.t>VS.life||Math.hypot(b.x-v.x,b.z-v.z)<2.5&&!b.ai.vis){vsEnd(v);continue;}
     if(d<40){v.step-=dt*Math.hypot(b.vx||0,b.vz||0);if(v.step<=0){v.step=1.9;soundAt('land',b.x,b.z,.9);}
-      if(!v.near&&d<34&&gameT-v.t>2.6){v.near=true;hint(vsDir(b)+'から 足音！ '+Math.round(d)+'m'+(vsArmed()?'':vsGun()?' 矢印の 武器へ':' 物かげへ'),2600);}}
+      if(!v.near&&d<34&&gameT-v.t>2.6&&!(HB.on&&HB.a!==b)){   // 別の相手の印が出ている間は、文がその相手の向きに変わるので待つ（周089）
+        v.near=true;hint(vsDir(b)+'から 足音！ '+Math.round(d)+'m'+(vsArmed()?'':vsGun()?' 矢印の 武器へ':' 物かげへ'),2600);}}
     if(gameT-(v.pg||-9)>1.2){v.pg=gameT;ping(b);}}}
 const _up27=update;update=function(dt){_up27(dt);if(state!='pause')vsStep(dt);if(state!='play'||P.phase!='ground')wmOff();wmTxt();};
 const _st27=start;start=function(...a){vsClr();wmOff();WM.t=-9;WM.n=0;VS.nb=!!(selfTut&&!(selfTut.mv>=1));return _st27(...a);};

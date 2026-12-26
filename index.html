@@ -247,6 +247,15 @@ html.hasday:not(.back) .ggfb-fab{top:calc(env(safe-area-inset-top,0px) + 2px)!im
 @media (orientation:landscape) and (max-height:500px) and (min-width:480px) and (max-width:699px){
 #list .g:is(:not(.s),.up,.solo>*):not(.w) .mark{inset:0 auto auto 0;height:24px;padding:0 8px 0 10px;border-radius:0 0 12px 0;font-size:12px;box-shadow:none}
 #list .g:is(:not(.s),.up,.solo>*):not(.w)[data-game=gummy-escape] .mark.mark{inset:0 0 auto auto;padding:0 10px 0 8px;border-radius:0 0 0 12px}}
+/* 横にしたスマホの2列で、ふつうのくっつきのカード: 絵が低くて黄と緑のあごが切れる時（横縦の比 2.95 以上）は、絵を少し小さくして3つの顔を全部入れる。
+   見せるのは絵の上から 2.5%〜93%。左右の余りは絵のはしと同じ桃色で、境目は mask でぼかす。height:88px は上のショットと同じ理由。thumb.webp を変えたらここも見直す */
+@media (orientation:landscape) and (max-height:500px) and (min-width:700px){
+#list .g:is(:not(.s),.solo>*):not(.w)[data-game=gummy-stick] .pic{container-type:size;background:linear-gradient(#ffb9d0,#ffb0cb)}
+#list.nx.solo .g:nth-child(-n+2)[data-game=gummy-stick] .pic{height:88px}
+#list .g:is(:not(.s),.solo>*):not(.w)[data-game=gummy-stick] img{object-position:50% 26%}
+@container (min-aspect-ratio:2.95){#list .g:is(:not(.s),.solo>*):not(.w)[data-game=gummy-stick] img{position:absolute;inset:-2.76cqh auto auto calc(50% - 147.5cqh);width:295cqh;height:110.6cqh;-webkit-mask-image:linear-gradient(90deg,#0000,#000 6%,#000 94%,#0000);mask-image:linear-gradient(90deg,#0000,#000 6%,#000 94%,#0000)}}
+/* 低い小カードも、黄が半分だけ左に出る形（比 1.35 以上）では、少し小さくして黄から緑までを全部入れる */
+@container (min-aspect-ratio:1.35){#list:not(.solo) .g.s:not(.up):not(.w)[data-game=gummy-stick] img{--f:.581;--h:max(64px,100cqh - 24px);height:var(--h);top:0;object-position:clamp(100cqw - var(--w),50cqw - var(--f)*var(--w),0px) 0}}}
 @media (prefers-reduced-motion:reduce){.bears svg,.sndm p{animation:none}.snd span,.g,.day a.d,.me button,.share button,.box>summary .chev{transition:none}}
 </style>
 <script src="net/mqtt.min.js"></script><script src="net/feedback.js" defer></script><script src="net/transfer.js" defer></script></head>

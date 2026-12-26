@@ -236,6 +236,14 @@
     return hit;
   }
 
+  /* ---------- 紙を閉じた直後の指 ----------
+     閉じていく紙は指を通す。そのかわり、閉じた所をすぐもう一度押した指（0.35秒・40px以内）は、下のゲームやボタンに渡さない。
+     transfer.js・more-games.js も、閉じる時に ggShut を呼ぶ */
+  var shutAt = -1e9, dud = false, dn = [-99, -99];
+  window.ggShut = function (nodes) { shutAt = performance.now(); nodes.forEach(function (n) { n.style.pointerEvents = 'none'; n.inert = true; }); };
+  window.addEventListener('pointerdown', function (e) { var t = performance.now(); dud = t - shutAt < 350 && Math.hypot(e.clientX - dn[0], e.clientY - dn[1]) < 40; if (dud) shutAt = t; dn = [e.clientX, e.clientY]; }, true);
+  ['pointerdown', 'touchstart', 'mousedown', 'click'].forEach(function (ev) { window.addEventListener(ev, function (e) { if (!dud || !e.isTrusted || (ev === 'click' && !e.detail)) return; e.stopImmediatePropagation(); if (ev === 'click') e.preventDefault(); }, { capture: true, passive: ev === 'touchstart' }); });
+
   /* ---------- 見た目 ---------- */
   var css = '' +
     '.ggfb-fab{position:fixed;z-index:2147483000;top:calc(env(safe-area-inset-top,0px) + var(--ggfb-top,64px));right:calc(env(safe-area-inset-right,0px) + 12px);display:flex;align-items:center;gap:6px;height:40px;padding:0 14px 0 11px;border:0;border-radius:999px;background:#fff;color:#2a1630;font:800 14px/1 "M PLUS Rounded 1c",system-ui,"Hiragino Sans",sans-serif;box-shadow:0 3px 0 rgba(42,22,48,.18),0 6px 16px rgba(42,22,48,.16);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s cubic-bezier(.23,1,.32,1),opacity .2s;touch-action:manipulation}' +
@@ -376,7 +384,7 @@
   function close() {
     if (!isOpen) return; isOpen = false;
     document.removeEventListener('keydown', onKey, true);
-    var s = sheet, b = back; s.classList.remove('on'); b.classList.remove('on');
+    var s = sheet, b = back; s.classList.remove('on'); b.classList.remove('on'); window.ggShut([s, b]);
     setTimeout(function () { s.remove(); b.remove(); }, 260);
     refreshDot(); fresh = {};
   }

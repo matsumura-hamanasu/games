@@ -759,17 +759,21 @@ let tab='home',view='home',over=null;
 const TABS=['home','map','daily','dex','opt'];
 const fadeSp={};function fadeTo(id,on,z=1,r=.3){const el=$(id);const sp=fadeSp[id]||(fadeSp[id]=Spring(0,v=>{el.style.opacity=v;el.style.transform=`scale(${.95+.05*v})`}));
  if(on){el.classList.add('on');el.style.pointerEvents='';go(sp,1,z,r)}else{el.style.pointerEvents='none';go(sp,0,1,r*.7,undefined,()=>{if(sp.to==0)el.classList.remove('on')})}}
-function setTab(t){if(sayOn)hideToast();$('hud').classList.remove('sy');limClear();shyReset();tab=t;view=t;$('mp').classList.remove('on');$('hud').style.visibility='hidden';$('tabs').style.display='';
+function setTab(t){shut();if(sayOn)hideToast();$('hud').classList.remove('sy');limClear();shyReset();tab=t;view=t;$('mp').classList.remove('on');$('hud').style.visibility='hidden';$('tabs').style.display='';
  for(const k of TABS){const el=$(k);const on=k==t;el.classList.toggle('on',on);el.style.opacity=1;el.style.transform='';el.style.pointerEvents=on?'':'none'}
  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));
  if(t=='home')buildHome();if(t=='map')buildMap();if(t=='daily')buildDaily();if(t=='dex')buildDex();if(t=='opt')buildOpt();
  if(t=='home'||t=='map'){if(state!='title')titleScene()}}
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b&&b.dataset.t!=tab){au();sfx.tap(TABS.indexOf(b.dataset.t));setTab(b.dataset.t)}};
-function enterPlay(){view='play';for(const k of TABS){$(k).classList.remove('on')}$('tabs').style.display='none';$('hud').style.visibility='visible'}
+function enterPlay(){shut();view='play';for(const k of TABS){$(k).classList.remove('on')}$('tabs').style.display='none';$('hud').style.visibility='visible'}
 $('back').onclick=()=>{stretchOff();drag=null;closeOv();if((mode=='vs'||mode=='coop')&&mp){view='mp';$('hud').style.visibility='hidden';openMp()}else setTab(mode=='daily'?'daily':'map')};
+// a finger that taps the same place again right after a sheet or a screen went away means the thing that is gone: buttons and bridges under it stay out of it. A pull from a peg is never held back
+let shutAt=-1e9,dud=false,dn=[-99,-99];const shut=()=>{shutAt=performance.now()};
+addEventListener('pointerdown',e=>{const t=performance.now();dud=t-shutAt<350&&Math.hypot(e.clientX-dn[0],e.clientY-dn[1])<40;if(dud)shutAt=t;dn=[e.clientX,e.clientY]},true);
+addEventListener('click',e=>{if(dud&&e.isTrusted&&e.detail){e.stopImmediatePropagation();e.preventDefault()}},true);
 // sheets: rise from the bottom (0.8 / 0.3), leave the same way and faster
-const shSp={};function openOv(id){over=id;const el=$(id),s=el.querySelector('.sh');const sp=shSp[id]||(shSp[id]=Spring(0,v=>{el.style.opacity=Math.min(1,v*1.3);s.style.transform=`translateY(${(1-v)*105}%)`}));el.style.pointerEvents='';el.classList.add('on');go(sp,1,.8,.3)}
-function closeOv(id){id=id||over;if(!id)return;if(over==id)over=null;const el=$(id),sp=shSp[id];el.style.pointerEvents='none';if(!sp){el.classList.remove('on');return}go(sp,0,1,.22,undefined,()=>{if(sp.to==0)el.classList.remove('on')})}
+const shSp={};function openOv(id){over=id;const el=$(id),s=el.querySelector('.sh');const sp=shSp[id]||(shSp[id]=Spring(0,v=>{el.style.opacity=Math.min(1,v*1.3);s.style.transform=`translateY(${(1-v)*105}%)`}));el.style.pointerEvents='';el.inert=false;el.classList.add('on');go(sp,1,.8,.3)}
+function closeOv(id){id=id||over;if(!id)return;if(over==id)over=null;const el=$(id),sp=shSp[id];shut();el.style.pointerEvents='none';el.inert=true;if(!sp){el.classList.remove('on');return}go(sp,0,1,.22,undefined,()=>{if(sp.to==0)el.classList.remove('on')})}
 // ---- home ----
 function totalStars(){return STAGES.reduce((a,_,i)=>a+(best[i]||0),0)}
 function next(){for(let i=0;i<STAGES.length;i++)if(!best[i])return i;return STAGES.length-1}
@@ -999,7 +1003,7 @@ function takeOff(t){const r=t.r,k=w.ropes.indexOf(r),i=w.ropes.filter(q=>!q.thei
 let offT=0;// the 元に戻す toast above is up; any other change of the bridges makes it stale
 function offStale(){sayKeep=null;if(offT){offT=0;if(toastUndo){toastUndo=null;hideToast()}}}
 cv.addEventListener('pointerdown',e=>{au();if(state!='build'||view!='play'||over||lockT)return;const p=toW(e);const pi=nearPeg(p),r=ropeAt(p);
- if(r&&!drag){limClear();tapRope={r,x:p.x,y:p.y,sx:e.clientX,sy:e.clientY,id:e.pointerId,dry:pi>=0&&!hasStock(sel)};cv.setPointerCapture(e.pointerId)}
+ if(r&&!drag&&!dud){limClear();tapRope={r,x:p.x,y:p.y,sx:e.clientX,sy:e.clientY,id:e.pointerId,dry:pi>=0&&!hasStock(sel)};cv.setPointerCapture(e.pointerId)}
  if(pi>=0){if(!hasStock(sel)){if(!r)noGum(p.x,p.y);return}retract=null;limClear();drag={a:pi,rx:p.x,ry:p.y,x:p.x,y:p.y,id:e.pointerId,snapP:-1,t0:performance.now(),hist:[[p.x,p.y,performance.now()]]};cv.setPointerCapture(e.pointerId);stretchOn();sfx.grab();vib(10);tutT=-1;pegHit(pi,1);lookAt=p}
 });
 // gummy resists like rubber past 85% of its reach, tears when pulled through
@@ -1041,7 +1045,7 @@ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 {const tp=new Map(),wait=new Map(),drop=new Map();let last=-1e9;
 const press=(id,b)=>{wait.delete(id);if(!b.isConnected||b.disabled||!b.offsetParent)return;last=performance.now();drop.set(id,last);b.click()};
 addEventListener('pointerdown',e=>{last=-1e9;drop.delete(e.pointerId);for(const [id,w] of wait){clearTimeout(w.t);press(id,w.b)}
- const b=e.target.closest&&e.target.closest('#hud button,#toast.say');if(b&&!b.disabled&&e.pointerType!='mouse')tp.set(e.pointerId,b);else tp.delete(e.pointerId)},true);
+ const b=e.target.closest&&e.target.closest('#hud button,#toast.say');if(b&&!b.disabled&&!dud&&e.pointerType!='mouse')tp.set(e.pointerId,b);else tp.delete(e.pointerId)},true);
 addEventListener('pointercancel',e=>{tp.delete(e.pointerId)},true);
 addEventListener('pointerup',e=>{const id=e.pointerId,b=tp.get(id);tp.delete(id);if(!b||!b.isConnected||b.disabled||drag||tapRope)return;
  const o=document.elementFromPoint(e.clientX,e.clientY);if(!o||!b.contains(o))return;
@@ -1426,7 +1430,7 @@ function draw(){if(!VW||view=='daily'||view=='dex'||view=='opt')return;
  drawHeat();
  // ropes shadows+ropes
  if(mp&&mode=='vs'&&view=='play'){cx.save();cx.setLineDash([6,8]);cx.lineWidth=3;cx.strokeStyle='rgba(43,23,16,.35)';for(const p of others())for(const r of p.presence.ropes||[]){if(!Array.isArray(r)||!S.pegs[r[0]]||!S.pegs[r[1]])continue;const a=S.pegs[r[0]],b=S.pegs[r[1]];cx.beginPath();cx.moveTo(a[0],a[1]);cx.quadraticCurveTo((a[0]+b[0])/2,(a[1]+b[1])/2+10,b[0],b[1]);cx.stroke()}cx.restore()}
- {const y=whyRope();for(const rp of w.ropes)if(rp!==y)drawRope(rp);if(y)drawRope(y)}
+ {const y=whyRope();for(const rp of w.ropes)if(rp!==y)drawRope(rp);if(y)drawRope(y);drawWall(wallNow())}
  if(flashRope&&S.pegs[flashRope[0]]&&S.pegs[flashRope[1]]){const a=S.pegs[flashRope[0]],b=S.pegs[flashRope[1]];cx.save();cx.globalAlpha=Math.min(1,flashRope[2])*(.5+.5*Math.sin(time*30));cx.strokeStyle='#ff2d4f';cx.lineWidth=14;cx.lineCap='round';cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);cx.stroke();cx.restore()}
  drawJelly();drawMemo();
  if(ghost&&state=='build'&&!allRopes().some(p=>sameRope(p,ghost))){const a=peg(ghost.a),b=peg(ghost.b),t=TYPES[ghost.type];cx.save();cx.globalAlpha=.85+.15*Math.sin(time*5);cx.setLineDash([12,14]);cx.lineDashOffset=-time*30;cx.lineCap='round';for(const [c,lw] of [['#fff',13],[t.col,8]]){cx.strokeStyle=c;cx.lineWidth=lw;cx.beginPath();cx.moveTo(a.x,a.y);cx.quadraticCurveTo((a.x+b.x)/2,(a.y+b.y)/2+14,b.x,b.y);cx.stroke()}cx.restore()}
@@ -1773,7 +1777,7 @@ function losMake(c){const m=losM.get(c)||{},why=failWhy,o={why,big:!!c.big,x:c.x
  else if(why=='steep'){o.r=m.sr||c.steepR||null;if(m.ss){o.x=m.sx;o.y=m.sy;o.up=!!m.up;o.snap=m.ss}}
  else if(why=='candy'){const k=w.candies.filter(q=>!q.got);o.left=k.length;o.all=k.map(q=>({x:q.x,y:q.y}));o.x=k[0].x;o.y=k[0].y;o.r=null;o.tr=runPath.slice()}
  // certain that one bridge stood in his way (crossScan): the picture, the words and the next step are all about that bridge
- const q=(why=='steep'||why=='stuck')&&crossNow();if(q&&(why=='stuck'||chars(w)[q.i]===c)){o.cross=1;o.big=!!chars(w)[q.i].big;o.up=false;o.r=w.ropes[q.x];o.far=q.far;o.snap=picSnap(o.r);if(q.far){o.hit=nearNode(o.r.nodes,q.at,q.ay);o.snap.chars[q.i].look=o.hit}else{o.x=q.gx;o.y=q.gy;Object.assign(o.snap.chars[q.i],{x:q.gx,y:q.gy})}}
+ const q=(why=='steep'||why=='stuck')&&crossNow();if(q&&(why=='stuck'||chars(w)[q.i]===c)){o.cross=1;o.big=!!chars(w)[q.i].big;o.up=false;o.r=w.ropes[q.x]||null;o.wall=q.b!=null?wallMark(q):null;o.far=q.far;o.snap=picSnap(o.r);if(q.far){o.hit=o.r?nearNode(o.r.nodes,q.at,q.ay):{x:q.at,y:q.ay};o.snap.chars[q.i].look=o.hit}else{o.x=q.gx;o.y=q.gy;Object.assign(o.snap.chars[q.i],{x:q.gx,y:q.gy})}}
  // certain that one bridge is too steep (steepScan): that one is shown, also when he stood at its foot on another bridge
  const st=!o.cross&&(why=='steep'||why=='stuck')&&solo()&&runRes&&runRes.steep,sr=st&&w.ropes[st.x],q0=st&&chars(w)[st.i];if(sr&&!sr.broken&&q0&&!q0.dead&&!q0.home){if(q0!==c||why!='steep'||o.r!==sr){o.snap=picSnap(sr);o.x=q0.x;o.y=q0.y;o.big=!!q0.big}o.steep=o.up=true;o.r=sr}
  // held at more than one bridge and not certain which: he slides back well before that place, on a bridge he does get over. No bridge is named then
@@ -1798,7 +1802,7 @@ function losText(k){const who=k.many&&k.why=='stuck'?'グミンたち':k.big?'�
  if(k.why=='candy')return ['あめが'+k.left+'つ残った','ゴールに着く前に、','全部は取れなかった'];
  if(k.cut)return [who+(k.why=='spike'?'がトゲにさわった':'が落ちた'),'とちゅうで当たった','橋も 切れた'];
  if(k.why=='spike')return k.amb?[who+'がトゲにさわった','赤い丸の','ところで']:[who+'がトゲにさわった',br?br+(k.off?'から':'の'):k.off?'足場から':'足場の',k.off?'はなれたあと':'上で'];
- if(k.cross)return [who+(k.far?'が進めなくなった':'がつかえた'),br+'が',k.far?'この先を ふさいでいた':'前を ふさいでいた'];
+ if(k.cross)return [who+(k.far?'が進めなくなった':'がつかえた'),(br||'足場の かべ')+'が',k.far?'この先を ふさいでいた':'前を ふさいでいた'];
  if(k.near)return ['あと すこし！','旗の すぐ手前で、',who+'が 止まった'];
  if(k.steep)return [who+'がのぼれなかった',br+'が、','急すぎた'];
  if(k.why=='steep'&&k.many)return [who+'が進めなくなった','この先の 橋を','わたれなかった'];
@@ -1845,8 +1849,8 @@ const ideas=new Map(),ideaJobs={};
 function askIdea(){if(!solo()||!(S.num||S.link)||!S.sol||ideas.has(S))return;const s=S;ideas.set(s,null);if(!planWk)return;const id=++planId;ideaJobs[id]=s;try{planWk.postMessage({id,S:JSON.parse(JSON.stringify(s)),ropes:[],idea:1})}catch(e){delete ideaJobs[id]}}
 function losSheet(k){$('res').classList.add('brk');const t=losText(k),tip=tipPick(k.cross?'cross':k.near?'near':(k.steep?'steep':k.why)+(k.up?1:0),k,losTip(k));$('rp').innerHTML=`<b>${k.type?`<i style="background:${TYPES[k.type].col}"></i>`:''}${t[0]}</b><span>${t[1]}</span><span>${t[2]}</span>${k.near?'<i style="word-spacing:.8em"> </i>':''}${tip?`<span class="tip">${tip}</span>`:''}`;$('brkC').setAttribute('aria-label',t.join(' '))}
 function losDraw(k){const w0=w.ropes,o=k.snap,me=o.ropes[o.me],near=q=>Math.hypot(q.x-k.x,q.y-k.y)<170,fell=k.why=='fall'||k.why=='heavy',all=k.all||[k],tr=(k.tr||[]).filter(p=>k.why=='candy'?all.some(q=>Math.hypot(p[0]-q.x,p[1]-q.y)<(all.length>1?90:170)):p[1]<Math.min(POOL+10,k.y+95));
- const pad=all.length>1?[34,30]:[60,46],pts=all.flatMap(q=>[{x:q.x-pad[0],y:q.y-pad[1]},{x:q.x+pad[0],y:q.y+pad[1]}]).concat(k.why=='candy'&&k.cut?[S.pegs[k.cut.a],S.pegs[k.cut.b]].filter(Boolean).map(p=>({x:p[0],y:p[1]})):[],me?k.cross||k.steep?me.nodes:me.nodes.filter(near):[],tr.map(p=>({x:p[0],y:p[1]})));
- try{picDraw(o,pts,i=>!!me&&[me.nodes[0],me.nodes[me.nodes.length-1]].some(n=>Math.hypot(n.x-S.pegs[i][0],n.y-S.pegs[i][1])<1),z=>{if(me&&(k.cross||k.steep)){cx.lineCap='round';cx.lineJoin='round';for(const [s,g] of [['#fff',11],['#ff2d4f',5]]){cx.strokeStyle=s;cx.lineWidth=me.th+g/z;tubePath(me.nodes,0);cx.stroke()}}if(me)drawRope({...me,k0:0})},z=>{
+ const pad=all.length>1?[34,30]:[60,46],pts=all.flatMap(q=>[{x:q.x-pad[0],y:q.y-pad[1]},{x:q.x+pad[0],y:q.y+pad[1]}]).concat(k.why=='candy'&&k.cut?[S.pegs[k.cut.a],S.pegs[k.cut.b]].filter(Boolean).map(p=>({x:p[0],y:p[1]})):[],k.wall?[{x:k.wall.x+20,y:k.wall.y-12},{x:k.wall.x,y:k.wall.to}]:[],me?k.cross||k.steep?me.nodes:me.nodes.filter(near):[],tr.map(p=>({x:p[0],y:p[1]})));
+ try{picDraw(o,pts,i=>!!me&&[me.nodes[0],me.nodes[me.nodes.length-1]].some(n=>Math.hypot(n.x-S.pegs[i][0],n.y-S.pegs[i][1])<1),z=>{if(me&&(k.cross||k.steep)){cx.lineCap='round';cx.lineJoin='round';for(const [s,g] of [['#fff',11],['#ff2d4f',5]]){cx.strokeStyle=s;cx.lineWidth=me.th+g/z;tubePath(me.nodes,0);cx.stroke()}}if(me)drawRope({...me,k0:0});drawWall(k.wall,z)},z=>{
   if(tr.length>1){const e=tr[tr.length-1];cx.save();cx.lineCap='round';cx.lineJoin='round';const go=()=>{cx.beginPath();tr.forEach(([x,y],i)=>i?cx.lineTo(x,y):cx.moveTo(x,y));cx.stroke()};
    if(fell){cx.strokeStyle='#fff';cx.lineWidth=8/z;go();cx.strokeStyle='#ff2d4f';cx.lineWidth=3.5/z;go();
     const b=tr[Math.max(0,tr.length-5)],a=Math.atan2(e[1]-b[1],e[0]-b[0]);cx.translate(e[0],e[1]);cx.rotate(a);cx.scale(1/z,1/z);cx.beginPath();cx.moveTo(9,0);cx.lineTo(-5,-9);cx.lineTo(-5,9);cx.closePath();cx.strokeStyle='#fff';cx.lineWidth=5;cx.stroke();cx.fillStyle='#ff2d4f';cx.fill()}
@@ -1886,7 +1890,7 @@ function askOpen(){return !!runRes&&!runRes.steep&&Object.values(loseJobs).inclu
 function sheetDue(){return performance.now()-failMs>SAY_MAX*1000||time-failAt>=Math.min(SAY_MAX,Math.max(SAY_T,sayAt-failAt+SAY_READ))}
 function say(x,y,t){pops=pops.filter(p=>p.t=='いたっ！'&&!p.say);sayAt=time;const q=saySpot(x,y,t);pop(q.x,q.y,t,'#ff6b81',{say:1,fit:1,k:1.2})}
 // near x,y, but off the bridge it is about, off Gumin, and rather not on pegs, badges and spikes
-function saySpot(x,y,t){const r=whyRope(),ob=chars(w).filter(c=>c.y<POOL).map(c=>[c.x,c.y,c.R+2,9]).concat(r?r.nodes.map(n=>[n.x,n.y,r.th/2+6,5]):[],r?r.nodes.slice(1).map((n,i)=>[(n.x+r.nodes[i].x)/2,(n.y+r.nodes[i].y)/2,r.th/2+6,5]):[],S.pegs.map(q=>[q[0],q[1],9,1.5]),memoBadges(12).map(q=>[...q,1.5]),(w.spikes||[]).map(q=>[q.x,q.y,q.r,1.5]),pops.map(p=>[p.x,p.y-8,26,9]));let best=null,bs=1e9;
+function saySpot(x,y,t){const r=whyRope(),wl=wallNow(),ob=(wl?[0,17,34,51].map(d=>[wl.x,wl.y+d,8,5]):[]).concat(chars(w).filter(c=>c.y<POOL).map(c=>[c.x,c.y,c.R+2,9]),r?r.nodes.map(n=>[n.x,n.y,r.th/2+6,5]):[],r?r.nodes.slice(1).map((n,i)=>[(n.x+r.nodes[i].x)/2,(n.y+r.nodes[i].y)/2,r.th/2+6,5]):[],S.pegs.map(q=>[q[0],q[1],9,1.5]),memoBadges(12).map(q=>[...q,1.5]),(w.spikes||[]).map(q=>[q.x,q.y,q.r,1.5]),pops.map(p=>[p.x,p.y-8,26,9]));let best=null,bs=1e9;
  for(const dy of [0,-14,-28,-44,-62,-84,30,50,74,98])for(const dx of [0,-30,30,-60,60,-90,90]){const p={x:x+dx,y:y+dy,t,l:1,k:1.2};popKeep(p);const b=popBox(p.x,p.y,t,1,1.2);let s=Math.hypot(p.x-x,p.y-y)*.09;
   for(const [a,c,R,W] of ob)if(a>b[0]-R&&a<b[1]+R&&c>b[2]-R&&c<b[3]+R)s+=W;if(s<bs){bs=s;best=p}}return best}
 function failSay(q){steepQ=lookAt=null;if(!RM&&failWhy=='steep')shake=Math.max(shake,4);const k=lastEnd,up=t=>say(q.x,q.y-q.R-20,t);
@@ -1899,12 +1903,16 @@ function failSay(q){steepQ=lookAt=null;if(!RM&&failWhy=='steep')shake=Math.max(s
  const r=!askOpen()&&k&&(k.steep||failWhy=='steep'&&k.up)?k.r:null;if(!r){if(failWhy=='stuck')q.sq=.6;return up('とまった！')}
  const a=r.nodes[0],b=r.nodes[r.nodes.length-1];say((a.x+b.x)/2,Math.min(a.y,b.y)-20,'急すぎ！')}
 // the bridge the loss is about: white and red edge, on top of the other bridges. The same one as on the sheet
-function whyRope(){const f=state=='fail'&&solo();if(f&&brkWhy)return brkWhy.rope;const x=crossNow();if(x)return w.ropes[x.x];
+function whyRope(){const f=state=='fail'&&solo();if(f&&brkWhy)return brkWhy.rope;const x=crossNow();if(x)return w.ropes[x.x]||null;
  return f&&lastEnd&&lastEnd.r&&(lastEnd.steep||failWhy=='steep'&&lastEnd.up&&!askOpen())?lastEnd.r:null}
 // vs and co-op: as before
 function steepFail(q){lookAt=null;if(lastEnd&&lastEnd.many)pop(Math.max(44,Math.min(W-44,q.x)),q.y-q.R-20,'とまった！','#ff6b81');const r=lastEnd&&lastEnd.many?null:q.steepR;if(r){const a=r.nodes[0],b=r.nodes[r.nodes.length-1],ia=pegAt(a),ib=pegAt(b);if(ia>=0&&ib>=0)flashRope=[ia,ib,2.2];pop((a.x+b.x)/2,Math.min(a.y,b.y)-18,!lastEnd||lastEnd.up?'急すぎ！':'とまった！','#ff6b81')}if(!RM)shake=Math.max(shake,4)}
 // the bridge he ran into, once it has happened on the screen (crossScan); null before that, and when it is not certain
-function crossNow(){const x=runRes&&runRes.cross;return x&&!runWins&&solo()&&(state=='run'||state=='fail')&&runF>=x.f&&w.ropes[x.x]&&!w.ropes[x.x].broken?x:null}
+function crossNow(){const x=runRes&&runRes.cross;return x&&!runWins&&solo()&&(state=='run'||state=='fail')&&runF>=x.f&&(x.b!=null||w.ropes[x.x]&&!w.ropes[x.x].broken)?x:null}
+// the side of the block he ran into, white and red like the bridge would be: from the top down to below him, so that he does not hide it
+function wallNow(){const x=crossNow();return x&&x.b!=null?wallMark(x):null}
+function wallMark(x){const b=S.blocks[x.b];return {x:b.x,y:b.y+3,to:Math.max(b.y,x.ay)+48}}
+function drawWall(q,z=1){if(!q)return;cx.save();cx.lineCap='round';cx.lineJoin='round';for(const [c,l] of [['#fff',13],['#ff2d4f',7]]){cx.strokeStyle=c;cx.lineWidth=l/z;cx.beginPath();cx.moveTo(q.x,q.y);cx.lineTo(q.x,q.to);cx.stroke()}cx.restore()}
 // a bridge pushed from the side is a wall for a moment: remember when, so that a bridge that snaps under the push can say why
 function pushTrack(){for(const c of chars(w)){if(c.dead||c.home)continue;for(const r of w.ropes)if(!r.broken&&r.springs.some(p=>{const A=r.nodes[p.a],B=r.nodes[p.b],q=segCol(c.x,c.y,A.x,A.y,B.x,B.y),d=q.d||1;return q.d<c.R+r.th/2+.5&&(c.x-q.cx)/d<-.4&&(c.y-q.cy)/d>-.35}))r.pushF=runF}
  const x=crossNow();if(x&&!runRes.crossSaid){runRes.crossSaid=1;const c=chars(w)[x.i];c.sq=.6;sfx.land(200);vib(15);say(c.x,c.y-c.R-18,x.far?'進めない！':'つかえた！')}}
@@ -1924,7 +1932,7 @@ function stEnough(q){if(!runWins)return false;if(q.stOn){if(!q.stW)q.stW=runF;if
 function stPush(t){const p=((t-STK_T)%.95+.95)%.95;return p<.4?1-(1-p/.4)**3:p<.55?1:Math.exp(-9*(p-.55))*Math.cos((p-.55)*22)}
 // what he looks at: the bridge that is in the way when it is known, else the top of the bridge he stands on, else up ahead
 function stLook(q){const s=crossSpot(chars(w).indexOf(q));if(s)return s;const r=q.steep?q.steepR:q.gr&&q.gr.r;if(r){const n=r.nodes,a=n[0],b=n[n.length-1],e=a.x>b.x?a:b;if(e.x>q.x+20)return {x:e.x,y:Math.min(e.y,q.y-12)}}return {x:q.x+40,y:q.y-34}}
-function crossSpot(i){const x=runRes&&runRes.cross;if(!x||runWins||!solo()||x.i!==i||!w.ropes[x.x])return null;return nearNode(w.ropes[x.x].nodes,x.at,x.ay)}
+function crossSpot(i){const x=runRes&&runRes.cross;if(!x||runWins||!solo()||x.i!==i)return null;if(x.b!=null)return {x:x.at,y:x.ay};if(!w.ropes[x.x])return null;return nearNode(w.ropes[x.x].nodes,x.at,x.ay)}
 function nearNode(n,x,y){let b=null,d=1e9;for(const p of n){const e=Math.hypot(p.x-x,p.y-y);if(e<d){d=e;b=p}}return {x:b.x,y:b.y}}
 // from him to the bridge he did not reach: white dots with a red arrow head. z: how much the picture is scaled
 function sightLine(a,R,b,z=1){const D=Math.hypot(b.x-a.x,b.y-a.y),s=R+9/z,e=D-15/z;if(e-s<10/z)return;const u=(b.x-a.x)/D,v=(b.y-a.y)/D;cx.save();cx.lineCap='round';cx.lineJoin='round';
@@ -1956,15 +1964,15 @@ let planWait=0,planWk=null,planId=0,planGen=0,planT=0;const planMem=new Map();le
 function pegAt(n){return S.pegs.findIndex(p=>Math.abs(p[0]-n.x)<.5&&Math.abs(p[1]-n.y)<.5)}
 function ropeIds(){return w.ropes.map(r=>[pegAt(r.nodes[0]),pegAt(r.nodes[r.nodes.length-1]),r.type])}
 function physWorker(){if(planWk!==null)return planWk;try{const src=document.getElementById('physSrc').textContent;
- planWk=new Worker(URL.createObjectURL(new Blob([src+"\n"+loseScan+"\n"+ideaScan+"\n"+crossScan+"\n"+brkScan+"\n"+steepScan+"\n"+planRun+"\nonmessage=e=>{if(e.data.idea){let i=null;try{i=ideaScan(e.data.S)}catch(q){}postMessage({id:e.data.id,idea:i});return}const ls=e.data.lose;if(ls){const l=loseScan(canonWorld(e.data.S,e.data.ropes),ls.smooth,ls.noGrip);postMessage({id:e.data.id,lose:l});if(!l&&!ls.steep){let b=null;try{b=brkScan(e.data.S,e.data.ropes,ls.smooth,ls.noGrip)}catch(q){}postMessage({id:e.data.id,brk:b})}let x=null;if(!ls.steep)try{x=crossScan(e.data.S,e.data.ropes,ls.smooth,ls.noGrip,l)}catch(q){}postMessage({id:e.data.id,cross:x});return}planRun(e.data.S,e.data.ropes,e.data.one,r=>postMessage({id:e.data.id,r:{...r,more:1}}),r=>postMessage({id:e.data.id,r}))}"],{type:'text/javascript'})));
- planWk.onmessage=e=>{if('idea' in e.data){const s=ideaJobs[e.data.id];delete ideaJobs[e.data.id];if(s)ideas.set(s,e.data.idea);return}if('lose' in e.data){const r=loseJobs[e.data.id];if(r)r.lose=e.data.lose;return}if('brk' in e.data){const r=loseJobs[e.data.id];if(r){r.brk=e.data.brk;brkLate(r)}return}if('cross' in e.data){const r=loseJobs[e.data.id];delete loseJobs[e.data.id];if(r){r.cross=e.data.cross;crossLate(r);if(steepQ&&r===runRes&&state=='fail'&&!resShown)failSay(steepQ)}return}const j=planJobs[e.data.id];if(j&&e.data.r.more){j.base=e.data.r;planLate(j);return}delete planJobs[e.data.id];if(j)planDone(j,e.data.r)};
+ planWk=new Worker(URL.createObjectURL(new Blob([src+"\n"+loseScan+"\n"+ideaScan+"\n"+crossScan+"\n"+brkScan+"\n"+steepScan+"\n"+stopScan+"\n"+planRun+"\nonmessage=e=>{if(e.data.idea){let i=null;try{i=ideaScan(e.data.S)}catch(q){}postMessage({id:e.data.id,idea:i});return}const ls=e.data.lose;if(ls){const l=loseScan(canonWorld(e.data.S,e.data.ropes),ls.smooth,ls.noGrip);postMessage({id:e.data.id,lose:l});if(!l&&!ls.steep){let b=null;try{b=brkScan(e.data.S,e.data.ropes,ls.smooth,ls.noGrip)}catch(q){}postMessage({id:e.data.id,brk:b})}let x=null;if(!ls.steep&&!ls.stop)try{x=crossScan(e.data.S,e.data.ropes,ls.smooth,ls.noGrip,l)}catch(q){}postMessage({id:e.data.id,cross:x});return}planRun(e.data.S,e.data.ropes,e.data.one,r=>postMessage({id:e.data.id,r:{...r,more:1}}),r=>postMessage({id:e.data.id,r}))}"],{type:'text/javascript'})));
+ planWk.onmessage=e=>{if('idea' in e.data){const s=ideaJobs[e.data.id];delete ideaJobs[e.data.id];if(s)ideas.set(s,e.data.idea);return}if('lose' in e.data){const r=loseJobs[e.data.id];if(r)r.lose=e.data.lose;return}if('brk' in e.data){const r=loseJobs[e.data.id];if(r){r.brk=e.data.brk;brkLate(r)}return}if('cross' in e.data){const r=loseJobs[e.data.id];delete loseJobs[e.data.id];if(r){r.cross=e.data.cross||r.stop||null;crossLate(r);if(steepQ&&r===runRes&&state=='fail'&&!resShown)failSay(steepQ)}return}const j=planJobs[e.data.id];if(j&&e.data.r.more){j.base=e.data.r;planLate(j);return}delete planJobs[e.data.id];if(j)planDone(j,e.data.r)};
  planWk.onerror=()=>{planWk=false;const js=Object.values(planJobs);planJobs={};if(planWait)for(const j of js)planHere(j)}}catch(e){planWk=false}return planWk}
-function planDone(j,r){if(j.gen!=planGen)return;if(j.used){Object.assign(j.used,{steep:r.steep,many:r.many});steepLate(j.used)}planMem.set(j.key,r);if(j.cb)j.cb(r)}
+function planDone(j,r){if(j.gen!=planGen)return;if(j.used){Object.assign(j.used,{steep:r.steep,many:r.many});steepLate(j.used);if(r.stop){const u=j.used;u.stop=u.cross={...r.stop,far:1,f:u.lose?Math.max(1,u.lose.at-24):0};crossLate(u)}}planMem.set(j.key,r);if(j.cb)j.cb(r)}
 // the reason came after the loss but before the sheet: the bridge and the words of the sheet use it
 function steepLate(r){if(!r.steep||r!==runRes||state!='fail'||resShown||brkWhy||!lostC||!lastEnd||lastEnd.cross)return;try{const k=losMake(lostC);if(k&&k.steep){lastEnd=window.__end=k;failMem=losMemo(lostC)}}catch(e){}}
 function planHere(j){if(j.gen!=planGen)return;planRun(S,j.ropes,j.one,null,r=>planDone(j,r))}
-// GO waits for the reason (steepScan) 1 s at most, then the run starts with the plain plan: same result, and the words still use the reason when it comes in time
-function planLate(j){if(j.cb&&j.base&&!j.lt)j.lt=setTimeout(()=>{const cb=j.cb;j.cb=null;if(cb&&j.gen==planGen){j.used=j.base;cb(j.base)}},1000)}
+// GO waits for the reason (steepScan, stopScan) 1 s at most (0.4 s when only one bridge is in question), then the run starts with the plain plan: same result, and the words still use the reason when it comes in time
+function planLate(j){if(j.cb&&j.base&&!j.lt)j.lt=setTimeout(()=>{const cb=j.cb;j.cb=null;if(cb&&j.gen==planGen){j.used=j.base;cb(j.base)}},j.base.noGrip&&j.base.noGrip.length>1?1000:400)}
 const planKey=(c,one)=>(one?'':'mp')+JSON.stringify(c);
 function planAsk(ropes,cb){const c=canonRopes(S,ropes),one=solo(),key=planKey(c,one),m=planMem.get(key);if(m){cb&&cb(m);return}
  const same=Object.values(planJobs).find(j=>j.key==key&&j.gen==planGen);if(same){if(cb){same.cb=cb;planLate(same)}return same}
@@ -2020,10 +2028,32 @@ function steepScan(S,l,r){if(r.res!='stuck'||!r.noGrip||r.noGrip.length<2)return
  if(on&&crossScan(S,l,r.smooth,r.noGrip,loseScan(canonWorld(S,l),r.smooth,r.noGrip)))return no;
  for(const sm of RUNS){const e=run(S,l,sm,[x]),c=e.w.chars[g];if(e.o>0||e.w.ropes[x].broken||e.w.chars.some(c=>c.dead||c.y>595))continue;if(e.o<0?e.w.chars.some(c=>c.slipT>SM.slip&&c.steepR===e.w.ropes[x]):near(e.w,c,x))return {x,i:g,smooth:sm,noGrip:[x],wall:e.o<0?0:1}}
  return no}
+// ---- a run that ends against the side of a block, or against a bridge standing up like a post ----
+// A sagging bridge carries him in under the edge of the next block: the rules have him stuck there, but plan() gave the bridge no grip, so on the screen he slid
+// back at the very start and nothing was in sight that could have stopped him. This looks at the run that decided: what did he push against, from the side, when it
+// ended? Said only when it is certain: with just that one thing gone (same rules) he comes past the place, and only one thing passes that test. The run on the screen
+// then keeps the grip if it is lost at that same thing, so he is seen walking into it; else far: 1, as in crossScan. Never changes who wins.
+// Not said when the run on the screen ends on a slope he slides off: that slope is what to fix, and steepFail has the words.
+// {b: block or x: bridge, i: who, f,at,ay,gx,gy: as crossScan, smooth, noGrip}. null = something else, or not certain. A player alone only, given up after 1 s
+function stopScan(S,l,r){if(r.res!='stuck')return null;const t0=Date.now();l=canonRopes(S,l);
+ const run=(Q,m,sm,ng,cb,end=2400)=>{const w=canonWorld(Q,m);w.smooth=sm;w.noGrip=ng;w.go=w.live=true;let px=-1e9,pf=0;for(let f=1;f<=end;f++){if(f%30==0&&Date.now()-t0>1000)throw 0;step(w);if(cb&&cb(w,f))return {w,f,ok:1};const o=outcome(w);if(o)return {w,f,o};const X=w.chars.reduce((a,c)=>a+c.x,0);if(X>px+6){px=X;pf=f}if(f-pf>360)return {w,f,o:0}}return {w,f:end,o:0}};
+ // what each gummy pushes against from the side; key b1, b2.. = blocks, x0, x1.. = bridges. s: first step of the last push, f: its last step
+ const watch=H=>(w,f)=>{w.chars.forEach((c,i)=>{const h=H[i]=H[i]||{},on=(k,x,y)=>{const q=h[k]=h[k]||{};if(!(q.f>f-110))Object.assign(q,{s:f,at:x,ay:y,gx:c.x,gy:c.y});q.f=f};
+   w.blocks.forEach((b,k)=>{const x=Math.max(b.x,Math.min(c.x,b.x+b.w)),y=Math.max(b.y,Math.min(c.y,b.y+b.h)),d=Math.hypot(c.x-x,c.y-y);if(k&&d<c.R+.5&&(c.x-x)/(d||1)<-.6)on('b'+k,x,y)});
+   w.ropes.forEach((o,k)=>{if(o.broken)return;for(const p of o.springs){const A=o.nodes[p.a],B=o.nodes[p.b],q=segCol(c.x,c.y,A.x,A.y,B.x,B.y),d=q.d||1;if(q.d<c.R+o.th/2+.5&&(c.x-q.cx)/d<-.9&&(c.y-q.cy)/d>-.35){on('x'+k,q.cx,q.cy);break}}})})};
+ const H=[],e=run(S,l,false,null,watch(H));if(e.o)return null;const g=e.w.chars.reduce((b,c,i)=>!c.home&&!c.dead&&(b<0||c.x>e.w.chars[b].x)?i:b,-1);if(g<0)return null;const X=e.w.chars[g].x,out=[];
+ for(const k in H[g]||{}){const h=H[g][k],n=+k.slice(1),b=k[0]=='b';if(h.f<e.f-90)continue;
+  if(!b){const p=S.pegs[l[n][0]],q=S.pegs[l[n][1]],up=p[1]<q[1]?p:q,lo=up==p?q:p;if(up[0]>lo[0]+8)continue}// one that leans away from him is a slope: steepScan has the words
+  const Q=b?{...S,blocks:S.blocks.map((q,i)=>i==n?{...q,y:q.y+900}:q)}:S,m=b?l:l.filter((_,i)=>i!=n),top=b?S.blocks[n]:null;
+  if(run(Q,m,false,null,w=>{const c=w.chars[g];return !c.dead&&(b?c.gr&&c.x>X+c.R+20||c.x>top.x+2&&c.y<top.y-4:c.x>Math.max(X,h.at)+12)},1800).ok)out.push([k,n,b])}
+ if(out.length!=1)return null;const [k,n,b]=out[0];if(crossScan(S,l,r.smooth,r.noGrip,loseScan(canonWorld(S,l),r.smooth,r.noGrip)))return null;
+ const tell=(h,o)=>({[b?'b':'x']:n,i:g,f:h.s,at:h.at,ay:h.ay,gx:h.gx,gy:h.gy,...o});
+ for(const [sm,ng] of [[r.smooth,r.noGrip],...RUNS.map(q=>[q,null])]){const J=[],q=run(S,l,sm,ng,watch(J)),h=(J[g]||{})[k];if(q.o==0&&h&&h.f>q.f-90)return tell(h,{smooth:sm,noGrip:ng})}
+ const z=loseScan(canonWorld(S,l),r.smooth,r.noGrip);return z&&z.why!='steep'?tell(H[g][k],{smooth:r.smooth,noGrip:r.noGrip,far:1,f:Math.max(1,z.at-24)}):null}
 // one plan, the same in the worker and here. one: a player alone. steep: see above; many: held at more than one bridge and not certain which, he really
 // stopped at this x. first() gets the plain plan at once (who wins is already settled there), end() the plan with the reason
-function planRun(S,l,one,first,end){const w=canonWorld(S,l),p=plan(w),r={smooth:w.smooth,noGrip:w.noGrip,res:p.res};if(!one||!w.noGrip||w.noGrip.length<2)return end(r);first&&first(r);let s=null;try{s=steepScan(S,l,r)}catch(e){}
- if(s&&s.x!=null)Object.assign(r,{smooth:s.smooth,noGrip:s.noGrip,steep:{x:s.x,i:s.i}});else if(s)r.many=s.far;end(r)}
+function planRun(S,l,one,first,end){const w=canonWorld(S,l),p=plan(w),r={smooth:w.smooth,noGrip:w.noGrip,res:p.res};if(!one||p.res!='stuck')return end(r);first&&first({...r});let s=null;try{s=steepScan(S,l,r)}catch(e){}
+ if(s&&s.x!=null)Object.assign(r,{smooth:s.smooth,noGrip:s.noGrip,steep:{x:s.x,i:s.i}});else{if(s)r.many=s.far;let q=null;try{q=stopScan(S,l,r)}catch(e){}if(q){r.smooth=q.smooth;r.noGrip=q.noGrip;r.stop=r.cross=q}}end(r)}
 // the answer run once: which of its bridges are walked on (see tipList). null when it does not win here
 function ideaScan(S){const R=canonRopes(S,S.sol),w=canonWorld(S,R);if(plan(w).res!='win')return null;w.go=w.live=true;const at=R.map(()=>null);let won=0;
  for(let f=0;f<3600&&!won;f++){step(w);w.ropes.forEach((r,i)=>{for(const c of w.chars)if(c.gr&&c.gr.r===r){const q=at[i]=at[i]||[c.x,c.x];q[0]=Math.min(q[0],c.x);q[1]=Math.max(q[1],c.x)}});won=outcome(w);if(won<0)return null}
@@ -2033,7 +2063,7 @@ function ideaScan(S){const R=canonRopes(S,S.sol),w=canonWorld(S,R);if(plan(w).re
 let runRes=null,runF=0;const loseJobs={};
 const solo=()=>mode=='stage'||mode=='daily';
 function askLose(r,ropes){if(!solo()||r.res=='win'||'lose' in r)return;r.lose=null;
- if(planWk){const id=++planId;loseJobs[id]=r;try{planWk.postMessage({id,S:JSON.parse(JSON.stringify(S)),ropes:canonRopes(S,ropes),lose:{smooth:r.smooth,noGrip:r.noGrip,steep:!!r.steep}});return}catch(e){delete loseJobs[id]}}
+ if(planWk){const id=++planId;loseJobs[id]=r;try{planWk.postMessage({id,S:JSON.parse(JSON.stringify(S)),ropes:canonRopes(S,ropes),lose:{smooth:r.smooth,noGrip:r.noGrip,steep:!!r.steep,stop:!!r.stop}});return}catch(e){delete loseJobs[id]}}
  try{r.lose=loseScan(canonWorld(S,ropes),r.smooth,r.noGrip)}catch(e){}}
 function loseNow(why){const l=runRes&&runRes.lose;return !!l&&!runWins&&l.why==why&&runF>=l.at&&solo()}
 let planS=null;function planReset(stg){planGen++;planJobs={};if(stg!==planS){planS=stg;planMem.clear()}}

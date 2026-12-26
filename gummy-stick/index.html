@@ -371,7 +371,6 @@ const SFX={
  lock(){AU.tone(130.81,{at:.03,d:.17,v:.34,to:65.41,sl:.12});AU.noise({at:.03,d:.03,f:2600,q:1.2,v:.1});AU.tone(2093,{at:.03,d:.1,v:.06});AU.tone(3136,{at:.03,d:.07,v:.03})},
  // 動けない向き: かべに おしつけられた「むぎゅっ」。短く、低く、にぶい
  no(){AU.tone(150,{d:.13,v:.3,to:78,type:'triangle'});AU.noise({d:.07,f:240,v:.2,ft:'lowpass'})},
- win(){duck(2.5);[0,2,4,5,7].forEach((k,i)=>AU.tone(PENTA[k]*.5,{d:.35,v:.18,at:i*.09,type:'triangle'}));AU.tone(PENTA[5],{d:.8,v:.16,at:.48,type:'triangle'});AU.tone(PENTA[7],{d:.8,v:.1,at:.48})},
  star(i){AU.tone(PENTA[4+i*2],{d:.4,v:.2,type:'triangle'});AU.tone(PENTA[4+i*2]*2,{d:.3,v:.06,at:.02})},
  lose(){duck(1.5);[4,3,1,0].forEach((k,i)=>AU.tone(PENTA[k]*.5,{d:.3,v:.16,at:i*.13,type:'triangle'}))},
  // あな: 0秒=ふちにはまる「ぽ」 → .09秒=底について ふたになる「どすっ」＋落ちついた C-G
@@ -402,7 +401,7 @@ class Board{
  constructor(cv,o={}){this.cv=cv;this.x=cv.getContext('2d');this.o=o;this.parts=[];this.texts=[];this.late=[];this.sh={x:0,y:0,vx:0,vy:0};this.lean={d:0,a:0,v:0,tgt:0};this.hitstop=0;this.time=0;this.vis={};this.arrow=null;this.dead=false}
  load(L){this.L=L;this.W=L.W;this.H=L.H;this.T=L.T.split('');const g=L.g.split('');this.cur=frameOf(g,g.map((c,i)=>c==='.'||c==='x'||c==='h'?-1:i),this.W,this.H);
   this.vis={};for(const id of this.cur.P.keys())this.vis[id]={sq:0,sv:0,sd:0,po:0,pv:0,happy:0,blink:1+Math.random()*3,no:0};
-  this.gone=null;this.anim=null;this.rw=null;this.hist=[];this.fxReset();this.parts=[];this.texts=[];this.arrow=null;this.movers();this.layout()}
+  this.gone=null;this.joy=null;this.anim=null;this.rw=null;this.hist=[];this.fxReset();this.parts=[];this.texts=[];this.arrow=null;this.movers();this.layout()}
  movers(){this.mv=[0,1,2,3].map(d=>{const r=move(this.T,this.W,this.H,this.cur.g,d,this.cur.ids);const s=new Set();if(r.moved)for(const[id,p]of frameOf(r.g,r.ids,this.W,this.H).P){const q=this.cur.P.get(id);if(q[0]!==p[0]||q[1]!==p[1])s.add(id)}return s})}
  layout(){const r=this.cv.getBoundingClientRect(),dpr=Math.min(3,devicePixelRatio||1);this.cw=r.width;this.ch=r.height;this.cv.width=Math.max(1,r.width*dpr|0);this.cv.height=Math.max(1,r.height*dpr|0);this.dpr=dpr;
   if(!this.L)return;const pad=this.o.pad??18;this.s=Math.min((this.cw-pad*2)/this.W,(this.ch-pad*2)/this.H,90);this.ox=(this.cw-this.s*this.W)/2;this.oy=(this.ch-this.s*this.H)/2;this.o.onLayout&&this.o.onLayout()}
@@ -584,7 +583,7 @@ class Board{
  // 大きい字は 盤に いつも1つ: うまる5 > われる4 > くっつく3 > ほか1 > ねばっ0。同じ手の中で 後から重い しかけが来るなら 軽い字は はじめから出さない。to=しっぽの先
  say(x,y,t,c,w=1,to){const a=this.anim;if(a&&a.top>w||this.texts.some(o=>o.sn===this.sn&&(o.w>w||w>3&&o.w===w)))return;this.texts=[{x:x+.5,y:y+.5,t,c,w,to,sn:this.sn,life:0}]}
  // ---- 毎フレーム ----
- update(dt){this.time+=dt;if(this.L){this.fxStep(dt);const g=this.shown().g;for(const i in this.sw)this.sw[i]=Math.max(0,Math.min(1,this.sw[i]+(g[i]!=='.'?dt:-dt)/(RM?.001:.12)))}if(this.dr)this.dr.t+=dt;if(this.ref&&(this.ref.t+=dt)>=.25)this.ref=null;for(const l of this.links||[])l.t+=dt;if(this.links&&this.links.length&&this.links[0].t>.5)this.links=[];
+ update(dt){this.time+=dt;if(this.joy&&!this.joy.off)this.joyStep();if(this.L){this.fxStep(dt);const g=this.shown().g;for(const i in this.sw)this.sw[i]=Math.max(0,Math.min(1,this.sw[i]+(g[i]!=='.'?dt:-dt)/(RM?.001:.12)))}if(this.dr)this.dr.t+=dt;if(this.ref&&(this.ref.t+=dt)>=.25)this.ref=null;for(const l of this.links||[])l.t+=dt;if(this.links&&this.links.length&&this.links[0].t>.5)this.links=[];
   for(const k in this.dye)if((this.dye[k].t+=dt)>=.24)delete this.dye[k];for(const k in this.pw)if((this.pw[k]-=dt*2.4)<=0)delete this.pw[k];
   for(const k in this.fl){const f=this.fl[k],b=f.t;f.t+=dt;if(b<.09&&f.t>=.09)this.crumbs(+k);if(f.t>.8)delete this.fl[k]}
   if(this.gw)for(const k in this.gw){this.gw[k]-=dt*2.5;if(this.gw[k]<=0)delete this.gw[k]}
@@ -609,7 +608,7 @@ class Board{
  draw(){const x=this.x,d=this.dpr,s=this.s;x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,this.cw,this.ch);if(!this.L)return;
   const kk=this.kick?s*.07*Math.exp(-13*this.kick.t)*Math.cos(26*this.kick.t):0,kd=this.kick?DXY[this.kick.dir]:[0,0];
   x.save();x.translate(this.ox+this.sh.x*.02+kd[0]*kk,this.oy+this.sh.y*.02+kd[1]*kk);
-  this.drawTray();
+  this.drawTray();if(this.joy&&!this.joy.off)this.joyRim();
   const st=this.state();
   // かげ → グミ本体（かたまりごと）
   const list=st.F.list.filter(c=>!this.gone||!this.gone.has(c.ids[0])).map(c=>this.compGeo(c,st));
@@ -761,6 +760,7 @@ class Board{
   x.translate(G.ox*s,G.oy*s);
   // 変形（支点まわり）→ ぷるん（中心まわり）
   x.translate(G.px*s,G.py*s);const sxx=G.sx?G.along:G.perp,syy=G.sy?G.along:G.perp;x.scale(sxx,syy);x.translate(-G.px*s,-G.py*s);
+  if(this.joy&&!this.joy.off){const p=this.joyPose(G),X=G.cx*s,Y=G.maxy*s,k=shadow?.25:1;x.translate(X+p.x*s,Y+p.y*s*k);x.rotate(p.rot);x.scale(1+p.sq*.7,1-p.sq);x.translate(-X,-Y);if(p.sp){x.translate(G.cx*s,G.cy*s);x.rotate(p.sp);x.translate(-G.cx*s,-G.cy*s)}}
   x.translate(G.cx*s,G.cy*s);x.scale(G.pop,G.pop);x.translate(-G.cx*s,-G.cy*s);
   const ids=new Set(G.cells.map(c=>c.id)),pos=new Map(G.cells.map(c=>[c.id,c]));
   const F=this.state().F;const neigh=[];
@@ -780,6 +780,7 @@ class Board{
   for(const c of G.cells){const X=c.x*s,Y=c.y*s;x.fillStyle='rgba(255,255,255,.55)';x.beginPath();x.ellipse(X+s*.32,Y+s*.25,s*.15,s*.08,-.6,0,7);x.fill();x.beginPath();x.arc(X+s*.2,Y+s*.42,s*.04,0,7);x.fill();
    if(c.hard)this.drawPin(X,Y,this.pn&&this.pn[c.id])}
   if(this.lk&&this.lk.length){shape(0);this.drawSheen(G)}
+  if(this.joy&&!this.joy.off)this.joyLit(G);
   if(MARK[G.cells[0].col]&&!F.deco)for(const[X,Y,q]of this.marksOf(G))mark(x,G.cells[0].col,X*s,Y*s,q*s,q>.2?.34:.3);
   for(const c of G.cells)this.drawDye(c);// 印も 粉が通りすぎてから 新しい印になる
   this.drawFace(G);x.restore()}
@@ -814,15 +815,17 @@ class Board{
   const best=this.faceCell(G);
   const fx=(best.x+.5)*s+G.lookx*s*.06,fy=(best.y+.52-this.faceUp(G))*s+G.looky*s*.05,k=s*(n>=4?1.12:n>=2?1.04:1);
   const eo=k*.17,ey=fy-k*.04,er=k*.075;x.fillStyle='#3b0d22';x.strokeStyle='#3b0d22';x.lineCap='round';x.lineWidth=k*.05;
-  const marsh=G.cells[0].col==='o',blink=marsh||v.blink<0,happy=!marsh&&v.happy>0,moving=marsh?v.hug>0:G.moving;
+  const marsh=G.cells[0].col==='o',blink=marsh||v.blink<0,jy=this.joy,wow=!marsh&&!RM&&jy&&!jy.off&&jy.t<jy.J,happy=!marsh&&!wow&&v.happy>0,moving=marsh?v.hug>0:G.moving;
   for(const sgn of[-1,1]){const ex=fx+sgn*eo;
-   if(happy){x.beginPath();x.arc(ex,ey+er*.4,er*.9,Math.PI*1.15,Math.PI*1.85);x.stroke()}
+   if(wow){x.beginPath();x.ellipse(ex,ey,er*1.15,er*1.5,0,0,7);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(ex-er*.35,ey-er*.55,er*.5,0,7);x.arc(ex+er*.4,ey+er*.5,er*.25,0,7);x.fill();x.fillStyle='#3b0d22'}
+   else if(happy){x.beginPath();x.arc(ex,ey+er*.4,er*.9,Math.PI*1.15,Math.PI*1.85);x.stroke()}
    else if(blink||v.no>.2){x.beginPath();x.moveTo(ex-er,ey);x.lineTo(ex+er,ey);x.stroke()}
    else if(moving){x.beginPath();x.moveTo(ex-er*.8,ey-er*.7*sgn*-1);x.lineTo(ex+er*.6*sgn,ey);x.lineTo(ex-er*.8,ey+er*.7*sgn*-1);x.stroke()}
    else{x.beginPath();x.ellipse(ex,ey,er*.85,er*1.15,0,0,7);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(ex-er*.3,ey-er*.4,er*.35,0,7);x.fill();x.fillStyle='#3b0d22'}}
   x.fillStyle='rgba(255,90,130,.45)';x.beginPath();x.ellipse(fx-eo*1.7,fy+k*.07,k*.08,k*.05,0,0,7);x.fill();x.beginPath();x.ellipse(fx+eo*1.7,fy+k*.07,k*.08,k*.05,0,0,7);x.fill();
   x.fillStyle='#3b0d22';
-  if(happy||moving){x.beginPath();x.ellipse(fx,fy+k*.1,k*.075,k*(happy?.07:.06),0,0,7);x.fill();x.fillStyle='#ff6b8f';x.beginPath();x.ellipse(fx,fy+k*.13,k*.045,k*.025,0,0,7);x.fill()}
+  if(wow){x.beginPath();x.ellipse(fx,fy+k*.12,k*.045,k*.055,0,0,7);x.fill()}
+  else if(happy||moving){x.beginPath();x.ellipse(fx,fy+k*.1,k*.075,k*(happy?.07:.06),0,0,7);x.fill();x.fillStyle='#ff6b8f';x.beginPath();x.ellipse(fx,fy+k*.13,k*.045,k*.025,0,0,7);x.fill()}
   else{x.beginPath();x.arc(fx,fy+k*.04,k*.07,.2*Math.PI,.8*Math.PI);x.stroke()}}
  // ヒントの矢印: 何もない床だけに 同じ矢印を 3本まで ならべる（べつべつの列）。顔・印・しかけに かからず、「1つのグミ」でなく「ぜんぶ すべる」と読める。
  // 2マスつづく床が 列で足りれば 長い矢印、なければ 1マスの矢印。床が無い盤だけ 前の1本の置き方（arrowAt）にする
@@ -863,7 +866,7 @@ requestAnimationFrame(loop);
 const fxc=$('fx'),fx=fxc.getContext('2d');let conf=[];
 function confetti(){if(RM)return;const W=innerWidth;for(let i=0;i<90;i++){const c=Object.values(COL)[i%5];conf.push({x:W/2+(Math.random()-.5)*60,y:innerHeight*.35,vx:(Math.random()-.5)*900,vy:-400-Math.random()*700,r:Math.random()*6,va:(Math.random()-.5)*12,w:6+Math.random()*6,c:Math.random()<.5?c.c:c.l,life:0})}}
 function updFx(dt){if(!conf.length&&!PT&&!fxc._dirty)return;const d=Math.min(2,devicePixelRatio||1);if(fxc.width!==Math.floor(innerWidth*d)||fxc.height!==Math.floor(innerHeight*d)){fxc.width=innerWidth*d;fxc.height=innerHeight*d}fx.setTransform(d,0,0,d,0,0);fx.clearRect(0,0,innerWidth,innerHeight);fxc._dirty=conf.length>0||!!PT;PT&&PT.step(dt);
- conf=conf.filter(p=>{p.life+=dt;p.vy+=1300*dt;p.vx*=1-1.5*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=p.va*dt;fx.save();fx.translate(p.x,p.y);fx.rotate(p.r);fx.fillStyle=p.c;fx.fillRect(-p.w/2,-p.w/4,p.w,p.w/2*Math.abs(Math.cos(p.life*8)));fx.restore();return p.y<innerHeight+40})}
+ conf=conf.filter(p=>{p.life+=dt;p.vy+=1300*dt;p.vx*=1-1.5*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=p.va*dt;fx.save();fx.translate(p.x,p.y);fx.rotate(p.r);if(p.im)fx.drawImage(p.im,-p.w/2,-p.w/2,p.w,p.w);else{fx.fillStyle=p.c;fx.fillRect(-p.w/2,-p.w/4,p.w,p.w/2*Math.abs(Math.cos(p.life*8)))};fx.restore();return p.y<innerHeight+40})}
 // ---------- 画面 ----------
 let scr='home';
 let goT;function go(to){if(to!=='game'){hideHand();flyEnd()}if(to===scr)return;partyEnd();const a=$(scr),b=$(to);scr=to;clearTimeout(goT);
@@ -1164,8 +1167,8 @@ GB.o.onDye=(i,c)=>{if(RM||document.querySelectorAll('.fly').length>1)return;cons
  e.animate([{transform:P(0,.5)},{transform:P(.12,1.35),offset:.25},{transform:P(.6,1.15),offset:.65},{transform:P(1,.9)}],{duration:460,fill:'forwards',easing:'cubic-bezier(.4,0,.7,1)'}).onfinish=()=>{if(!e.isConnected)return;e.remove();const d=$('cols').querySelector(`[data-c="${c}"]`);if(d&&scr==='game')d.animate([{transform:'scale(1)'},{transform:'scale(1.22)',offset:.35},{transform:'scale(1)'}],{duration:260})}};
 GB.o.onStart=()=>{flyEnd();G.used++;hideHand();hintAsk(false);tipOff();nogoOff();hud();FIT.moved()};
 GB.o.onRefuse=()=>toast(NOGO);
-GB.o.onSettle=a=>{G.setT=performance.now();G.joy=groupsLeft(GB.cur.g,GB.W,GB.H)<groupsLeft(a.F[0].g,GB.W,GB.H)?GB.cur:null;hud.dy=a.F.some(f=>f.ev&&f.ev.some(e=>e.t==='pow'));hud();if(G.over)return;const g=G;// やりなおし・もどるで面が変わっていたら 前の結果は出さない
- if(solved(GB.cur.g,GB.W,GB.H)){G.over=true;G.first=!(SV.stars[G.i]|0);keepStars();setTimeout(()=>{if(G===g)win()},RM?100:380);return}
+GB.o.onSettle=a=>{G.setT=performance.now();G.joy=groupsLeft(GB.cur.g,GB.W,GB.H)<groupsLeft(a.F[0].g,GB.W,GB.H)?GB.cur:null;hud.dy=a.F.some(f=>f.ev&&f.ev.some(e=>e.t==='pow'));noteDid(a);hud();if(G.over)return;const g=G;// やりなおし・もどるで面が変わっていたら 前の結果は出さない
+ if(solved(GB.cur.g,GB.W,GB.H)){G.over=true;G.first=!(SV.stars[G.i]|0);keepStars();setTimeout(()=>{if(G===g)win()},RM?100:380);cheer(a,!G.daily&&G.i%10===9);return}
  if(G.used>=lim()){G.over=true;loseIn(500)}};
 function loseIn(ms){const g=G;clearTimeout(g.loseT);g.loseT=setTimeout(()=>{g.loseT=0;if(G===g)lose()},ms)}
 // 入力: 指を動かした瞬間に傾ける → 28px で発射
@@ -1273,17 +1276,78 @@ function showIntro(w,after){const W=WORLDS[w];openSheet(`<button class="x" data-
 function starsFor(){const o=G.L.opt,u=G.used;let s=u<=o?3:u<=o+1?2:1;if(G.hinted)s=Math.min(s,2);if(G.capped)s=1;return s}
 // ★は クリアしたその時に残す（結果が出る前に やりなおしても 消えない）
 function keepStars(){const st=starsFor();if(G.daily){SV.daily[G.daily.date]=Math.max(SV.daily[G.daily.date]|0,st)}else SV.stars[G.i]=Math.max(SV.stars[G.i]|0,st);save()}
+// ---------- クリアの瞬間のお祝い ----------
+// さいごの くっつき → できた形の上を 光が つなぎ目から走り、マスの高さが そのまま音の高さになる（形＝メロディ、色＝音色）。みんな 目を丸くして しゃがんで ためる
+// → 拍の頭で いっせいに、さいごに使った しかけの とびかた・リズム。床の しかけも いっしょに はしゃぐ。飛ぶ物は この面の色の印・しかけ・ワールドの置き物
+// 盤の決まり・紙が出る時間は変えない。cheerEnd() で 絵も音も すぐ消える
+const RIFF={hop:[[2,3],[4,4]],pin:[[1,3],[2,3],[4,3]],syr:[[4,2]],pow:[[1,3],[2,4],[3,5],[4,6],[5,7]],arr:[[1,2],[2,3],[3,4],[5,3]],gate:[[2,5],[4,3],[5,5]],brk:[[3,2],[4,3],[5,4]],sw:[[1,5],[2,3],[3,5],[4,3],[5,5]],fill:[[3,2],[5,3]],mar:[[2,2],[3,4],[5,2]]};
+const VOICE={a:['triangle',1,.15],b:['sine',2,.09],c:['triangle',.5,.2],d:['sine',1,.17],e:['square',.5,.045]};
+// 使った しかけを 盤の形に おぼえさせる（もどすと いっしょに もどる）。いちばん後に使った物が さいご
+function noteDid(a){const n=[];for(const f of a.F)for(const e of f.ev||[])n.push(e.t);if(a.nd||a.F.some(f=>[...f.mov||[]].some(id=>{const p=f.P.get(id),t=p&&GB.T[p[1]*GB.W+p[0]];return t&&t!=='.'&&ARW[t]!==undefined})))n.push('arr');if(a.F.some(f=>GB.isOpen(f.g)!==GB.isOpen(a.F[0].g)))n.push('sw');const s=[...new Set(n)].filter(k=>RIFF[k]);GB.cur.did=[...(a.F[0].did||[]).filter(k=>!s.includes(k)),...s]}
+function cheerEnd(){const j=GB.joy;if(!j)return;GB.joy=null;if(j.bus){const b=j.bus,c=AU.c;b.gain.setTargetAtTime(0,c.currentTime,.012);setTimeout(()=>b.disconnect(),120)}}
+function cheer(a,wc){cheerEnd();const g=G,B=GB,W=B.W,H=B.H,F=B.cur,did=F.did||[],list=F.list,gum=list.filter(c=>c.col!=='o').sort((p,q)=>q.ids.length-p.ids.length),w=TH[g.L.w]?g.L.w:(g.daily?g.daily.k:0)%TH.length,S=.625/8,
+  kind=did[did.length-1]||(gum.some(c=>c.stat)?'pin':gum.length<list.length?'mar':'hop'),clk=AU.c?AU.c.currentTime-(bgm.t0||0):performance.now()/1000,d0=S-clk%S,mov=a.F[a.n].mov||new Set(),t0=performance.now();
+ let J=d0;while(J<.34||Math.round((clk+J)/S)%2)J+=S;if(wc)J=.38;if(RM)J=.1;
+ const M=RM?1:Math.max(3,Math.floor((J-d0-.001)/S)+(wc?0:1)),lit=[],notes=[];
+ for(const c of gum){const on=new Set(c.cells),nb=i=>[i%W?i-1:-1,i%W<W-1?i+1:-1,i-W,i+W].filter(j=>on.has(j)),D=new Map(),s=c.cells.find(i=>mov.has(F.ids[i])&&nb(i).some(j=>!mov.has(F.ids[j])))??c.cells[0];
+  D.set(s,0);for(const i of D.keys())for(const j of nb(i))if(!D.has(j))D.set(j,D.get(i)+1);const m=Math.max(...D.values());
+  for(let k=0;k<M;k++){const p=m?k%(2*m):0,d=m>M-1?null:p>m?2*m-p:p;let top=H;for(const[i,q]of D)if(RM||(d===null?Math.round(q/m*(M-1))===k:q===d)){lit.push({id:F.ids[i],t:RM?0:d0+k*S});top=Math.min(top,i/W|0)}
+   if(c===gum[0])notes[k]=top<H?Math.min(8,1+Math.round((H-1-top)/Math.max(1,H-1)*4)+(k>>1)):notes[k-1]||2}}
+ const ar=B.T.findIndex(t=>ARW[t]!==undefined&&t!=='.'),j=B.joy={g,kind,wc,J,lit,t0,w,did,bus:null,k:0,dir:ar<0?1:ARW[B.T[ar]],ord:new Map(list.map((c,i)=>[c.ids[0],i])),get t(){return(performance.now()-t0)/1000},ev:[]};
+ if(AU.ok()){const b=j.bus=AU.c.createGain();b.connect(AU.m);const cols=[...new Set(gum.map(c=>c.col))],N=(k,at,d,v,m=1,type='triangle')=>AU.tone(PENTA[k]*m,{at,d,v,type,bus:b});duck(wc?.4:1.9);
+  if(!RM)notes.forEach((k,i)=>cols.forEach((c,q)=>{const[y,m,v]=VOICE[c];N(k,d0+i*S,.2,v*(q?.45:1)*(.75+i*.08),m,y)}));
+  if(!wc){const at=k=>J+k*S,sh=w%3,end=[5,7,8][w%3];for(const[k,m,v]of[[0,.25,.2],[0,.5,.17],[2,1,.12],[3,1,.12],[5,1,.13]])N(k,J,.7,v,m);
+   const y=VOICE[gum[0].col];for(const[s,k]of RIFF[kind])N(Math.min(9,k+sh),at(s),.2,y[2]*.85,y[1],y[0]);N(end,at(6),.55,.13);N(end,at(6),.4,.1,.5);
+   const z=(s,o)=>AU.noise({...o,at:at(s),bus:b}),gl=(s,f,to,d,v)=>AU.tone(f,{at:at(s),d,to,sl:d*.7,v,bus:b});
+   ({pin(){for(const s of[0,2,4])N(5,at(s),.09,.05,2,'sine')},syr(){gl(0,196,392,.36,.17);z(4,{d:.03,f:1900,q:1.5,v:.07})},pow(){z(0,{d:.4,f:3000,f2:8000,v:.04})},arr(){for(const s of[0,2,4])z(s,{d:.12,f:1300,f2:3400,q:.9,v:.06})},
+    gate(){for(const s of[0,4])z(s,{d:.14,f:900,f2:2200,q:.8,v:.05})},brk(){z(0,{d:.05,f:2600,f2:900,q:1.2,v:.08});z(5,{d:.16,f:2600,f2:900,q:1.2,v:.15});gl(5,130.8,65.4,.16,.28)},sw(){for(const s of[0,2,4])z(s,{d:.03,f:s%4?1500:2300,q:3,v:.09})},
+    fill(){gl(0,196,392,.16,.16);gl(5,392,196,.16,.16)},mar(){gl(0,196,392,.16,.16);gl(3,262,392,.14,.1);gl(5,392,196,.16,.14)}})[kind]?.()}}
+ if(wc)return;
+ j.ev.push([J,()=>{vib([20,40,30]);for(const id in B.vis)B.vis[id].happy=3;for(const c of list)if(c.col==='o')B.vis[c.ids[0]].hug=.8;if(!RM)joyConf(j,gum)}]);
+ // 使った しかけの床が 使った順に はしゃぐ
+ if(!RM)did.forEach((k,n)=>{const l=[];B.T.forEach((t,i)=>{if(k==='pow'?t>='1'&&t<='5':k==='syr'?t==='~':k==='gate'?t>='A'&&t<='E':k==='arr'?ARW[t]!==undefined&&t!=='.':k==='sw'?t==='%'||t==='=':g.L.g[i]===(k==='brk'?'x':'h')&&F.g[i]!==g.L.g[i])l.push(i)});
+  l.slice(0,8).forEach((i,q)=>j.ev.push([J+(k==='brk'?S*5:n*.08+q*.04),()=>{const x=i%W,y=i/W|0,t=B.T[i];if(k==='pow'){B.pw[i]=1;B.burst(x,y,COL['abcde'[t-1]].c,5,.7)}else if(k==='syr'){B.oz[i]=0;B.pd[i]=0}else if(k==='gate')(B.gw||(B.gw={}))[i]=1;else if(k==='arr')B.ow[i]=0;else if(k==='sw')B.burst(x,y,'#ffd24a',6,.7);else if(k==='brk')B.burst(x,y,'#e0a85a',9,.9);else{B.ring(x,y,'#ffb8cf');B.burst(x,y,'#fff4f7',5,.7)}}]))});
+ if(kind==='brk')j.ev.push([J+S*5,()=>{B.sh.vy+=RM?0:170;B.vb(30)}]);j.ev.sort((p,q)=>p[0]-q[0])}
+// 飛ぶ物: この面の色の印（グミの所から）・使った しかけの かけら・ワールドの置き物
+function joyConf(j,gum){const R=GB.cv.getBoundingClientRect(),s=GB.s,pic=f=>{const c=document.createElement('canvas');c.width=c.height=64;const q=c.getContext('2d');q.translate(32,32);f(q,pen(q));return c},cols=[...new Set(gum.map(c=>c.col))],
+  mk=Object.fromEntries(cols.map(c=>[c,pic(q=>mark(q,c,0,0,24,.4))])),pr=pic(q=>propAt(q,j.w,0,27,54)),
+  tk={pin:(q,p)=>p.E(0,0,20,20,'#4f5568').E(0,0,17,17,'#dfe4ee').E(0,0,8,8,'#ff4f8b'),syr:(q,p)=>p.P('#e28a24',-15,6,0,-24,15,6).E(0,8,16,15,'#e28a24').E(-5,6,4,6,'#ffe3a0'),pow:(q,p)=>p.star(0,0,24,'#fff').star(0,0,17,COL[cols[0]].c),arr:(q,p)=>p.P('#fff',-24,-20,26,0,-24,20,-12,0).P(TH[j.w][6],-16,-12,16,0,-16,12,-7,0),
+   gate:(q,p)=>p.R(-18,-20,36,38,5,COL[cols[0]].l).R(-20,-22,40,9,4,COL[cols[0]].d),brk:(q,p)=>p.P('#a0601a',-22,-10,4,-22,22,-4,12,18,-14,16).P('#e8b468',-17,-8,4,-17,17,-3,9,13,-10,11),sw:(q,p)=>p.P('#3d2480',6,-28,-20,6,-3,6,-8,28,20,-7,3,-7).P('#ffd24a',2,-18,-12,2,2,2,-2,16,12,-3,-1,-3)}[j.kind]||(j.kind==='hop'?null:(q,p)=>p.R(-19,-17,38,34,14,'#d9a9ba').R(-16,-15,32,29,12,'#fffafc')),tp=tk&&pic((q,p)=>tk(q,p));
+ for(let i=0;i<30;i++){const c=gum[i%gum.length],n=c.cells[i%c.cells.length],im=i%10===9?pr:tp&&i%3===2?tp:mk[c.col];conf.push({im,x:R.left+GB.ox+(n%GB.W+.5)*s,y:R.top+GB.oy+((n/GB.W|0)+.4)*s,vx:(Math.random()-.5)*620,vy:-420-Math.random()*430,r:(Math.random()-.5)*.8,va:(Math.random()-.5)*5,w:im===pr?34:17+Math.random()*9,life:0})}}
+// 1つの かたまりの かっこう。x,y=マス、sq=+でつぶれる -でのびる、rot=足もとで かたむく、sp=まん中で回る
+Board.prototype.joyPose=function(G){const j=this.joy,t=j.t,o={x:0,y:0,sq:0,rot:0,sp:0};if(RM)return o;const i=j.ord.get(G.c.ids[0])|0,m=G.c.col==='o',J=j.J,sg=i%2?-1:1,n=G.cells.length;
+ if(t<J){const u=t/J;o.sq=j.wc?.1*Math.sin(Math.PI*u):.13*u*u*(3-2*u);return o}if(j.wc){const z=t-J;if(z<.33)o.sq=.1*Math.sin(Math.PI*(z%.11)/.11);return o}// とびだす前の「タタタ」に合わせて ぷるぷる
+ const q=t-J,wob=(z,a,f=24,d=8)=>z>0?a*Math.exp(-d*z)*Math.cos(f*z):0,hop=(z,T,h,a=.17)=>{if(z<0)return;if(z<T){const u=z/T;o.y-=4*h*u*(1-u);o.sq=-.17*Math.abs(1-2*u)}else o.sq=wob(z-T,a)};
+ const k=G.stat?'pin':j.kind,z=q-Math.min(.12,i*.03);o.sq=.13*Math.max(0,1-q/.05);
+ if(k==='pin'){const u=Math.min(1,q/.09);o.sq=.13*(1-u)-u*.2*Math.exp(-4.5*q)*(.55+.45*Math.cos(20*q));o.rot=sg*.07*Math.sin(20*q)*Math.exp(-3.5*q)}
+ else if(k==='syr'){if(q<.31)o.sq=.13-.43*Math.sin(Math.PI/2*q/.31);else hop(q-.31,.17,.2,.24)}
+ else if(k==='pow'){hop(z,.42,.5);const u=Math.max(0,Math.min(1,z/.42)),e=u*u*(3-2*u);if(n<4)o.sp=sg*6.283*e;else o.rot=sg*.16*Math.sin(6.283*u)}
+ else if(k==='arr'){const[dx,dy]=DXY[j.dir],b=Math.sin(Math.PI*Math.min(1,(q%.3125)/.24)),v=q<.3125?1:q<.625?.7:0;o.x=dx*.18*b*v;o.y=(dy*.3-.06)*b*v;o.rot=dx*.13*b*v;o.sq=v?-.09*b*v:wob(q-.625,.1)}
+ else if(k==='gate'){const v=q<.625?Math.sin(Math.PI*2*q/.625):0;o.rot=v*.17;o.y=-.12*Math.abs(v);o.sq=q<.625?-.06*Math.abs(v):wob(q-.625,.12)}
+ else if(k==='brk')hop(q,.39,.62,.3);
+ else if(k==='sw'){const a=i%2*.156;if(q<.3125+a)hop(q-a,.2,.36);else hop(q-a-.3125,.2,.3)}
+ else if(k==='fill'||k==='mar'){if(m){o.sq=wob(q,.28,20,5)}else if(k==='fill')hop(z,.39,.52,.26);else if(q<.234+i*.02)hop(z,.234,.26);else hop(q-.234-i*.02,.2,.34,.24)}
+ else if(z<.3125)hop(z,.27,.4);else hop(z-.3125,.2,.22);
+ // 大きい かたまりは のび・かたむきを ひかえめに。盤の絵の はしで 切れない高さまで
+ const hg=G.maxy-G.miny,wd=G.maxx-G.minx;if(hg>1.6)o.sq*=1.6/hg;o.rot*=Math.min(1,2/Math.max(hg,wd));o.y=Math.max(o.y,-Math.max(0,this.oy/this.s+G.miny-.05-Math.max(0,-o.sq)*hg));
+ return o};
+// 光っているマス（顔と印の下）
+Board.prototype.joyLit=function(G){const j=this.joy,x=this.x,s=this.s,t=j.t;x.save();for(const c of G.cells){let v=0;for(const l of j.lit)if(l.id===c.id&&t>=l.t)v=Math.max(v,Math.exp(-(t-l.t)*(RM?3:9)));if(v<.03)continue;x.globalAlpha=v*.8;x.fillStyle=COL[c.col]===undefined?'#fff':v>.7?'#fff':COL[c.col].l;const b=RM?0:v*.05;this.rr((c.x+.13-b)*s,(c.y+.13-b)*s,(.74+b*2)*s,(.74+b*2)*s,s*.24);x.fill()}x.restore()};
+// 盤のふち: ワールドの色の光が 左右から上へ走り、とぶ瞬間に ぐるりと光って消える
+Board.prototype.joyRim=function(){const j=this.joy,x=this.x,s=this.s,m=s*.11,w=this.W*s+m*2,h=this.H*s+m*2,L=w+h,u=Math.min(1,j.t/j.J),q=j.t-j.J,al=q<0?1:Math.max(0,1-q/.5);if(al<=0||RM)return;x.save();x.lineCap='round';x.globalAlpha=al;
+ for(const[c,z]of[[TH[j.w][4],.15],['#fff',.08]]){x.strokeStyle=c;x.lineWidth=s*z*(q<0?1:1+al*.5);for(const g of[-1,1]){x.beginPath();const cx=w/2-m,rx=cx+g*w/2,rd=s*.32;x.moveTo(cx,h-m);x.arcTo(rx,h-m,rx,-m,rd);x.arcTo(rx,-m,cx,-m,rd);x.lineTo(cx,-m);const l=L*(q<0?u*u*(3-2*u):1);x.setLineDash([l,L*2]);x.stroke()}}x.restore()};
+Board.prototype.joyStep=function(){const j=this.joy,t=j.t;while(j.ev.length&&j.ev[0][0]<=t){const e=j.ev.shift();if(t-e[0]<.4)e[1]()}if(t>j.J+(RM?1:1.3)&&!j.ev.length)this.joy=j.bus?Object.assign(j,{off:1}):null};
 // ---------- ワールド最後の面のお祝い ----------
 // 盤でくっついた かたまりが そのまま盤から飛びだし、くるっと回って 結果の紙のふちに ぷにっと着地 → みんなでジャンプ → 拍に合わせておどる。
 // 最終面は さらに 小さなグミが集まって くっつき「200」（全部クリアの時だけ）か 大きな王冠になる。
 // 紙が出る時間は ふつうの面と同じ。長い分は 紙の上で続く。partyEnd() で 絵も音も すぐ消える
 let PT=null;
 const PIX={2:['###','..#','###','#..','###'],0:['###','#.#','#.#','#.#','###'],crown:['#..#..#','#.###.#','#######','#######']};
-function partyEnd(){const p=PT;if(!p)return;PT=null;p.mute();clearTimeout(p.sheetT);conf=[];GB.gone=null;fxc._dirty=true}
+function partyEnd(){cheerEnd();const p=PT;if(!p)return;PT=null;p.mute();clearTimeout(p.sheetT);conf=[];GB.gone=null;fxc._dirty=true}
 // かたまり1つを 絵にしておく（盤と同じ描きかた。毎フレームは はるだけ）
 function gumPic(F,c,W,H,q){const m=.2,xs=c.cells.map(i=>i%W),ys=c.cells.map(i=>i/W|0),x0=Math.min(...xs),y0=Math.min(...ys),w=Math.max(...xs)-x0+1,h=Math.max(...ys)-y0+1,d=Math.min(2,devicePixelRatio||1),cv=document.createElement('canvas');
  cv.width=Math.ceil((w+m*2)*q*d);cv.height=Math.ceil((h+m*2)*q*d);const x=cv.getContext('2d'),B=Object.create(GB);x.scale(d,d);x.translate((m-x0)*q,(m-y0)*q);
- Object.assign(B,{x,s:q,W,H,cur:F,anim:null,rw:null,lean:{d:0,a:0,v:0,tgt:0},vis:Object.fromEntries(c.ids.map(id=>[id,{sq:0,sv:0,sd:0,po:0,pv:0,happy:1,blink:1,no:0}]))});
+ Object.assign(B,{x,s:q,W,H,cur:F,anim:null,rw:null,joy:null,lean:{d:0,a:0,v:0,tgt:0},vis:Object.fromEntries(c.ids.map(id=>[id,{sq:0,sv:0,sd:0,po:0,pv:0,happy:1,blink:1,no:0}]))});
  B.drawComp(B.compGeo(c,B.state()),false);return{cv,w,h,m,x0,y0,q,n:c.ids.length}}
 // feet=(x,y) を足もとにして はる。sq: + でつぶれる - でのびる
 function gumPut(o,x,y,k,sq,rot){const q=o.q*k,w=(o.w+o.m*2)*q,h=(o.h+o.m*2)*q;fx.save();fx.translate(x,y-o.h*q/2);if(rot)fx.rotate(rot);fx.translate(0,o.h*q/2);fx.scale(1+sq*.7,1-sq);fx.drawImage(o.cv,-w/2,-h+o.m*q,w,h);fx.restore()}
@@ -1333,8 +1397,7 @@ function party(g,o){const cs=GB.cur.list.filter(c=>'abcde'.includes(c.col)).sort
  return p}
 // ボタンでない所をタップ: 演出を終わりの形まで飛ばす（紙がまだなら すぐ出す）
 addEventListener('pointerdown',e=>{const p=PT;if(!p||p.t<.3||e.target.closest&&e.target.closest('button'))return;p.finish();p.show()},true);
-function win(){const g=G,st=starsFor(),wc=!G.daily&&G.i%10===9;if(scr!=='game')return;if(wc){winWorld(st);return}SFX.win();vib([20,40,30]);confetti();
- for(const id in GB.vis){const v=GB.vis[id];v.happy=3;v.pv=0}GB.cur.list.forEach((c,i)=>setTimeout(()=>c.ids.forEach(id=>{const v=GB.vis[id];if(v)v.pv=RM?0:12}),i*90));
+function win(){const g=G,st=starsFor(),wc=!G.daily&&G.i%10===9;if(scr!=='game')return;if(wc){winWorld(st);return}
  const last=!G.daily&&G.i===LV.length-1;
  setTimeout(()=>{if(G!==g||scr!=='game')return;openSheet(`<div class="ribbon">${G.daily?'今日の問題 '+G.daily.label:'ステージ '+lvName(G.i)}</div><div class="stars">${[0,1,2].map(k=>k<st?STAR:STAR0).join('')}</div><h2>${['','クリア！','いいね！','かんぺき！'][st]}</h2><p>${G.used}手でクリア（さいたん ${G.L.opt}手）${G.hinted?'・ヒントつき':''}</p>
   <div class="row"><button class="sq" data-a="retry" aria-label="もういちど">${ICON.retry}</button><button class="btn" data-a="next" data-nomodal>${G.daily||last?'ホームへ':'つぎへ'}</button></div>`);

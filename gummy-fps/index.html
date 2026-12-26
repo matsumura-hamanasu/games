@@ -455,6 +455,18 @@ body .ggmo-fab{top:auto!important;bottom:calc(var(--sb) + 12px)!important;left:c
 body:has(#hud:not([hidden]) #mm.big) #fsgo{top:50%;bottom:auto;right:auto;left:calc(50% + min(32vh,37vw,150px) + 14px);transform:translateY(-50%);width:44px;padding:0;justify-content:center}body:has(#hud:not([hidden]) #mm.big) #fsgo span{display:none}
 @media (max-height:430px){body:has(#hud:not([hidden]) #mm.big) #fsgo{left:calc(50% + min(35vh,130px) + 14px)}}
 @media (orientation:portrait){body:has(#hud:not([hidden]) #mm.big) #fsgo{top:calc(var(--st) + 18px + min(64vh,74vw,300px));left:auto;right:calc(var(--sr) + 12px);transform:none}}
+/* 気球（周104）: 見ている所が届くかの印と、まん中をふさがない地図 */
+#dlr{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px}#dlr[hidden]{display:none}
+#dlr svg{display:block;width:48px;height:48px;overflow:visible}#dlr circle,#dlr path{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}#dlr svg{filter:drop-shadow(0 0 1.5px #4a0f2a) drop-shadow(0 1px 1px rgba(74,15,42,.7))}
+#mm.big~#cross{display:none}#dlr .n circle{stroke-dasharray:13 13.7;stroke-dashoffset:6.5}#dlr .n circle+circle{r:1.5px;fill:#fff;stroke-width:1.5;stroke-dasharray:none}#dlr .y,#dlr b{display:none}
+#dlr.ok .n{display:none}#dlr.ok .y{display:block}#dlr.ok .y circle{fill:#12a866}#dlr.ok .y path{stroke-width:4}
+#dlr b{position:absolute;left:50%;top:46px;transform:translateX(-50%);padding:1px 10px;border-radius:99px;background:#12a866;color:#fff;font-size:14px;line-height:20px;white-space:nowrap}#dlr.ok b{display:block}
+@media (orientation:landscape) and (max-height:500px){#mm.big{--mb:min(100vh - 76px,34vw,240px);top:calc(var(--tt) + 60px);width:var(--mb);height:var(--mb);right:calc(100% - var(--el) - var(--mb))}
+#mm.big~#hint{top:calc(var(--tt) + 76px);left:50%;right:auto;transform:translateX(-50%);white-space:normal;text-align:center;word-break:keep-all;overflow-wrap:anywhere;box-sizing:border-box;width:max-content;max-width:calc(100vw - 2*var(--sl,0px) - 520px)}
+@media (max-width:720px){#mm.big~#hint{left:calc(50% + 20px);max-width:calc(100vw - 440px)}}
+body:has(#hud:not([hidden]) #mm.big) #fsgo{top:calc(max(var(--st),8px) + 0px);right:calc(max(var(--sr),8px) + 200px);left:auto;transform:none}}
+@media (orientation:portrait) and (max-width:520px){body:has(#hud:not([hidden]) #mm.big) #fsgo{top:calc(var(--st) + 328px)}#mm.big{--mb:min(50vw,200px);width:var(--mb);height:var(--mb);top:calc(var(--st) + 114px);right:calc(var(--sr) + 12px)}#mm.big~#hint{top:calc(var(--st) + 326px);white-space:normal;text-align:center;word-break:keep-all;overflow-wrap:anywhere;box-sizing:border-box;width:max-content;max-width:calc(100vw - 132px)}#mm.big~#bn,#mm.big~#bn:has(#bs:empty){top:calc(var(--st) + 128px + min(50vw,200px))}body.bnn #mm.big~#hint{visibility:hidden}}
+@media (orientation:portrait) and (max-height:759px){#mm.big~#hint{top:calc(50% + 58px)}body.bnn #dlr{visibility:hidden}}
 </style>
 <script>
 /* 横画面モード（設定「画面の向き: よこ」）。
@@ -2448,7 +2460,7 @@ function update(dt){
     cam.rotation.set(P.pitch+K.rec.x*.01,P.yaw,K.roll.x*.5);
     if(shake>0&&!RM){cam.position.x+=(Math.random()-.5)*shake;cam.position.y+=(Math.random()-.5)*shake;shake=Math.max(0,shake-dt*1.4);}
     const z=1+(zoomOf()-1)*K.ads.x;cam.fov=(baseFov+carFov)/z+K.fov.x*.05;cam.updateProjectionMatrix();
-    vmUpdate(dt,speed);if(P.phase=='fly')FLY.hd=1;if(FLY.hd>.01){vm.position.y-=.13*FLY.hd;FLY.hd*=Math.exp(-dt*5);}tpCam(dt,speed);   // 気球では手を下げて、かごのふちに置く
+    vmUpdate(dt,speed);if(P.phase=='fly')FLY.hd=1;if(FLY.hd>.01){vm.position.y-=.13*FLY.hd;FLY.hd*=Math.exp(-dt*5);}FLY.hf=P.phase=='fall'?Math.min(1,(FLY.hf||0)+dt*4):Math.max(0,(FLY.hf||0)-dt*4);if(FLY.hf)vm.position.y-=.34*FLY.hf;/* 落ちる間は手をどけて、着く所の丸を見せる */tpCam(dt,speed);   // 気球では手を下げて、かごのふちに置く
     // sway from look delta
     K.sx.to(Math.max(-.06,Math.min(.06,-lookDX*.0009)),{damp:.7,resp:.25,keep:1});K.sy.to(Math.max(-.05,Math.min(.05,lookDY*.0009)),{damp:.7,resp:.25,keep:1});lookDX*=.5;lookDY*=.5;
     K.rec.to(0,{damp:1,resp:.12,keep:1});K.kz.to(0,{damp:.6,resp:.12,keep:1});K.kr.to(0,{damp:.55,resp:.16,keep:1});K.land.to(0,{damp:.55,resp:.3,keep:1});K.fov.to(0,{damp:.7,resp:.2,keep:1});
@@ -4762,6 +4774,79 @@ const _ho30=hbOff;hbOff=function(){_ho30();if(wsWn){wsWn=false;$('hud').classLis
 const _hh30=hbHit;hbHit=function(a){if(wsWn)hbOff();return _hh30(a);};
 const _st30=start;start=function(...a){WNG.l0=WNG.hold=WNG.t=-99;WNG.n=0;WNG.w=false;return _st30(...a);};
 window.__WNG=WNG;
+
+/* ================= 気球から どこまで届くか（周104） =================
+   本物の落ち方（game7 の P.phase=='fall' と同じ式・同じ壁と屋根）を先回しして、着く所を出す。式を変えたら dlSim も直す。
+   気球の上: いま見ている方へ倒しきると着く所に「足あと」の丸、ぐるりの届くふちに点線、画面のまん中に「見ている所が届くか」の印。
+   落ちている間: いまのスティックのまま着く所の丸だけ。着地・やられた・タイトルで消える。絵だけで、飛ぶ道や着地は変えない */
+const DL={n:36,p:[],i:0,on:false,x:0,y:0,z:0,ts:0,set:false,wall:false,ok:null,mv:false,c:0,top:0,hi:0,s:null};
+for(const b of B)DL.top=Math.max(DL.top,b.y1);
+const _dq={isP:true};
+// ux,uz=倒す向きと量（長さ1まで） dq,qy=見ている所までの横の距離と高さ → DL.r に着く所
+function dlSim(ux,uz,s0,dq=-1,qy=0){
+  const s=_dq,h=1/30,x0=s0.x,z0=s0.z,um=P.umbY||28,hi=DL.hi;s.x=x0;s.z=z0;s.y=s0.y;s.vx=s0.vx;s.vz=s0.vz;s.vy=s0.vy;
+  let w=0,hit=0;
+  for(let i=0;i<600;i++){const open=s.y<um,hs=open?7:12;s.vx+=(ux*hs-s.vx)*h*3;s.vz+=(uz*hs-s.vz)*h*3;s.vy=open?s.vy+(-5-s.vy)*h*3:Math.max(-20,s.vy-22*h);
+    s.x+=s.vx*h;s.z+=s.vz*h;s.y+=s.vy*h;let gy=0;
+    if(s.y<hi){s.bump=0;collideXZ(s,.4);if(s.bump)w+=h;gy=groundAt(s.x,s.z,s.y+1);}
+    if(dq>=0&&!hit&&(s.x-x0)*ux+(s.z-z0)*uz>=dq-.6)hit=s.y>=qy-.4?1:-1;
+    if(s.y<=gy){s.y=gy;break;}}
+  s.wall=w>.6;s.hit=hit>0;return s;}
+/* --- 絵 --- */
+const dlTex=(f)=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.translate(64,64);x.lineCap='round';f(x);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t;};
+const dlRing=(x,seg)=>{for(const[w,c]of[[19,'#4a0f2a'],[11,'#fff']]){x.lineWidth=w;x.strokeStyle=c;for(const[a,b]of seg){x.beginPath();x.arc(0,0,51,a,b);x.stroke();}}};
+const DLT=[dlTex(x=>{dlRing(x,[[0,6.29]]);x.fillStyle='#fff';x.beginPath();x.arc(0,0,25,0,7);x.fill();x.fillStyle='#ff4f86';x.beginPath();x.arc(0,0,19,0,7);x.fill();}),
+  // かべに当たって ずり落ちる時: 切れた輪と×
+  dlTex(x=>{dlRing(x,[0,1,2,3].map(i=>[i*1.571+.35,i*1.571+1.22]));for(const[w,c]of[[22,'#4a0f2a'],[13,'#ffb43a']]){x.lineWidth=w;x.strokeStyle=c;x.beginPath();x.moveTo(-17,-17);x.lineTo(17,17);x.moveTo(17,-17);x.lineTo(-17,17);x.stroke();}})];
+const dlGeo=new THREE.PlaneGeometry(2,2);dlGeo.rotateX(-Math.PI/2);
+const dlMat=(o)=>new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,fog:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-40,...o});
+const dlPad=new THREE.Mesh(dlGeo,dlMat({map:DLT[0]}));dlPad.renderOrder=6;dlPad.visible=false;S.add(dlPad);
+const dlDots=new THREE.InstancedMesh(dlGeo,dlMat({map:dlTex(x=>{x.fillStyle='#fff';x.beginPath();x.arc(0,0,60,0,7);x.fill();x.fillStyle='#ff4f86';x.beginPath();x.arc(0,0,38,0,7);x.fill();})}),DL.n);
+dlDots.renderOrder=5;dlDots.visible=false;dlDots.frustumCulled=false;S.add(dlDots);
+const dlM=new THREE.Matrix4();
+const dlR=document.createElement('div');dlR.id='dlr';dlR.hidden=true;dlR.setAttribute('aria-hidden','true');
+dlR.innerHTML='<svg viewBox="-24 -24 48 48"><g class="n"><circle r="17"/><circle r="17"/></g><g class="y"><circle r="17"/><path d="M-8 0-2 6 8-6"/></g></svg><b>とどく</b>';
+$('hud').insertBefore(dlR,$('cross'));
+function dlOff(){if(!DL.on)return;DL.on=DL.set=DL.mv=false;DL.s=null;DL.p.length=0;dlPad.visible=dlDots.visible=false;dlR.hidden=true;DL.ok=null;}
+function dlStep(dt){
+  const fly=P.phase=='fly';
+  if(state!='play'||!P.alive||!route||INDOOR||!fly&&P.phase!='fall'){if(state!='pause')dlOff();return;}
+  DL.hi=DL.top;for(const m of MOV)DL.hi=Math.max(DL.hi,movTop(m,0));DL.hi+=2;   // これより上では何にも当たらないので、壁と床を調べない
+  DL.on=true;const s0=fly?{x:P.x,y:58,z:P.z,vx:0,vz:0,vy:-4}:P;
+  let ux=-Math.sin(P.yaw),uz=-Math.cos(P.yaw),dq=-1,qy=0,see=false;
+  if(fly){
+    // 画面のまん中で見ている所
+    const cp=Math.cos(P.pitch),dy=Math.sin(P.pitch),t=rayStatic(cam.position.x,cam.position.y,cam.position.z,ux*cp,dy,uz*cp,400);
+    if(t<399){const x=cam.position.x+ux*cp*t,z=cam.position.z+uz*cp*t;if(Math.hypot(x,z)<BOUND){see=true;dq=Math.hypot(x-P.x,z-P.z);qy=cam.position.y+dy*t;}}
+    // ぐるりの届くふち: 1コマに3向きずつ（動く遊具の多い遊園地は1向き。壁を調べるのが重い）
+    for(let k=DL.p.length<DL.n?DL.n:MOV.length?1:3;k--;){const i=DL.i=(DL.i+1)%DL.n,a=i/DL.n*Math.PI*2,s=dlSim(Math.sin(a),Math.cos(a),s0);DL.p[i]=[s.x-P.x,s.y,s.z-P.z];}
+  }else{
+    let mx=(keys.KeyD?1:0)-(keys.KeyA?1:0)+stick.x,my=(keys.KeyW?1:0)-(keys.KeyS?1:0)+stick.y;const l=Math.hypot(mx,my);if(l>1){mx/=l;my/=l;}
+    if(l>.15)DL.mv=true;if(DL.mv){const fx=ux,fz=uz;ux=-fz*mx+fx*my;uz=fx*mx+fz*my;}   // まだ触っていない間は「前へ倒したら」のまま
+  }
+  // 遊園地の気球の上は 1コマおき（間は気球といっしょに運ぶ）
+  if(!DL.s||!MOV.length||!fly||(DL.c^=1)){const q=dlSim(ux,uz,s0,dq,qy);DL.s={x:q.x-P.x,y:q.y,z:q.z-P.z,wall:q.wall,hit:q.hit};}
+  const s=DL.s,ox=s.x,oz=s.z,k=DL.set?1-Math.exp(-dt*14):1;
+  DL.raw=[P.x+ox,s.y,P.z+oz];DL.x+=(ox-DL.x)*k;DL.z+=(oz-DL.z)*k;DL.y+=(s.y-DL.y)*k;DL.set=true;
+  if(s.wall!==DL.wall){DL.wall=s.wall;dlPad.material.map=DLT[s.wall?1:0];}
+  // 遠くても同じくらいの大きさに見せる
+  const px=P.x+DL.x,pz=P.z+DL.z,D=Math.hypot(px-cam.position.x,DL.y-cam.position.y,pz-cam.position.z),u=D*2*Math.tan(cam.fov*Math.PI/360)/VH();
+  dlPad.position.set(px,DL.y+.12+Math.min(.5,D*.008),pz);dlPad.scale.setScalar(Math.max(.9,u*19));dlPad.rotation.y=P.yaw;
+  dlPad.material.opacity=fly?1:Math.max(0,Math.min(1,(P.y-DL.y-1.5)/4));dlPad.visible=dlPad.material.opacity>.02;
+  dlDots.visible=fly;
+  if(fly){for(let i=0;i<DL.n;i++){const q=DL.p[i],x=P.x+q[0],z=P.z+q[2],near=Math.hypot(x-px,z-pz)<u*26?0:Math.hypot(x-cam.position.x,q[1]-cam.position.y,z-cam.position.z)*u/D*5;dlM.makeScale(near,1,near);dlM.setPosition(x,q[1]+.4,z);dlDots.setMatrixAt(i,dlM);}dlDots.instanceMatrix.needsUpdate=true;}
+  dlR.hidden=!fly||!see;const ok=see&&s.hit;if(ok!==DL.ok){DL.ok=ok;dlR.classList.toggle('ok',!!ok);}
+}
+const _up31=update;update=function(dt){_up31(dt);dlStep(dt);};
+const _tt31=toTitle;toTitle=function(...a){dlOff();return _tt31(...a);};
+const _st31=start;start=function(...a){dlOff();return _st31(...a);};
+// 地図: 同じ届くふちと、着く所の丸
+const _dm31=drawMap;drawMap=function(){
+  if(!DL.on||!DL.set){_dm31();return;}
+  _dm31();mx.save();
+  if(P.phase=='fly'&&DL.p.length==DL.n){mx.beginPath();for(const q of DL.p)mx.lineTo(mpx(P.x+q[0]),mpx(P.z+q[2]));mx.closePath();mx.fillStyle='rgba(255,255,255,.3)';mx.fill();mx.lineJoin='round';mx.strokeStyle='#ff4f86';mx.lineWidth=3;mx.setLineDash([]);mx.stroke();}
+  mx.beginPath();mx.arc(mpx(P.x+DL.x),mpx(P.z+DL.z),7,0,7);mx.fillStyle=DL.wall?'#ffb43a':'#ff4f86';mx.strokeStyle='#4a0f2a';mx.lineWidth=7;mx.stroke();mx.strokeStyle='#fff';mx.lineWidth=4;mx.stroke();mx.fill();mx.restore();};
+window.__DL=DL;
 }
 </script>
 </body></html>

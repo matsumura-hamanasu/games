@@ -201,7 +201,17 @@
     if (!PLAYING[APP]()) { playTicks = 0; return; }
     if (++playTicks < 2) return;
     homeSeen = false; playTicks = 0;
-    try { localStorage.setItem('gg_last', JSON.stringify({ g: APP, t: Date.now() })); } catch (e) {}
+    try {
+      /* gg_played: 遊び始めた作の印 {作:1}。1面もクリアせずに別の作へ移っても「まだのゲーム」に戻さない。今までの gg_last の作も入れておく */
+      var pl = null, ol = null;
+      try { pl = JSON.parse(localStorage.getItem('gg_played')); } catch (e) {}
+      try { ol = JSON.parse(localStorage.getItem('gg_last')); } catch (e) {}
+      if (!pl || typeof pl !== 'object' || Array.isArray(pl)) pl = {};
+      if (ol && typeof ol.g === 'string') pl[ol.g] = 1;
+      pl[APP] = 1;
+      localStorage.setItem('gg_last', JSON.stringify({ g: APP, t: Date.now() }));
+      localStorage.setItem('gg_played', JSON.stringify(pl));
+    } catch (e) {}
   }
   function tick() {
     if (!fab) return;

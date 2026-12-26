@@ -343,13 +343,15 @@ const dayOk=(p,d)=>{let v;try{v=DAY[p](d)}catch(e){}return typeof v==='number'&&
 const GO=new Set(['gummy-game','gumi-bridge','gummy-stick','gummy-escape']);
 /* 最後に遊んだゲーム（net/more-games.js が書く）。知らない値やこわれた値は使わない */
 const LAST=()=>{const o=J('gg_last');return o&&typeof o==='object'&&G.some(g=>g.p===o.g)?{g:o.g,t:+o.t||0}:null};
+/* 遊び始めたことのある作（net/more-games.js が書く）。クリア0でも「まだのゲーム」にしない */
+const BEGUN=p=>{const o=J('gg_played');return !!o&&typeof o==='object'&&o[p]===1};
 const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const wb=s=>s.split('|').map(esc).join('<wbr>');
 const PLAY='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>';
 const bear=c=>`<svg viewBox="0 0 64 74"><g fill="${c}"><circle cx="16" cy="14" r="9"/><circle cx="48" cy="14" r="9"/><ellipse cx="32" cy="28" rx="20" ry="18"/><ellipse cx="32" cy="54" rx="22" ry="20"/><circle cx="10" cy="46" r="7"/><circle cx="54" cy="46" r="7"/></g><circle cx="25" cy="26" r="2.6" fill="#2a1630"/><circle cx="39" cy="26" r="2.6" fill="#2a1630"/><ellipse cx="32" cy="34" rx="5" ry="3.5" fill="#2a1630" opacity=".7"/><ellipse cx="22" cy="44" rx="6" ry="9" fill="#fff" opacity=".35"/></svg>`;
 document.getElementById('bears').innerHTML=G.map(g=>bear(g.c)).join('');
 const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 12.5l4.5 4.5 8.5-9.5"/></svg>';
-const stat=(g,last)=>{let n=0,side=false;try{n=PROG[g.p](g.all);side=!!(SIDE[g.p]&&SIDE[g.p]())}catch(e){}return{n,side,cleared:n>0||side,played:n>0||side||g.p===last}};
+const stat=(g,last)=>{let n=0,side=false;try{n=PROG[g.p](g.all);side=!!(SIDE[g.p]&&SIDE[g.p]())}catch(e){}return{n,side,cleared:n>0||side,played:n>0||side||g.p===last||BEGUN(g.p)}};
 /* 今日の問題は後の面のしかけも使うので、始めたばかりの人には出さない（ゲームの中からは いつでも遊べる）。一度でも今日の問題をクリアした人には出す */
 const DAYMIN=10;
 let dayHtml='',dayT=0;

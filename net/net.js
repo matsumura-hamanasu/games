@@ -18,6 +18,7 @@
   function lsSet(k, v) { try { LS.setItem && LS.setItem(k, v); } catch (e) {} }
   function rid(n) { var s = '', a = 'abcdefghijkmnpqrstuvwxyz23456789'; var r = new Uint8Array(n); (crypto || window.msCrypto).getRandomValues(r); for (var i = 0; i < n; i++) s += a[r[i] % a.length]; return s; }
   var UID = lsGet('gg_uid'); if (!UID || !/^u_[a-z0-9]{12,}$/.test(UID)) { UID = 'u_' + rid(16); lsSet('gg_uid', UID); }
+  /* 自動の名前の形。ここを変えたらトップページの AUTO も直す */
   var NAMES1 = ['いちご', 'ぶどう', 'レモン', 'ソーダ', 'メロン', 'もも', 'りんご', 'コーラ', 'みかん', 'マンゴー'];
   var NAMES2 = ['グミ', 'くま', 'つぶ', 'まる', 'ぷに'];
   var NAME = lsGet('gg_name');
@@ -373,7 +374,8 @@
     var inp = el.querySelector('input'); inp.value = NAME;
     var close = function () { if (el.parentNode) el.parentNode.removeChild(el); };
     el.addEventListener('submit', function (e) { e.preventDefault(); setName(inp.value || NAME); close(); });
-    setTimeout(function () { if (document.activeElement !== inp && el.parentNode) { lsSet('gg_name_ok', '1'); close(); } }, 12000);
+    /* 答えずに閉じた時は 'auto'（もう聞かない。名前は自動のまま。自分で決めた時の '1' と分ける。トップページが読む） */
+    setTimeout(function () { if (document.activeElement !== inp && el.parentNode) { if (!lsGet('gg_name_ok')) lsSet('gg_name_ok', 'auto'); close(); } }, 12000);
   }
 
   /* ---------- 公開API ---------- */

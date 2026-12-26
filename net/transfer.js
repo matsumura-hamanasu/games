@@ -190,6 +190,23 @@
   }
   function makeCode() { return pack(makeBundle()).then(function (z) { return CODE_HEAD + z; }); }
 
+  /* 遊び始めた作の印 gg_played {作:1} は全作で1つのキーなので、丸ごと入れかえると、来たデータにない作（この端末のデータが残る作）の印まで消える。
+     来た印に、この端末の印を足す。ただし、この端末のクリアが来たデータで0に置きかわる作は足さない（つづきが無いのに「つづき」と出さない）。
+     足すものがなければ null（来たデータのまま） */
+  function mergePlayed(mine, inc) {
+    function marks(d) {
+      var o = J(d, 'gg_played'), r = {};
+      GAMES.forEach(function (g) { if (o && typeof o === 'object' && o[g.p] === 1) r[g.p] = 1; });
+      return r;
+    }
+    var m = marks(mine), r = marks(inc), last = J(mine, 'gg_last'), add = false;
+    GAMES.forEach(function (g) {
+      if (r[g.p] || !(m[g.p] || (last && last.g === g.p))) return;
+      var c = prog(g, inc); if (c.has && !c.n && prog(g, mine).n) return;
+      r[g.p] = 1; add = true;
+    });
+    return add ? JSON.stringify(r) : null;
+  }
   /* 上書き: いまのデータを控えてから入れかえ、再読み込み。読み込み中にゲームが古いデータを書き戻さないよう、この後の保存は止める */
   function apply(b) {
     var s = LS(); if (!s) return false;
@@ -203,6 +220,7 @@
         Object.keys(before).forEach(function (k) { if (g.keys.test(k)) s.removeItem(k); });
       });
       Object.keys(incoming).forEach(function (k) { if (!SKIP.test(k) && typeof incoming[k] === 'string') s.setItem(k, incoming[k]); });
+      var pl = mergePlayed(before, incoming); if (pl) s.setItem('gg_played', pl);
     } catch (e) {
       restore(before); return false;
     }

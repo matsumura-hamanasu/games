@@ -53,6 +53,10 @@ a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{o
 .box>summary::-webkit-details-marker{display:none}
 .box>summary .v{margin-left:auto;color:var(--sub);font-weight:500;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .box>summary .lb{flex:none}
+/* 名前の下の1行。ある時だけ2段にする（行の高さは変わらない） */
+#nmbox.two>summary{display:grid;grid-template-columns:auto minmax(0,1fr) 20px;align-content:center;gap:0 10px;line-height:1.4}
+#nmbox.two .lb,#nmbox.two .v{align-self:baseline}#nmbox.two .v{max-width:100%}@media(max-width:340px){#nmbox.two>summary{column-gap:7px}#nmbox.two .lb{font-size:15px}#nmbox.two .v{font-size:13px}}
+#nma{grid-area:2/1/3/3;color:var(--sub);font-size:13px;font-weight:500;white-space:nowrap}#nmbox.two .chev{grid-area:1/3/3/4;align-self:center}
 .box>summary .chev{flex:none;width:20px;height:20px;color:var(--sub);transition:transform .2s}
 .box[open]>summary .chev{transform:rotate(180deg)}
 .box .in{padding:0 16px 16px}
@@ -296,7 +300,7 @@ html.hasday:not(.back) .ggfb-fab{top:calc(env(safe-area-inset-top,0px) + 2px)!im
   <div class="list" id="list"></div>
   <button type="button" class="box xf" id="xfer"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg></span><span><b class="jp">データ引きつぎ</b><small class="jp">Safariと<wbr>ホーム画面のアプリ、<wbr>機種変更の時に<wbr>全ゲームの進み具合を<wbr>まとめて移せます</small></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
   <details class="box" id="nmbox">
-    <summary><span class="lb">オンラインの名前</span><span class="v" id="nmv"></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+    <summary><span class="lb">オンラインの名前</span><span class="v" id="nmv"></span><small id="nma" hidden></small><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
     <div class="in">
       <form class="me" id="me">
         <label for="nm" class="sr" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">あなたの名前</label>
@@ -499,9 +503,23 @@ snd.addEventListener('click',()=>send(sndm));
 /* ヘッダーのふきだしは、ほかの所を押したら消す */
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#sndm,#snd'))sndm.textContent=''});
 const nm=document.getElementById('nm'),st=document.getElementById('st'),nmv=document.getElementById('nmv');
-let cur='';try{cur=localStorage.getItem('gg_name')||''}catch(e){}
-nm.value=cur;nm.placeholder='いちごグミ12';nmv.textContent=cur||'未設定';
-document.getElementById('me').addEventListener('submit',e=>{e.preventDefault();const v=nm.value.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,12);if(!v)return;try{localStorage.setItem('gg_name',v);localStorage.setItem('gg_name_ok','1')}catch(e){}nm.value=v;nmv.textContent=v;st.textContent=' 保存しました';setTimeout(()=>st.textContent='',2000)});
+nm.placeholder='いちごグミ12';
+/* 名前は net/net.js がゲームを開いた時に自動で付けることがある。そうと分かる時だけ「自動」と言う。
+   gg_name_ok: なし・'auto'=自動のまま / '1'=自分で決めた。ただし前の版は、聞かれて12秒すぎただけでも '1' にしたので、
+   '1' で自動の形の名前は自分で決めたのか分からない。その時は「変えられます」とだけ言う。形は net/net.js の NAMES1・NAMES2 と同じ */
+const AUTO=/^(いちご|ぶどう|レモン|ソーダ|メロン|もも|りんご|コーラ|みかん|マンゴー)(グミ|くま|つぶ|まる|ぷに)[1-9]\d$/,nma=document.getElementById('nma');
+let nmWas=nm.value='';
+const nameShow=()=>{
+ let n='',ok='';try{n=localStorage.getItem('gg_name')||'';ok=localStorage.getItem('gg_name_ok')||''}catch(e){}
+ const au=AUTO.test(n);
+ nmv.textContent=n||'未設定';nma.hidden=!au;document.getElementById('nmbox').classList.toggle('two',au);nma.textContent=!au?'':!ok||ok==='auto'?'自動で付いた名前です。変えられます':'この名前は変えられます';
+ /* 書きかけの字は消さない */
+ if(nm.value===nmWas)nm.value=nmWas=n};
+nameShow();
+/* ゲームから戻った時（bfcache）と、別のタブで名前が変わった時 */
+addEventListener('pageshow',e=>{if(e.persisted)nameShow()});
+addEventListener('storage',nameShow);
+document.getElementById('me').addEventListener('submit',e=>{e.preventDefault();const v=nm.value.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,12);if(!v)return;let ok=true;try{localStorage.setItem('gg_name',v);localStorage.setItem('gg_name_ok','1')}catch(e){ok=false}if(ok){nm.value=nmWas=v;nameShow()}st.textContent=ok?' 保存しました':' 保存できませんでした';setTimeout(()=>st.textContent='',2000)});
 }
 </script>
 </body>

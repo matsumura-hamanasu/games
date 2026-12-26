@@ -369,8 +369,8 @@ const ST=[
   b:[[330,0,24,200,'m'],[440,0,24,270,'m'],[550,0,24,150,'m']],e:[[342,200],[452,270],[562,150]]},
  {n:'城門',hint:'門の奥の敵へ。上から、横から、すり抜けて',bag:['planet','ninja','marosh','tough'],
   b:[[330,0,40,220,'h'],[330,220,140,20,'h'],...tw(470,4,'s',30,55)],e:[[420,0,'h'],[485,220],[560,0,'d']]},
- {n:'見張り塔',hint:'高い塔の上の見張り。重さか、引力で',bag:['bear','ramune','planet','tsubu'],
-  b:[...tw(470,6,'c',40,50),[300,0,60,40,'s']],e:[[490,300,'h'],[330,40],[400,0,'w'],[560,0,'p']]},
+ {n:'見張り塔',hint:'まどは 2つ。でも 見張りは どちらの まどからも 見えない',el:1,ehp:14,bag:['sour','sour','sour'],
+  b:[[416,108,14,44,'m','f'],[416,260,14,122,'m','f'],[416,382,184,14,'m','f'],[432,0,162,108,'s'],...[432,472.5,513,553.5].map(x=>[x,108,40.5,152,'h'])],e:[[576,260,'h']]},
  {n:'王の間の前',hint:'鉄の 部屋は どこにも 入口が ない。外に いる 敵は 1匹だけ',ic:1,bag:['kaju','gzl','sour'],
   b:[[326,0,274,110,'m','f'],[400,110,96,46,'m','f'],[400,156,200,130,'m','f'],[590,110,10,46,'m','f'],[326,110,24,320,'h']],e:[[380,110],[522,110],[570,110]]},
  {n:'虫歯キング',hint:'最後のボス！ 王さまは 鉄の柱の間。低く うっても とどかないぞ',bag:['planet','shige','bear','fettu','ramune','sour'],boss:1,
@@ -745,7 +745,7 @@ const ST=[
 const areaOf=i=>AREA.filter(a=>i>=a.from).length-1;
 const NSTG=ST.length-1;
 // 各面の最小グミ数（ソルバーで出した値）。この数以下でクリアした時だけ ★3（パーフェクト）
-const PAR=[1,1,1,1,1,1,1,1,1,2,2,1,1,1,1,2,1,1,1,1,1,1,2,2,1,1,2,1,1,3,1,1,1,1,1,2,1,1,1,2,2,1,1,1,1,1,1,2,1,2,1,1,1,2,2,2,1,2,1,1,1,1,1,1,1,1,1,1,2,1,1,2,1,1,1,1,2,2,2,5,1,1,1,1,2,1,1,2,2,1,2,2,3,1,1,3,1,1,1,1,1,1,1,2,1,2,1,1,1,1,1,2,2,2,2,2,1,2,2,2,2,1,1,1,1,1,2,2,1,3,1,2,1,2,2,3,2,1,1,1,2,2,1,2,1,1,1,1,2,1,1,3,1,2,2,1,1,1,2,1,2,1,3,3,1,1,1,2,1,1,2,1,3,3,3,2,1,2,3,2,3,4,1,5,1,1,1,1,1,2,2,2];const parOf=i=>Math.max(1,Math.min(PAR[i]||ST[i].bag.length,ST[i].bag.length));
+const PAR=[1,1,1,1,1,1,1,1,1,2,2,1,1,1,1,2,1,1,1,1,1,2,2,2,1,1,2,1,1,3,1,1,1,1,1,2,1,1,1,2,2,1,1,1,1,1,1,2,1,2,1,1,1,2,2,2,1,2,1,1,1,1,1,1,1,1,1,1,2,1,1,2,1,1,1,1,2,2,2,5,1,1,1,1,2,1,1,2,2,1,2,2,3,1,1,3,1,1,1,1,1,1,1,2,1,2,1,1,1,1,1,2,2,2,2,2,1,2,2,2,2,1,1,1,1,1,2,2,1,3,1,2,1,2,2,3,2,1,1,1,2,2,1,2,1,1,1,1,2,1,1,3,1,2,2,1,1,1,2,1,2,1,3,3,1,1,1,2,1,1,2,1,3,3,3,2,1,2,3,2,3,4,1,5,1,1,1,1,1,2,2,2];const parOf=i=>Math.max(1,Math.min(PAR[i]||ST[i].bag.length,ST[i].bag.length));
 const EK={n:{r:18,hp:5},h:{r:18,hp:9},b:{r:30,hp:20},k:{r:34,hp:28},f:{r:18,hp:5},w:{r:18,hp:5},p:{r:18,hp:5},d:{r:20,hp:8},z:{r:20,hp:4},c:{r:18,hp:6}};
 // 敵の種類（初登場のステージで紹介）
 const EN={h:'ヘルメット菌：かたい。重い一撃や爆発で',f:'ふうせん菌：風船を割ると落ちる',w:'てくてく菌：足場の上を歩きまわる',p:'ぴょんぴょん菌：リズムに合わせて跳ねる',d:'たて菌：正面のアメの盾でガード。上や後ろ、爆発でねらえ',z:'ばくだん菌：倒すと大爆発。まわりを巻きこむ',c:'ナース菌：ターンの終わりに仲間を回復。先に倒そう'};
@@ -910,6 +910,7 @@ function clueOf(win){
  if(!s.nk&&!win){const i=sh.findLastIndex(q=>q.bk&&!q.hurt.size);if(i>=0){add(`${nm(i)}は 風に もどされた${backTip(sh[i])||'よ'}`,sh[i].k,i);add(s.hint)}}
  if(nr&&nr.d<12&&!s.nk)near();
  if(!win&&s.ic&&al.length>1&&!E[1].dead&&!E[2].dead){/* 23面：外の1匹が 酸の 通り道 */const o=E[0],ji=sh.findLastIndex(q=>q.k==='sour'&&q.hurt.has(o)&&!q.p.hitE.has(o)),kj=sh.findLastIndex(q=>q.hurt.has(E[1])||q.hurt.has(E[2]));if(ji>=0)add(`${nm(ji)}は しぶきだけ。敵に じかに 当てると、酸は もっと 遠くまで しみるよ`,'sour',ji);if(o.dead){if(kj>=0)add(`${nm(kj)}は 鉄の むこうの 敵にも とどいた。でも たおしきれなかったよ`,sh[kj].k,kj);else if(ji<0)add('鉄の 部屋の 中には、まだ 何も とどいていないよ');add('外の 敵が いなくなると、鉄の 部屋へ つながる ものも なくなるよ')}else{add(now('h')?'飴の かべが のこっている。外の 敵にも とどいていないよ':'飴の かべは こわれた。外の 敵は まだ 鉄の 部屋の すぐ そばに いるよ');add(s.hint)}}
+ if(!win&&s.el&&al.length){/* 22面：塔が ひくくなると 見張りも おりる */const f=al[0].y<G-200?2:al[0].y<G-120?1:0;if(f===2){add(now('h')<4||B.some(b=>b.t==='h'&&b.hp<BT.h.hp)?'まん中の 飴は かたくて、こわしきるには グミが たりないよ。ほかに ねらえる 所は？':'見張りは まだ 塔の 一番 上。鉄の かべの むこうだよ');add('塔の 下は 角砂糖。飴より ずっと やわらかいよ');add('角砂糖が なくなると、上に のっている 物は どうなる？')}else if(f){add('角砂糖が こわれて、見張りが 上の まどまで おりてきたよ');add('全力より すこし 弱く ひくと、上の まどに 入りやすいよ')}else add('塔が くずれて、見張りは まどより 下まで おちたよ')}
  if(!win&&s.sl&&g.q&&now('b')<has('b'))add(s.sl);/* 69面：スイッチも シーソーも 使った 負け */
  if(!win&&s.lk&&al.length&&!now('x')){add(s.lk);add(s.hint)}
  const G1=[
@@ -1875,7 +1876,7 @@ function oneGumi(){
 }
 // 負けても1回だけ、グミを1つ足して続けられる（惜しい負けから面白い所へすぐ戻す）
 function contStage(){
- if(state!=='result'||cont)return;cont=1;const k={w:'poi',t:'gzl',a:'planet'}[ST[st].nk]||ST[st].ic&&(E[0].dead?'shige':B.some(b=>b.t==='h')?'kororo':'sour')||ST[st].cg||bag[cur>=0?cur:0];/* cg：69面は どの負け方からでも 勝てる シゲキックス。水の面は うかぶグミでないと 勝てない */bag.push(k);used.push(0);cur=bag.length-1;
+ if(state!=='result'||cont)return;cont=1;const k={w:'poi',t:'gzl',a:'planet'}[ST[st].nk]||ST[st].ic&&(E[0].dead?'shige':B.some(b=>b.t==='h')?'kororo':'sour')||ST[st].el&&(B.some(b=>b.t==='s')?'gzl':'sour')||ST[st].cg||bag[cur>=0?cur:0];/* cg：69面は どの負け方からでも 勝てる シゲキックス。水の面は うかぶグミでないと 勝てない */bag.push(k);used.push(0);cur=bag.length-1;
  $('res').classList.remove('on');state='aim';still=0;hpMark=hpSum();E.forEach(e=>{e.laugh=0});
  renderTray();updHud();$('dock').classList.remove('off');hint('グミをもう1つ！ これがラスト',2200);sfx('ability');buzz(12);
  const el=$('tray').lastElementChild;if(el&&!RM)spring({from:.6,to:1,v:8,response:.35,damping:.55,eps:.002,on:v=>el.style.transform=`scale(${v})`});
@@ -2034,9 +2035,13 @@ function cueOff(){$('tapcue').classList.remove('on')}
 $('tray').addEventListener('click',ev=>{const b=ev.target.closest('.card');if(!b||state!=='aim'||pulling())return;/* 引いている間は、ほかの指で グミやボタンが変わらない */const i=+b.dataset.i;if(used[i])return;
  if(i===cur)return;/* もう一度さわっても説明シートは出さない（ⓘボタンで見る） */cur=i;sfx('tap');renderTray()});
 $('sel').addEventListener('click',ev=>{if(ev.target.closest('#selInfo')&&!pulling()){sfx('tap');openSheet(bag[cur])}});
+// 紙や画面を閉じた所での つづけ押し（0.35秒・40px以内）は、下のボタンに効かせない。盤を引っぱる指は止めない
+let shutAt=-1e9,dud=false,dnAt=[-99,-99];const shut=()=>{shutAt=performance.now()};
+addEventListener('pointerdown',e=>{const t=performance.now();dud=t-shutAt<350&&Math.hypot(e.clientX-dnAt[0],e.clientY-dnAt[1])<40;if(dud)shutAt=t;dnAt=[e.clientX,e.clientY]},true);
+addEventListener('click',e=>{if(dud&&e.isTrusted&&e.detail){e.stopImmediatePropagation();e.preventDefault()}},true);
 // なぞって離したすぐ後のタップは、ブラウザが click を出さないことがある。指がボタンの上で上がって60ミリ秒たっても来なければ、代わりに押す
 (ids=>{let p=null,due=0,done=-1e9;const btn=e=>{const b=e.target.closest&&e.target.closest('button');return b&&ids.includes(b.id)&&!b.disabled?b:null};
-addEventListener('pointerdown',e=>{done=-1e9;const b=btn(e);p=b&&!e.button&&!pulling()?{id:e.pointerId,b}:p},true);
+addEventListener('pointerdown',e=>{done=-1e9;const b=btn(e);p=b&&!dud&&!e.button&&!pulling()?{id:e.pointerId,b}:p},true);
 addEventListener('pointercancel',e=>{if(p&&p.id===e.pointerId)p=null},true);
 addEventListener('pointerup',e=>{if(!p||p.id!==e.pointerId)return;const b=p.b,r=b.getBoundingClientRect();p=null;
  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return;
@@ -2049,7 +2054,7 @@ $('resB').onclick=()=>{sfx('tap');retry()};$('resC').onclick=()=>{sfx('tap');if(
 
 // ---------- ホーム：3つのタブは対等。切り替えは滑らせない ----------
 let view='vHome';
-function showHome(on){drag=null;/* 引っぱったまま別の指で画面を変えた時、残った指で撃たない */
+function showHome(on){shut();drag=null;/* 引っぱったまま別の指で画面を変えた時、残った指で撃たない */
  if(on){fxEnd();won=wonS=0;state='home';demo=[];cueOff();$('res').classList.remove('on')}
  $('home').classList.toggle('off',!on);$('hud').classList.toggle('off',on);$('stTag').style.opacity=on?0:1;
  $('dock').classList.toggle('off',on);if(on)$('hint').classList.remove('on');
@@ -2258,7 +2263,7 @@ function openPanel(html){
  $('sheetBody').innerHTML=html;$('scrim').classList.add('on');shH=sh.offsetHeight;
  shAnim&&shAnim.stop();shAnim=spring({from:Math.min(shY,shH+20),to:0,response:.35,damping:1,on:setY});
 }
-function closeSheet(v=0){shAnim&&shAnim.stop();$('scrim').classList.remove('on');shAnim=spring({from:shY,to:shH+30,v,response:.25,damping:1,on:setY})}
+function closeSheet(v=0){shAnim&&shAnim.stop();if($('scrim').classList.contains('on'))shut();$('scrim').classList.remove('on');shAnim=spring({from:shY,to:shH+30,v,response:.25,damping:1,on:setY})}
 setY(2000);
 $('scrim').onclick=()=>closeSheet();
 sh.addEventListener('pointerdown',ev=>{if(ev.target.closest('button,input'))return;shAnim&&shAnim.stop();shDrag={y0:ev.clientY,s0:shY,h:[[ev.clientY,performance.now()]]};sh.setPointerCapture(ev.pointerId)});
@@ -2270,7 +2275,7 @@ sh.addEventListener('pointerup',()=>{if(!shDrag)return;const h=shDrag.h,a=h[0],b
 {const c=$('foeIc').getContext('2d');c.scale(56/44,56/44);drawEnemy({x:22,y:25,r:16,hp:5,ph:0,hit:0,bl:50},c)}
 
 // 押した瞬間に沈む
-document.addEventListener('pointerdown',ev=>{const b=ev.target.closest('.p');if(b&&(resOk||!$('res').contains(b)))b.classList.add('dn')});
+document.addEventListener('pointerdown',ev=>{const b=ev.target.closest('.p');if(b&&!dud&&(resOk||!$('res').contains(b)))b.classList.add('dn')});
 ['pointerup','pointercancel'].forEach(t=>document.addEventListener(t,()=>document.querySelectorAll('.p.dn').forEach(b=>b.classList.remove('dn'))));
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{});
 

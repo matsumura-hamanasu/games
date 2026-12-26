@@ -4189,13 +4189,17 @@ const _st22=start;start=function(...a){hlRel=hlQ=null;hlShow(false);hlB.classLis
    最初の2.5秒はベアの弾の被害を3割にし、その間は体力1をのこす（体力が少ない時の1発目で、気づく前に終わらない）。動く・大きく向きを変える・撃つ、の どれもない間は 0.7秒で終わり、被害もへらさない・合図だけ（立つだけの人が得をしない）。
    物かげ（周042）: 物かげへ寄った人は「止まっていて、反応の前の1発目」で終わっていた。この1分に4m以上歩いて 物かげに体をよせている時は、反応の前でも最初の1秒だけ守る。その間に反応すれば 2.5秒まで続く
    自分から先に撃った・当てた相手の弾、着地の猶予の間、嵐・パンチ・カート・協力・チーム・チャレンジは今までどおり */
-const NW={gap:6,len:2.5,still:.7,k:.3,ks:1,mvT:-99,px:0,pz:0,pt:-99,mine:8,f0:-99,l0:-99,on:false,re:false,x:0,z:0,yaw:0,src:null,pre:false,hs:1,nf:false,ff:false,sf:2,ft:60,walk:4,near:1.3,keep:60,wk:[],hit:new Map(),arc:new Map()};
+const NW={gap:6,len:2.5,still:.7,k:.3,ks:1,mvT:-99,px:0,pz:0,pt:-99,mine:8,f0:-99,l0:-99,on:false,re:false,x:0,z:0,yaw:0,src:null,pre:false,hs:1,nf:false,ff:false,sf:2,ft:60,walk:4,near:1.3,keep:60,cap:45,ck:.2,cw:2,act:1.5,tk:[],wk:[],hit:new Map(),arc:new Map()};
 const nwSolo=()=>state=='play'&&!CH&&!TEAM&&!CO.live&&!P.car;
-const nwClr=()=>{NW.f0=NW.l0=NW.mvT=NW.pt=-99;NW.on=NW.re=NW.pre=NW.nf=NW.ff=false;NW.wk.length=0;NW.src=null;NW.hit.clear();for(const o of NW.arc.values())o.el.remove();NW.arc.clear();};
+const nwClr=()=>{NW.f0=NW.l0=NW.mvT=NW.pt=-99;NW.on=NW.re=NW.pre=NW.nf=NW.ff=false;NW.wk.length=NW.tk.length=0;NW.src=null;NW.hit.clear();for(const o of NW.arc.values())o.el.remove();NW.arc.clear();};
 const nwReact=()=>{if(!NW.re&&NW.on&&(Math.hypot(P.x-NW.x,P.z-NW.z)>.4||Math.abs(Math.atan2(Math.sin(P.yaw-NW.yaw),Math.cos(P.yaw-NW.yaw)))>.45||LN.shot>NW.f0))NW.re=true;return NW.re;};
 const nwLive=()=>NW.on&&gameT-NW.f0<(nwReact()?NW.len:NW.nf?NW.sf:NW.pre?NW.hs:NW.still);
 const nwNear=()=>{const ci=cellI(P.x),cj=cellI(P.z);for(let i=ci-1;i<=ci+1;i++)for(let j=cj-1;j<=cj+1;j++)if(i>=0&&j>=0&&i<GN&&j<GN)for(const p of cgrid[j*GN+i])if((p.x-P.x)**2+(p.z-P.z)**2<NW.near**2)return true;return false;};
 const nwHid=()=>{let d=0;for(const w of NW.wk)if(gameT-w[0]<NW.keep)d+=w[1];return d>=NW.walk&&nwNear();};   // 自分で歩いて来て、物かげに体をよせている
+/* 2秒の受け止め（周108）: 守りの2.5秒が切れた後の連射と、自分が撃った相手の弾で、体力が一気に消えていた。直前の2秒に受けたベアの弾の被害が 45 をこえたら、こえた分だけ2割にする（1発が大きい時も同じ）。
+   いつまでも続く守りではなく「速さの上限」。1.5秒以内に動くか撃った人と、守り2.5秒の中で反応ずみの人だけ（立つだけの人は今までどおり） */
+const nwAct=()=>gameT-NW.mvT<NW.act||gameT-LN.shot<NW.act||NW.on&&NW.re&&gameT-NW.f0<NW.len;
+const nwCap=amt=>{while(NW.tk.length&&gameT-NW.tk[0][0]>=NW.cw)NW.tk.shift();if(!nwAct())return amt;let d=0;for(const q of NW.tk)d+=q[1];const r=Math.max(0,NW.cap-d);return amt<=r?amt:r+(amt-r)*NW.ck;};
 const nwMine=b=>gameT-(NW.hit.has(b)?NW.hit.get(b):-99)<NW.mine;   // 自分がさきに当てた・ねらって撃った相手（気づく時間の間の撃ち返しは数えない。撃ち返すと守りが消えるため）
 // 弾だけを見分ける（パンチとカートは fireShot を通らない）。自分が撃った時は、ねらいの近く（約10度）にいたベアを「自分からしかけた相手」にする
 let nwShot=null;
@@ -4209,7 +4213,8 @@ const _dm23=damage;damage=function(t,amt,src,...r){
   if(gameT-NW.l0>NW.gap){NW.on=!graceNow()&&!nwMine(src);NW.f0=gameT;NW.re=NW.on&&(gameT-NW.mvT<.5||wsRe());NW.pre=NW.on&&nwHid();NW.nf=NW.on&&!NW.ff&&STAGE===''&&!BIG&&gameT-(P.t0||0)<NW.ft&&!P.guns.some(g=>g);if(NW.on)NW.ff=true;NW.x=P.x;NW.z=P.z;NW.yaw=P.yaw;}
   NW.l0=gameT;
   if(nwLive()&&!nwMine(src)){amt=nwReact()||NW.pre?Math.min(amt*NW.k,Math.max(0,P.hp-1)):amt*(NW.nf?NW.k:NW.ks);NW.src=src;}
-  try{return _dm23(t,amt,src,...r);}finally{NW.src=null;}};
+  amt=nwCap(amt);const h0=P.hp;
+  try{return _dm23(t,amt,src,...r);}finally{NW.src=null;if(P.hp<h0)NW.tk.push([gameT,h0-P.hp]);}};
 // 合図: いつもの赤い弧を、気づく時間の間は 太く・消さずに残す。ふり向くと弧も回り、相手（当てられた時の場所）が正面に来ると真上に来る。1体に1本
 const _hf23=hurtFx;hurtFx=function(amt,src,...r){const x=_hf23(amt,src,...r);
   if(src&&src===NW.src){const n=$('dirs').lastElementChild,o=NW.arc.get(src);if(n)n.remove();for(const e of[...$('dirs').children])if(e.nwSrc===src&&!e.classList.contains('nw'))e.remove();   // 反応する前に出た細い弧も消す（同じ相手に2本出さない）

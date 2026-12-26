@@ -16,10 +16,12 @@
   ];
   /* ボタンの位置（各ゲームのタイトル画面で空いている所）。t=上から(px)、b=下から(px)、below=その要素のすぐ下、l=左から(px)、なければ中央 */
   var POS = {
-    'gummy-game': { t: 60, l: 12 },
+    'gummy-game': { t: 60, l: 12, css: '@media (orientation:portrait) and (max-height:700px){.ggmo-fab{height:36px;top:calc(env(safe-area-inset-top,0px) + 55px)!important}}' },
     'gummy-fps': { t: 72, l: 12, tp: 136 },
     'gumi-bridge': { below: '#homeLogo', gap: 14 },
-    'gummy-stick': { below: '#home .logo', gap: 10 },
+    'gummy-stick': { below: '#home .logo', gap: 10, low: 'calc(env(safe-area-inset-top,0px) + 14px)',
+      css: '@media (min-height:481px){#heroWrap{margin-top:58px}#hero{width:min(84vw,46vh,380px,calc(100vh - 380px))}}' +
+        '@media (max-height:480px){.ggmo-fab{left:calc(max(0px,(100vw - 520px)/2) + 112px)!important;right:auto!important;margin:0!important}}' },
     'gummy-escape': { below: '#home .logo', gap: 14 }
   };
   var HOME = { 'gummy-fps': 'title' };
@@ -124,6 +126,7 @@
     else if (pos.b != null) fab.style.bottom = 'calc(env(safe-area-inset-bottom,0px) + ' + pos.b + 'px)';
     else fab.style.top = 'calc(env(safe-area-inset-top,0px) + ' + pos.t + 'px)';
     if (pos.tp != null) { var ps = document.createElement('style'); ps.textContent = '@media (orientation:portrait){.ggmo-fab{top:calc(env(safe-area-inset-top,0px) + ' + pos.tp + 'px)!important}}'; document.head.appendChild(ps); }
+    if (pos.css) { var pc = document.createElement('style'); pc.textContent = pos.css; document.head.appendChild(pc); window.dispatchEvent(new Event('resize')); }  // ボタンのぶんの場所をあける
     if (pos.l != null) fab.style.left = 'calc(env(safe-area-inset-left,0px) + ' + pos.l + 'px)';
     else { fab.style.left = '0'; fab.style.right = '0'; fab.style.margin = '0 auto'; fab.style.width = 'max-content'; }
     fab.addEventListener('click', function () { tapSound(); open(); });
@@ -213,11 +216,23 @@
       localStorage.setItem('gg_played', JSON.stringify(pl));
     } catch (e) {}
   }
+  /* ホームの上に、そのゲームの札（せってい・たいせん など）が開いているか。ボタンの所に出ている物を見て決める。
+     ボタンはどの札よりも手前にあるので、開いている間はかくさないと札の字にかぶる */
+  function covered(home, b, last) {
+    var r = b.hidden ? last.r : b.getBoundingClientRect(); if (!r || !r.width) return false;
+    last.r = r;
+    return [.1, .5, .9].some(function (k) {
+      var h = document.elementsFromPoint(r.left + r.width * k, r.top + r.height / 2).filter(function (n) { return !n.closest('[class^="ggmo-"],[class^="ggfb-"]'); })[0];
+      return !!h && !home.contains(h) && !h.contains(home) && !(h.tagName === 'CANVAS' && h.clientWidth >= innerWidth * .9);  // 画面いっぱいの絵（紙ふぶきなど）は札ではない
+    });
+  }
+  var last = {}; window.ggCovered = covered;  // ご意見のボタン（net/feedback.js）も使う
   function tick() {
     if (!fab) return;
-    var on = visible(document.getElementById(HOME[APP] || 'home'));
+    var home = document.getElementById(HOME[APP] || 'home'), on = visible(home);
     markLast(on);
-    if (fab.hidden === on) fab.hidden = !on;
+    var show = on && !covered(home, fab, last);
+    if (fab.hidden === show) fab.hidden = !show;
     if (on) place();
     if (!on && isOpen) close();
     if (on && wantDaily) goDaily();
@@ -226,6 +241,7 @@
   function place() {
     var pos = POS[APP]; if (!pos || !pos.below) return;
     var a = document.querySelector(pos.below); if (!a) return;
+    if (pos.low && innerHeight <= 480) { if (fab.style.top !== pos.low) fab.style.top = pos.low; return; }  // 低い横画面: 上の段のまん中が空いている
     var y = Math.round(a.getBoundingClientRect().bottom + (pos.gap || 8)) + 'px';
     if (fab.style.top !== y) fab.style.top = y;
   }
@@ -237,6 +253,7 @@
   function init() {
     loadTransfer();
     build(); tick(); setInterval(tick, 400);
+    document.addEventListener('click', function () { setTimeout(tick, 30); setTimeout(tick, 250); }, true);  // 札が開いたら すぐかくす
     window.ggMoreGames = { open: open, close: close };
     if (Q.get('more') === '1') setTimeout(open, 300);
   }

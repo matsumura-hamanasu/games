@@ -347,7 +347,7 @@
     document.body.appendChild(fab);
     toastEl = el('div', 'ggfb-toast'); document.body.appendChild(toastEl);
     /* 各ゲームの上部バー（右上の丸ボタン）の左どなりに並べる。ゲーム側の位置が変わったらここを直す */
-    var pos = POS[APP]; if (pos) { fab.style.setProperty('--ggfb-top', pos[0] + 'px'); fab.style.right = 'calc(env(safe-area-inset-right,0px) + ' + pos[1] + 'px)'; if (pos[2]) fab.classList.add('ic'); if (pos[3] != null) { var ps = document.createElement('style'); ps.textContent = '@media (orientation:portrait){.ggfb-fab{--ggfb-top:' + pos[3] + 'px!important}}'; document.head.appendChild(ps); } }
+    var pos = POS[APP]; if (pos) { fab.style.setProperty('--ggfb-top', pos[0] + 'px'); fab.style.right = 'calc(env(safe-area-inset-right,0px) + ' + pos[1] + 'px' + (APP === 'gummy-stick' ? ' + max(0px,(100vw - 520px)/2)' : '') + ')'; if (pos[2]) fab.classList.add('ic'); if (pos[3] != null) { var ps = document.createElement('style'); ps.textContent = '@media (orientation:portrait){.ggfb-fab{--ggfb-top:' + pos[3] + 'px!important}}'; document.head.appendChild(ps); } }
     if (APP === 'portal') { fab.style.top = 'auto'; fab.style.bottom = 'calc(env(safe-area-inset-bottom,0px) + 16px)'; }
     refreshDot();
   }
@@ -618,14 +618,17 @@
     for (var n = e; n && n.nodeType === 1; n = n.parentElement) { var cs = getComputedStyle(n); if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < .15) return false; }
     var r = e.getBoundingClientRect(); return r.width > 40 && r.height > 40 && r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth;
   }
+  var lastAt = {};
   function tick() {
     if (!fab) return;
-    var on = APP === 'portal' || visible(document.getElementById(HOME[APP] || 'home'));
+    var home = document.getElementById(HOME[APP] || 'home'), on = APP === 'portal' || visible(home);
+    if (on && APP !== 'portal' && window.ggCovered && window.ggCovered(home, fab, lastAt)) on = false;  // ゲームの札が上に開いている間は、札の字にかぶるのでかくす
     if (fab.hidden === on) fab.hidden = !on;
   }
 
   function init() {
     build(); tick(); setInterval(tick, 400);
+    document.addEventListener('click', function () { setTimeout(tick, 30); setTimeout(tick, 250); }, true);
     setTimeout(function () { flushOutbox(); watchStatus(); fetchStatus(); }, 4000);
     /* 開いたままでも30分ごとに見直す */
     setInterval(function () { if (!document.hidden) fetchStatus(); }, 30 * 60e3);

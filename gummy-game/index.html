@@ -830,7 +830,7 @@ function spring(o){
 const rubber=(over,dim,c=.55)=>(over*dim*c)/(dim+c*Math.abs(over));
 
 let fz=0,combo=0,hs=0,slow=0,zp=0,zx=0,zy=0,zhold=0,zt=0,hpMark=0,cont=0;const hpSum=()=>E.reduce((a,e)=>a+(e.dead?0:Math.max(0,e.hp)),0);
-let OFF=[],TG=0,B0=0,VS=null,st=0,bag=[],used=[],cur=-1,B=[],E=[],P=[],FX=[],TX=[],trail=[],lastTrail=[],state='home',drag=null,still=0,shake=0,shots=0,band=0,frame=0,demo=[],bandDir={x:0,y:0};
+let OFF=[],TG=0,B0=0,VS=null,st=0,bag=[],used=[],cur=-1,B=[],E=[],P=[],FX=[],TX=[],LATE=[],trail=[],lastTrail=[],state='home',drag=null,still=0,shake=0,shots=0,band=0,frame=0,demo=[],bandDir={x:0,y:0};
 
 function load(i){
  st=i;const s=ST[i];
@@ -841,7 +841,7 @@ function load(i){
  // 動く足場：mv:[[ブロック番号, 横のゆれ幅, 縦のゆれ幅, 周期(フレーム), 位相(0〜1), 'c'なら円]]
  (s.mv||[]).forEach(([bi,dx,dy,per,ph=0,md=''])=>{const b=B[bi];if(b){const m=b.mv={x0:b.x,y0:b.y,dx,dy:-dy,per,ph,c:md==='c'};b.fix=true;const a=ph*Math.PI*2;b.x=m.x0+Math.sin(a)*dx;b.y=m.y0+(m.c?Math.cos(a):Math.sin(a))*m.dy}});
  E=s.e.map(([x,y,k='n',dx=0],i)=>{const d=EK[k];return{x,y:G-y-d.r,r:d.r,hp:s.ehp||k==='b'&&s.bhp||d.hp,max:s.ehp||/* 137面：曲がって 入った玉なら たおれる体力 */k==='b'&&s.bhp||d.hp,k,vy:0,hit:0,sour:0,ph:Math.random()*6,bl:Math.random()*200,bal:k==='f'?1:0,bx:x,by:G-y-d.r,dx,dir:-1,hop:(i*37)%90,sq:0}});
- B0=B.length+OFF.length;P=[];LV=[];ffK=1;ffA=ffOK=ffC=ffH=0;FX=[];TX=[];trail=[];lastTrail=[];bag=s.free?owned():s.bag.slice();used=bag.map(()=>0);cur=0;shots=0;state='aim';still=0;
+ B0=B.length+OFF.length;P=[];LV=[];ffK=1;ffA=ffOK=ffC=ffH=0;FX=[];TX=[];LATE=[];trail=[];lastTrail=[];bag=s.free?owned():s.bag.slice();used=bag.map(()=>0);cur=0;shots=0;state='aim';still=0;
  clueNew();$('stTag').textContent=s.free?s.n:`ステージ ${i+1}　${s.n}　★3はグミ${parOf(i)}個`;if(VS)vsTag();$('bRe').classList.toggle('hidden',!!VS);
  showHome(false);$('res').classList.remove('on');
  renderTray();updHud();combo=0;hs=0;slow=0;zp=0;zhold=0;cont=0;won=wonS=0;fxEnd();hpMark=hpSum();
@@ -1367,10 +1367,10 @@ function weakHit(p,b,d,hp){
 function glance(p,b,c,d,hp){const h1=p.gl;p.gl=1;/* この1発が 最初に けずった時だけ */if(!p.main||p.used||h1||!'sch'.includes(b.t)||b.rope||b.drop||p.k==='gzl'||p.k==='shige'||p.k==='kaju'||p.shr)return null;const m=blkDmg(p.k,p.fe?p.fs:Math.hypot(p.vx,p.vy));if(m*.95<hp||d>m*.5||!p.v0||B.some(o=>o.mv&&!o.dead))return null;
  /* 同じ力で 角度を少し変えたら 本当に じかに当たって こわれるか、先読みで確かめてから言う */const q=Math.hypot(...p.v0)/VMAX,a0=Math.atan2(p.v0[1],p.v0[0]);
  if(![2,-2,4,-4,7,-7,11,-11,15,-15].some(e=>{const a=a0+e*Math.PI/180,A=aimLine(p.k,Math.cos(a)*q*DRG,Math.sin(a)*q*DRG);if(A.hit!==b||A.via||A.no)return 0;const c=circBox(A,b,p.r);return c&&blkDmg(p.k,-(A.vx*c.nx+A.vy*c.ny))>hp*1.03}))return null;
- callout(p.x-c.nx*p.r,p.y-c.ny*p.r-30,'かすった！','#4d5769');if(CL&&CL.cur&&CL.cur.p===p)CL.cur.fe={b,i:p.fe};return 1}
+ sayLate(p.x-c.nx*p.r,p.y-c.ny*p.r-30,'かすった！','#4d5769',b);if(CL&&CL.cur&&CL.cur.p===p)CL.cur.fe={b,i:p.fe};return 1}
 // 鉄：1発に1回、かたい音と すじの火花（ひびが入る菓子と 音・絵で分ける。乱数なし）
 function ironHit(p,c){const x=p.x-c.nx*p.r,y=p.y-c.ny*p.r,a=Math.atan2(c.ny,c.nx);sfx('clank');for(let i=-2;i<=2;i++)FX.push({spk:1,x,y,vx:Math.cos(a+i*.5)*(5-Math.abs(i)*.6),vy:Math.sin(a+i*.5)*(5-Math.abs(i)*.6),l:13,s:0,c:'#fff',rot:0,ng:1})}
-function weakShow(p,b,c,w){p.gl=1;const x=p.x-c.nx*p.r,y=p.y-c.ny*p.r;b.wk=54;callout(x,Math.min(y,b.y+b.h*.5)-30,w.q===1?'いっぱいまで 強く！':w.q-w.p<.13?'もう少し 強く！':'もっと 強く！','#c25a00');sfx('strain',Math.max(0,1-b.hp/BT[b.t].hp));if(!(VS&&VS.remote))buzz([10,45,24]);if(CL&&CL.cur&&CL.cur.p===p)CL.cur.wk=w}
+function weakShow(p,b,c,w){p.gl=1;const x=p.x-c.nx*p.r,y=p.y-c.ny*p.r;b.wk=54;sayLate(x,Math.min(y,b.y+b.h*.5)-30,w.q===1?'いっぱいまで 強く！':w.q-w.p<.13?'もう少し 強く！':'もっと 強く！','#c25a00',b);sfx('strain',Math.max(0,1-b.hp/BT[b.t].hp));if(!(VS&&VS.remote))buzz([10,45,24]);if(CL&&CL.cur&&CL.cur.p===p)CL.cur.wk=w}
 // 当てた所から のびる ひび：けずれた分だけ 奥へ進み、向こうの はしに 着いたら こわれる。力が足りない当たりの直後は のこりを 点線で見せる
 function drawCrack(b,f){const k=b.ck,X=b.x+k.x*b.w,Y=b.y+k.y*b.h,hz=Math.abs(k.nx)>Math.abs(k.ny),L=hz?b.w:b.h,sx=hz?-Math.sign(k.nx):0,sy=hz?0:-Math.sign(k.ny),wk=b.wk>0,D=Math.max(5,L*(1-f)*(wk&&!RM?Math.min(1,(54-b.wk+3)/9):1)),n=Math.max(4,Math.round(L/7)),A=Math.min(6,(hz?b.h:b.w)*.14),
   I=(x,y)=>[Math.max(b.x+2,Math.min(b.x+b.w-2,x)),Math.max(b.y+2,Math.min(b.y+b.h-2,y))],P=t=>{const i=t*n,a=Math.floor(i),z=j=>j<=0?0:(j%2?1:-1)*A*(.55+((j*37+(b.x|0))%10)/16),o=z(a)+(z(a+1)-z(a))*(i-a);return I(X+sx*L*t+sy*o,Y+sy*L*t+sx*o)};
@@ -1406,11 +1406,13 @@ function hurtEnemy(e,d,quiet,src){if(d<=0.02||e.dead)return;{const gd=guardOf(e)
  if(!quiet){e.hit=6;e.sq=Math.min(.4,.12+d*.03);sfx('hit',d);hs=Math.max(hs,Math.min(5,1+d/4|0));if(!RM)shake=Math.max(shake,Math.min(9,2+d*.6));if(d>=1)TX.push({x:e.x+(Math.random()-.5)*20,y:e.y-e.r-8,t:String(Math.round(d)),c:e.weak>0?'#ff4f8b':'#ff7a00',l:42,s:.5,v:4,sz:20})}
  if(e.hp<=0){e.dead=1;combo++;ffH=FFH;const last=!E.some(o=>!o.dead);burst(e.x,e.y,'#46a83a',e.r>20?36:22,6);burst(e.x,e.y,'#fff',10,7);FX.push({die:Object.assign({},e),l:20,x:e.x,y:e.y});FX.push({ring:1,x:e.x,y:e.y,R:e.r*2.6,l:16,c:'#fff'});
   TX=TX.filter(t=>!t.kill);callout(e.x,e.y-30,e.r>20?'ボスをやっつけた！':combo>=2?`${combo}コンボ！`:'やっつけた！',combo>=3?GOLD:'#2d9a3a');TX[TX.length-1].kill=1;if(combo>=2)TX[TX.length-1].s=.4,TX[TX.length-1].big=1+Math.min(.8,combo*.12);
-  sfx('kill',combo);hs=Math.max(hs,last?10:6);buzz(last?[18,40,30]:12);if(!RM){shake=Math.max(shake,e.r>20?16:8);zp=Math.max(zp,last?.1:.035);zx=e.x;zy=e.y;if(last)slow=50;if(last&&!ST[st].free&&!cont&&used.filter(u=>u).length===1){slow=110;callout(e.x,e.y-e.r-40,'ワングミ！','#e0a000');sfx('star',2)}}
+  sfx('kill',combo);hs=Math.max(hs,last?10:6);buzz(last?[18,40,30]:12);if(!RM){shake=Math.max(shake,e.r>20?16:8);zp=Math.max(zp,last?.1:.035);zx=e.x;zy=e.y;if(last)slow=50;if(last&&!ST[st].free&&!cont&&used.filter(u=>u).length===1){slow=110;callout(e.x,e.y-e.r-40,'ワングミ！','#e0a000');TX[TX.length-1].top=1;sfx('star',2)}}
   if(e.k==='z')BOOM.push({x:e.x,y:e.y,f:8,z:1});updHud();if(last)decide(e)}}
 function souring(x,y,R){if(R>100)FX.push({ring:1,x,y,R,l:20,c:'#b070e0'});/* 酸が とどく 広さを 見せる（絵だけ） */E.forEach(e=>{if(!e.dead&&Math.hypot(e.x-x,e.y-y)<R+e.r){e.sour=300;burst(e.x,e.y,'#c98ae6',6,3)}})}
 function burst(x,y,c,n,sp=5){for(let i=0;i<n;i++){const a=Math.random()*7,s=Math.random()*sp;FX.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s-1.5,l:30+Math.random()*20,c,s:3+Math.random()*5,rot:Math.random()*6})}}
-function callout(x,y,t,c){TX.push({x:Math.max(80,Math.min(W-70,x)),y,t,c,l:60,s:.6,v:0})}
+function callout(x,y,t,c,b){/* b＝その言葉が 話している物。こわれたら 言葉も すぐ消える（step） */TX.push({x:Math.max(80,Math.min(W-70,x)),y,t,c,b,l:60,s:.6,v:0})}
+// 「強く！」「かすった！」は 少し待ってから言う。この間に 同じ1発（技・はね返り）で こわれたら 言わない
+function sayLate(x,y,t,c,b){LATE.push({n:40,a:[x,y,t,c,b]})}
 function blast(x,y,R,dmg,bf,col){
  if(!RM)shake=10;FX.push({ring:1,x,y,R,l:20,c:col});burst(x,y,col,28,8);sfx('boom');
  E.forEach(e=>{const d=Math.hypot(e.x-x,e.y-y)-e.r;if(d<R){hurtEnemy(e,dmg*(d<R*.5?1:.7));if(!e.dead&&onIce(e))slideE(e,Math.sign(e.x-x||1)*dmg*.9)}if(e.bal&&!e.dead&&Math.hypot(e.x-x,e.y-e.r-22-y)<R+12)popBal(e)});
@@ -1841,7 +1843,8 @@ function step(){
  const mv=mvN=physWorld();clueOut(PP);hush=false;if(q0)shake=Math.min(shake,k0);if(won)cueOff();B=B.filter(b=>!b.dead);tiltStep();E.forEach(eyeStep);
  if(zhold>0){zhold--;zp+=(zt-zp)*.12}
  FX.forEach(f=>{f.l--;if(f.heal){f.y-=.8}else if(!f.ring&&!f.die){if(f.puff){f.vx*=.88;f.vy*=.88;f.s*=1.04}else if(!f.ng)f.vy+=.22;f.x+=f.vx;f.y+=f.vy;f.rot+=.2}});FX=FX.filter(f=>f.l>0);
- TX.forEach(t=>{t.l--;const a=-300*(t.s-1)-20*t.v;t.v+=a/60;t.s+=t.v/60;t.y-=.4});TX=TX.filter(t=>t.l>0);
+ LATE=LATE.filter(q=>{const b=q.a[4];if(b.dead||won||!B.includes(b))return false;if(--q.n>0)return true;callout(...q.a);return false});
+ TX.forEach(t=>{t.l--;if(t.b&&t.b.dead)t.l=Math.min(t.l,6);const a=-300*(t.s-1)-20*t.v;t.v+=a/60;t.s+=t.v/60;t.y-=.4});TX=TX.filter(t=>t.l>0);
  shake=Math.max(0,shake-1);/* 小数でも ちょうど0で止まる */
  if(state==='fly'&&!won){if(!P.length&&!mv){if(++still>16)settle()}else still=0}
 }
@@ -1967,19 +1970,28 @@ function draw(){
  if(state==='aim'&&st===0&&shots===0&&!drag)drawHand();
  if(ST[st].cue&&state==='aim'&&(shots===0||ST[st].cueK&&E.length===ST[st].e.length&&E.every(e=>!e.dead))&&!drag&&!VS)drawCue();
 }
-// 飛び出す字：ゆれ・寄りのズームまで入れた「画面の上の場所」を出し、字の全体を画面の内側（題の帯の下〜下のパネルの上）へ収める。入らない長さは縮める。重なる字は 新しい字をよけて上か下へ。見た目だけで、判定には触らない
+// 飛び出す字：ゆれ・寄りのズームまで入れた「画面の上の場所」を出し、字の全体を画面の内側（題の帯の下〜下のパネルの上）へ収める。入らない長さは縮める。見た目だけで、判定には触らない
+// 場所は 大事な順に決める：やっつけた・コンボ → ほかの言葉 → ダメージの数字（同じなら新しい字が先）。後の字は 上か下（数字は 横も）へよけ、近くに空きが無い時・よけている途中で重なる時は うすくなる
 function drawTX(){if(!TX.length)return;const M=ctx.getTransform(),K=M.a/dpr,m=6,put=[];
  let top=m,bot=ch-m;const g=$('stTag').getBoundingClientRect(),d=$('dock').getBoundingClientRect();if(g.height&&g.bottom<ch*.4)top=g.bottom+4;if(d.height&&d.top>ch*.4)bot=Math.min(bot,d.top-4);const hn=$('hint'),hr=hn.classList.contains('on')?hn.getBoundingClientRect():null;
  ctx.save();ctx.textAlign='center';ctx.lineJoin='round';ctx.lineWidth=7;ctx.strokeStyle='#fff';
- for(let i=TX.length-1;i>=0;i--){const t=TX[i],z=t.sz||24;ctx.font=z+'px "Mochiy Pop One","M PLUS Rounded 1c",sans-serif';
-  const w=ctx.measureText(t.t).width+8,pk=(t.big||1)*Math.max(1.08,t.s);/* はずんで一番大きい時の大きさで場所を決める */let k=K*Math.min(1,(cw-m*2)/(w*pk*K));const hw=w*pk*k/2,up=(z*.95+4)*pk*k,dn=(z*.22+4)*pk*k;
-  const X=Math.max(m+hw,Math.min(cw-m-hw,(M.a*t.x+M.e)/dpr)),tp0=hr&&X-hw<hr.right+4&&X+hw>hr.left-4?Math.max(top,hr.bottom+4):top,ub=upR&&X-hw<upR.x1&&X+hw>upR.x0,tp=ub?Math.max(tp0,upR.b):tp0,fy=(y,p=tp)=>Math.max(p+up,Math.min(bot-dn,y)),Y0=fy((M.d*t.y+M.f)/dpr,top);let Y=fy(Y0);
-  if(!t.sz){const hit=y=>put.find(o=>Math.abs(o.X-X)<(o.hw+hw)*.94&&y-up<o.Y+o.dn-3&&y+dn>o.Y-o.up+3),go=s=>{let y=Y,o;for(let n=0;n<4&&(o=hit(y));n++)y=s<0?o.Y-o.up-dn+2:o.Y+o.dn+up-2;return y===fy(y)&&!hit(y)?y:null};
-   if(hit(Y)){const a=go(-1),b=go(1),v=t.sd>0?b??a:a??b;if(v!=null){t.sd=v<Y?-1:1;Y=v}}
-   }
-  /* 出た時に決めた側をおぼえ、動く時は なめらかに（1こまで とばない） */t.of=t.of==null?Y-Y0:t.of+(Y-Y0-t.of)*.4;Y=fy(Y0+t.of,ub?tp:top);if(!t.sz)put.push({X,Y,hw,up,dn});
-  t.at=[X,Y,k]}
- for(const t of TX){const[X,Y,k]=t.at,q=dpr*k*t.s*(t.big||1),z=t.sz||24;ctx.setTransform(q,0,0,q,dpr*X,dpr*Y);ctx.globalAlpha=Math.min(1,t.l/15);ctx.font=z+'px "Mochiy Pop One","M PLUS Rounded 1c",sans-serif';ctx.strokeText(t.t,0,0);ctx.fillStyle=t.c;ctx.fillText(t.t,0,0)}
+ const rk=t=>t.sz?0:t.kill?3:t.top?2:1,Q=TX.map((t,i)=>[t,rk(t),i]).sort((a,b)=>b[1]-a[1]||b[2]-a[2]);
+ for(const[t]of Q){const z=t.sz||24;ctx.font=z+'px "Mochiy Pop One","M PLUS Rounded 1c",sans-serif';
+  const w=ctx.measureText(t.t).width+8,pk=(t.big||1)*Math.max(t.sz?1.15:1.08,t.s);/* はずんで一番大きい時の大きさで場所を決める */let k=K*Math.min(1,(cw-m*2)/(w*pk*K));const hw=w*pk*k/2,up=(z*.95+4)*pk*k,dn=(z*.22+4)*pk*k;
+  const fx=x=>Math.max(m+hw,Math.min(cw-m-hw,x)),X0=fx((M.a*t.x+M.e)/dpr);let X=X0;
+  const tpA=x=>{const a=hr&&x-hw<hr.right+4&&x+hw>hr.left-4?Math.max(top,hr.bottom+4):top;return upR&&x-hw<upR.x1&&x+hw>upR.x0?Math.max(a,upR.b):a},ub=upR&&X-hw<upR.x1&&X+hw>upR.x0,fy=(y,p=tpA(X))=>Math.max(p+up,Math.min(bot-dn,y)),Y0=fy((M.d*t.y+M.f)/dpr,top);let Y=fy(Y0),no=t.b&&t.b.dead?1:0;/* 話している物が こわれた言葉は、止めの間でも すぐ消えていく */
+  const hit=(x,y)=>put.find(o=>Math.abs(o.X-x)<(o.hw+hw)*.94&&y-up<o.Y+o.dn-3&&y+dn>o.Y-o.up+3),
+   go=(s,x=X)=>{let y=fy(Y0,tpA(x)),o;for(let n=0;n<8&&(o=hit(x,y));n++)y=s<0?o.Y-o.up-dn+2:o.Y+o.dn+up-2;return y===fy(y,tpA(x))&&!hit(x,y)?[x,y]:null};
+  if(!no&&hit(X,Y)){let c=null;
+   if(t.sz){/* 数字は だれの数字か わかる近さだけ。近い順、前のこまと同じ側を先に */const R=34*K+14,L=[go(-1),go(-1,fx(X0-R*.8)),go(-1,fx(X0+R*.8))],f=v=>v&&Math.hypot(v[0]-X0,v[1]-Y0)<R*1.5;c=f(L[t.sd])?L[t.sd]:null;if(!c)L.forEach((v,i)=>{if(f(v)&&(!c||Math.hypot(v[0]-X0,v[1]-Y0)<Math.hypot(c[0]-X0,c[1]-Y0)-1)){c=v;t.sd=i}})}
+   else{const a=go(-1),b=go(1);c=(t.sd>0?b||a:a||b)||go(-1,fx(X0-hw))||go(-1,fx(X0+hw))||go(-1,fx(X0-hw*2))||go(-1,fx(X0+hw*2));/* 上も下も 空いていなければ 横へ */if(c)t.sd=c[1]<Y?-1:1}
+   if(c)[X,Y]=c;else no=1}
+  if(!no)put.push({X,Y,hw,up,dn});
+  /* 出た時に決めた側をおぼえ、動く時は なめらかに（1こまで とばない） */const e=t.of==null?1:.4;t.of=(t.of||0)+(Y-Y0-(t.of||0))*e;t.ox=(t.ox||0)+(X-X0-(t.ox||0))*e;Y=fy(Y0+t.of,ub?tpA(X):top);X=fx(X0+t.ox);
+  t.at=[X,Y,k,hw,up,dn];t.no=no}
+ /* 動いている途中も ふくめ、大事な字に 重なっている間は うすく（大きさ・はねは そのまま） */
+ Q.forEach(([t],i)=>{const[X,Y,,hw,up,dn]=t.at,c=t.no||Q.some(([o],j)=>j<i&&!o.no&&Math.abs(o.at[0]-X)<(o.at[3]+hw)*.92&&Y-up<o.at[1]+o.at[5]-5&&Y+dn>o.at[1]-o.at[4]+5);t.al=t.al==null?c?0:1:t.al+((c?0:1)-t.al)*(c?.75:.35)});
+ for(let i=Q.length-1;i>=0;i--){const t=Q[i][0],A=Math.min(1,t.l/15)*t.al;if(A<.03)continue;const[X,Y,k]=t.at,q=dpr*k*t.s*(t.big||1),z=t.sz||24;ctx.setTransform(q,0,0,q,dpr*X,dpr*Y);ctx.globalAlpha=A;ctx.font=z+'px "Mochiy Pop One","M PLUS Rounded 1c",sans-serif';ctx.strokeText(t.t,0,0);ctx.fillStyle=t.c;ctx.fillText(t.t,0,0)}
  ctx.restore()}
 // ホームの主役の絵：グミたちと逃げる虫歯菌
 function hero(){
@@ -2221,6 +2233,7 @@ function coopApply(sn){
  sn.e.forEach((a,i)=>{const e=E[i];if(!Array.isArray(a))return;e.x=+a[0]||e.x;e.y=+a[1]||e.y;e.hp=+a[2];e.dead=!!a[3];e.bal=a[4]?1:0;e.vy=0;e.sour=0;if(e.bal){e.bx=e.x;e.by=e.y}});
  const prevB=B;B=sn.b.filter(a=>Array.isArray(a)&&BT[a[5]]).map(a=>({x:+a[0],y:+a[1],w:+a[3],h:+a[4],t:a[5],hp:BT[a[5]].inv?1e9:+a[2],vy:0,hit:0,fix:!!a[6],rope:+a[7]||0,key:typeof a[8]==='string'?a[8]:'',col:a[9]==null?-1:+a[9]}));
  B.forEach(b=>{const o=prevB.filter(o=>o.mv&&!o.used2&&o.t===b.t&&o.w===b.w&&o.h===b.h).sort((p,q)=>Math.hypot(p.x-b.x,p.y-b.y)-Math.hypot(q.x-b.x,q.y-b.y))[0];if(o){o.used2=1;b.mv=o.mv;b.fix=true}});
+ /* ひびの場所（絵だけ）も 前の盤の 同じ物から うつす。なくなった物の話をしている言葉は 消す */B.forEach(b=>{let o=null,m=1/0;for(const q of prevB)if(!q.dead&&!q.nw&&q.t===b.t&&q.w===b.w&&q.h===b.h){const d=Math.hypot(q.x-b.x,q.y-b.y);if(d<m){m=d;o=q}}if(o){o.nw=b;if(o.ck)b.ck=o.ck}});TX.forEach(t=>{if(t.b&&!(t.b=t.b.nw))t.l=Math.min(t.l,6)});
  if(Array.isArray(sn.u)&&sn.u.length===used.length)used=sn.u.map(v=>v?1:0);
  P=[];BOOM=[];updHud();return true;
 }

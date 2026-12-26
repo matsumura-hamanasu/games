@@ -3735,10 +3735,14 @@ function ringStep(tg,on,W,H,d){
 cv.addEventListener('pointerdown',e=>{RG.id=null;if(e.pointerType=='mouse'||!RG.on||!RG.tp||!playing()||Math.abs(T-RG.lk)<.12)return;const x=e.clientX,y=e.clientY;
   if(Math.hypot(x-RG.x,y-RG.y)<RG.R+12||Math.abs(x-RG.lx)<63&&Math.abs(y-RG.ly)<26){RG.id=e.pointerId;RG.px=x;RG.py=y;RG.pt=performance.now();}});
 addEventListener('pointerup',e=>{if(e.pointerId!==RG.id)return;RG.id=null;if(!RG.on||!RG.tp||!playing()||Math.hypot(e.clientX-RG.px,e.clientY-RG.py)>12||performance.now()-RG.pt>350)return;
-  RG.rem=-RG.a;RG.tt=0;RG.pit=(Math.abs(P.pitch+.1)>.25?-.1:P.pitch)-P.pitch;RG.td=.25+.25*Math.min(1,Math.abs(RG.a)/Math.PI);sfx('tap');vib(8);});
+  turnGo(RG.a,(Math.abs(P.pitch+.1)>.25?-.1:P.pitch)-P.pitch,null);});
+// 右へ a ラジアン向く。q を渡すと、向く間に自分が動いても q.x・q.z を向き終わる（game26 の赤い札。周096）
+function turnGo(a,pit,q){RG.rem=-a;RG.tt=0;RG.pit=pit;RG.q=q;RG.td=.25+.25*Math.min(1,Math.abs(a)/Math.PI);sfx('tap');vib(8);}
 const _lk18=lookBy;lookBy=function(dx,dy,k){if(Math.abs(dx)+Math.abs(dy)>1.5){RG.td=0;RG.lk=T;}return _lk18(dx,dy,k);};
 function turnStep(dt){if(!RG.td)return;if(state!='play'||!P.alive||P.phase!='ground'||P.car){RG.td=0;return;}
-  const f=x=>x*x*(3-2*x),a=f(RG.tt/RG.td);RG.tt=Math.min(RG.td,RG.tt+dt);const k=f(RG.tt/RG.td)-a;P.yaw+=RG.rem*k;P.pitch+=RG.pit*k;clampP();if(RG.tt>=RG.td)RG.td=0;}
+  const f=x=>x*x*(3-2*x),a=f(RG.tt/RG.td);
+  if(RG.q){const l=RG.rem*(1-a);RG.rem=(l+angW(Math.atan2(P.x-RG.q.x,P.z-RG.q.z)-P.yaw-l))/(1-a);}
+  RG.tt=Math.min(RG.td,RG.tt+dt);const k=f(RG.tt/RG.td)-a;P.yaw+=RG.rem*k;P.pitch+=RG.pit*k;clampP();if(RG.tt>=RG.td)RG.td=0;}
 function waOff(){ringOff();if(WAK.act){WAK.act=false;WA.hidden=true;waKey='';}}
 // 武器への「歩いて行ける道」（周016）: 0.5m のます目を、足もとの高さと当たりを見ながら自分の所から広げ、いちばん早く歩いて着ける武器を選ぶ。
 // 1コマに少しずつ（1ms まで。まだ道がない間は 2.5ms、着地の時だけ 6ms）さがし、道は曲がり角・入口・階段だけにへらして持つ。ジャンプは使わない道だけ。届く武器がなければ今までどおり直線で指す
@@ -4351,16 +4355,17 @@ const HBL=2.5,HB={o:new Map(),two:false,st:false,on:false,a:null,t:-99,t0:-99,x:
 // 危険の印が出ている間と、消えてから HBG 秒は、武器の案内を出さない（game27.js の arrStep。同じ所に続けて出て、危ないのか いい物なのか まちがえるため。周080）
 const HBG=.8,hbBusy=()=>HB.on||T>=HB.off&&T-HB.off<HBG;
 const HBE=document.createElement('div'),HBD=document.createElement('div'),HBX=document.createElementNS('http://www.w3.org/2000/svg','svg');
-HBE.id='hb';HBE.hidden=true;HBE.innerHTML='<b></b><em></em>';HBD.id='hbd';HBD.hidden=true;HBD.innerHTML='<div class="dir nw"></div>';HBX.id='hbx';HBX.style.display='none';HBX.innerHTML='<path class="o"/><path class="i"/>';
+HBE.id='hb';HBE.hidden=true;HBE.innerHTML='<b></b><i>タップで 向く</i><em></em>';HBD.id='hbd';HBD.hidden=true;HBD.innerHTML='<div class="dir nw"></div>';HBX.id='hbx';HBX.style.display='none';HBX.innerHTML='<path class="o"/><path class="i"/>';
 const HBO=document.createElementNS('http://www.w3.org/2000/svg','svg');HBO.id='hbo';HBO.style.display='none';
 {const f=a=>(Math.sin(a)*85).toFixed(1)+' '+(-Math.cos(a)*85).toFixed(1),d=`M${f(-.4)}A85 85 0 0 1 ${f(.4)}`;HBO.innerHTML=`<g><path class="o" d="${d}"/><path class="i" d="${d}"/></g>`.repeat(2);}
 $('hud').append(HBO,HBX,HBD,HBE);
-{const st=document.createElement('style');st.textContent='#hb{position:absolute;left:0;top:0;pointer-events:none;box-sizing:border-box;display:flex;align-items:center;gap:5px;padding:2px 9px;border-radius:12px;background:rgba(74,15,42,.9);border:2px solid #ff1f4f;color:#fff;font-size:13px;font-weight:800;line-height:18px;white-space:nowrap}#hb[hidden],#hbd[hidden]{display:none}#hb em{font-style:normal;color:#ffd23f;min-width:30px;text-align:right;font-variant-numeric:tabular-nums}#hb.pop{animation:tkp .16s cubic-bezier(.3,1.6,.5,1)}#hbd{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none}#hbx{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}#hbx path{fill:none;stroke-linecap:round;stroke-linejoin:round}#hbx .o{stroke:#fff;stroke-width:6.5}#hbx .i{stroke:#ff1f4f;stroke-width:3.5}#hbx.gh{opacity:.75}#hbx.gh .o{stroke-width:5}#hbx.gh .i{stroke-dasharray:1 6}@media (prefers-reduced-motion:reduce){#hb.pop{animation:none}}#hb.st{flex-direction:column;gap:0;padding:1px 5px 2px;border-radius:9px;background:#e0103f;border-color:#fff;font-size:12px;line-height:15px}#hb.st em{color:#fff;font-size:15px;line-height:17px;text-align:center}#hbo{position:absolute;left:50%;top:50%;width:1px;height:1px;overflow:visible;pointer-events:none}#hbo path{fill:none;stroke-linecap:round}#hbo .o{stroke:#fff;stroke-width:7.5}#hbo .i{stroke:#ff4a70;stroke-width:4.5}body.kcm :is(#hb,#hbd,#hbx,#hbo),body.spec :is(#hb,#hbd,#hbx,#hbo){display:none!important}';document.head.appendChild(st);}
+{const st=document.createElement('style');st.textContent='#hb{position:absolute;left:0;top:0;pointer-events:none;box-sizing:border-box;display:flex;align-items:center;gap:5px;padding:2px 9px;border-radius:12px;background:rgba(74,15,42,.9);border:2px solid #ff1f4f;color:#fff;font-size:13px;font-weight:800;line-height:18px;white-space:nowrap}#hb[hidden],#hbd[hidden]{display:none}#hb em{font-style:normal;color:#ffd23f;min-width:30px;text-align:right;font-variant-numeric:tabular-nums}#hb i{display:none;order:9;font-style:normal;font-size:12px;line-height:15px;text-align:center;color:#fff}#hb.tp i{display:block}#hb.tp:not(.st){display:grid;grid-template-columns:auto auto;gap:0 5px;justify-content:center}#hud.wn #hb.tp:not(.st){grid-template-columns:auto auto auto}#hb.tp:not(.st) i{grid-column:1/-1}#hb.pop{animation:tkp .16s cubic-bezier(.3,1.6,.5,1)}#hbd{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none}#hbx{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}#hbx path{fill:none;stroke-linecap:round;stroke-linejoin:round}#hbx .o{stroke:#fff;stroke-width:6.5}#hbx .i{stroke:#ff1f4f;stroke-width:3.5}#hbx.gh{opacity:.75}#hbx.gh .o{stroke-width:5}#hbx.gh .i{stroke-dasharray:1 6}@media (prefers-reduced-motion:reduce){#hb.pop{animation:none}}#hb.st{flex-direction:column;gap:0;padding:1px 5px 2px;border-radius:9px;background:#e0103f;border-color:#fff;font-size:12px;line-height:15px}#hb.st em{color:#fff;font-size:15px;line-height:17px;text-align:center}#hbo{position:absolute;left:50%;top:50%;width:1px;height:1px;overflow:visible;pointer-events:none}#hbo path{fill:none;stroke-linecap:round}#hbo .o{stroke:#fff;stroke-width:7.5}#hbo .i{stroke:#ff4a70;stroke-width:4.5}body.kcm :is(#hb,#hbd,#hbx,#hbo),body.spec :is(#hb,#hbd,#hbx,#hbo){display:none!important}';document.head.appendChild(st);}
 const hbArc=HBD.firstChild;
 function hbArcs(a,v){for(const e of $('dirs').children)if(e.nwSrc===a)e.style.visibility=v;const o=NW.arc.get(a);if(o)o.el.style.visibility=v;}
-function hbOff(){if(!HB.on)return;HB.off=T;hbArcs(HB.a,'');HB.on=false;HB.a=null;HB.bx=null;HB.mode='';HB.o.clear();HB.two=false;hbSt(false);HBE.hidden=HBD.hidden=true;HBX.style.display=HBO.style.display='none';}
+function hbOff(){if(!HB.on)return;HB.off=T;hbArcs(HB.a,'');HB.on=false;HB.hs=[];HB.a=null;HB.bx=null;HB.mode='';HB.o.clear();HB.two=false;hbSt(false);HBE.hidden=HBD.hidden=true;HBX.style.display=HBO.style.display='none';}
 const hbSz=()=>{HB.w=HBE.offsetWidth;HB.h=HBE.offsetHeight;};
 function hbSt(v){if(v==HB.st)return;HB.st=v;HBE.classList.toggle('st',v);if(!HBE.hidden)hbSz();HB.fix=false;}
+function hbTp(v){if(v==HB.tp)return;HB.tp=v;HBE.classList.toggle('tp',v);hbSz();}
 const hbAng=(x,z)=>{const dx=x-P.x,dz=z-P.z,fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);return Math.atan2(dz*fx-dx*fz,dx*fx+dz*fz);};
 // 主を入れかえる。前の主は（生きていて 新しければ）細い線の方へまわる
 function hbMain(a,q){const o=HB.o;if(HB.on&&HB.a.alive&&T-HB.t<HBL)o.set(HB.a,{x:HB.x,y:HB.y,z:HB.z,t:HB.t});o.delete(a);HB.o=new Map();hbOff();HB.o=o;
@@ -4392,7 +4397,7 @@ function hbStep(dt){
   if(HB.see){HB.x=a.x;HB.y=a.y;HB.z=a.z;HB.car=!!inKart(a);}
   const q=tkPos(HB.x,HB.y+1,HB.z),b=q.on&&kpBox(HB.x,HB.y,HB.z,HB.car?1.2:.45,HB.car?2.2:1.8),mode=b?HB.see?'see':'gh':'out';
   if(mode!=HB.mode){if((mode=='out')!=(HB.mode=='out'))HB.fix=false;HB.mode=mode;HBX.style.display=b?'':'none';HBX.setAttribute('class',mode);HBD.hidden=!!b;}
-  hbArcs(a,'hidden');const g0=hbAng(HB.x,HB.z);hbOth(g0);hbSt(HB.two&&!b);hbTxt(g0);const w=HB.w,h=HB.h;
+  hbArcs(a,'hidden');const g0=hbAng(HB.x,HB.z);hbOth(g0);hbSt(HB.two&&!b);hbTp(!b&&!P.car&&Math.abs(g0)>(HB.tp?.95:1.05));hbTxt(g0);const w=HB.w,h=HB.h;
   const d=Math.round(Math.hypot(HB.x-P.x,HB.z-P.z));if(d!=HB.d){HB.d=d;HBE.lastChild.textContent=d+'m';}
   const bx=HB.ex.slice(),own=[];let gx,gy;
   {const e=$('slots');if(!e.hidden){const r=e.getBoundingClientRect();if(r.width>1){const q=rect(r);const m=HB.st?4:14;bx.push([q[0]-m,q[1]-m,W,H]);}}}   // 持ち物らん と その下のボタンの間には 札を置かない（らんの札と見まちがえる）
@@ -4415,8 +4420,19 @@ function hbStep(dt){
     else{let m=1e12;if(HB.st)for(let j=-22;j<=22;j++)for(let i=-22;i<=22;i++){const x=gx+i*7,y=gy+j*7,c=Math.hypot(i*7,j*7)+Math.hypot(i*7-kx,j*7-ky)*.2;if(c>=m)continue;let s=bad(x,y)*3+c;if(s<m)s+=bad(x,y,own)*.03;if(s<m){m=s;ox=i*7;oy=j*7;}}
     else for(let j=-20;j<=20;j++)for(let i=-10;i<=10;i++){const c=Math.hypot(i*16,j*12)+Math.hypot(i*16-kx,j*12-ky)*.2;if(c>=m||c>300)continue;const s=bad(gx+i*16,gy+j*12)*30+c;if(s<m){m=s;ox=i*16;oy=j*12;}}}}
   const k=HB.fix&&!RM?Math.min(1,dt*16):1;HB.ox+=(ox-HB.ox)*k;HB.oy+=(oy-HB.oy)*k;if(bad(gx+HB.ox,gy+HB.oy)>0){HB.ox=ox;HB.oy=oy;}HB.fix=true;
+  HB.cx=gx+HB.ox;HB.cy=gy+HB.oy;HB.hs=mode=='out'?(HB.hs||[]).filter(q=>T-q[0]<.35&&T>=q[0]):[];HB.hs.push([T,HB.cx,HB.cy]);
   HBE.style.translate=`${Math.round(gx+HB.ox-w/2)}px ${Math.round(gy+HB.oy-h/2)}px`;
   const op=Math.min(1,left/.3).toFixed(2);HBE.style.opacity=HBD.style.opacity=op;HBX.style.opacity=mode=='gh'?op*.75:op;}
+// 札のタップで向く（周096）: 武器の輪（game18）と同じ決まり（12px・350ミリ秒・なぞり始めたら止まる）。向く先は印の場所だけ＝壁の向こうの今の場所は教えない
+// 札は指を受けない（pointer-events:none）ので、札の上から始めた見回し・移動はそのまま。武器の輪と重なったら札が先
+const HT={id:null,q:null,a:null,x:0,y:0,t:0};
+cv.addEventListener('pointerdown',e=>{HT.id=null;if(e.pointerType=='mouse'||!HB.on||HB.mode!='out'||P.car||!playing()||Math.abs(T-RG.lk)<.12)return;const x=e.clientX,y=e.clientY;
+  if(!HB.hs.some(q=>Math.abs(x-q[1])<=Math.max(22,HB.w/2+8)&&Math.abs(y-q[2])<=Math.max(22,HB.h/2+8)))return;   // 札は歩くと急に飛ぶ。飛ぶ前の所も 0.35秒は受ける
+  RG.id=null;Object.assign(HT,{id:e.pointerId,q:{x:HB.x,y:HB.y,z:HB.z},a:HB.a,x,y,t:performance.now()});});
+addEventListener('pointerup',e=>{if(e.pointerId!==HT.id)return;HT.id=null;if(!playing()||!P.alive||P.phase!='ground'||P.car||!HT.a.alive||Math.hypot(e.clientX-HT.x,e.clientY-HT.y)>12||performance.now()-HT.t>350)return;
+  const q=HB.on&&HB.a===HT.a?{x:HB.x,y:HB.y,z:HB.z}:HT.q,p=Math.atan2(q.y+1.1-eyeY(P),Math.max(1,Math.hypot(q.x-P.x,q.z-P.z)))-P.pitch;
+  turnGo(hbAng(q.x,q.z),Math.abs(p)>.1?p:0,q);});
+addEventListener('pointercancel',e=>{if(e.pointerId===HT.id)HT.id=null;});
 // 上の文「○○から …」が出ている間に印が出たら、文の向き（と足音の距離）も 主の印に合わせる。さかい目では ゆれないように 少し行きすぎてから変える
 const HBW=['まえ','みぎ','うしろ','ひだり'];
 function hbTxt(g){const h=$('hint');if(h.hidden)return;const s=h.textContent,m=/^(まえ|みぎ|うしろ|ひだり)から (足音|ベア！|ベアが)/.exec(s);if(!m)return;

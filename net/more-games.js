@@ -176,12 +176,12 @@
   }
   function open() {
     if (isOpen) return; isOpen = true; lastFocus = document.activeElement;
-    back.hidden = false; sheet.hidden = false;
+    back.hidden = false; sheet.hidden = false; [back, sheet].forEach(function (n) { n.style.pointerEvents = ''; n.inert = false; });
     requestAnimationFrame(function () { requestAnimationFrame(function () { back.classList.add('on'); sheet.classList.add('on'); var f = sheet.querySelector('a.ggmo-g'); f && f.focus({ preventScroll: true }); }); });
   }
   function close() {
     if (!isOpen) return; isOpen = false;
-    back.classList.remove('on'); sheet.classList.remove('on');
+    back.classList.remove('on'); sheet.classList.remove('on'); if (window.ggShut) window.ggShut([back, sheet]);
     setTimeout(function () { if (!isOpen) { back.hidden = true; sheet.hidden = true; } }, 330);
     if (lastFocus && lastFocus.focus) try { lastFocus.focus({ preventScroll: true }); } catch (e) {}
   }

@@ -237,12 +237,17 @@ body{font-variant-numeric:tabular-nums}
 #res.brk #rp b{display:block;font-weight:900;font-size:18px;color:var(--ink)}
 #res.brk #rp b i{display:inline-block;width:16px;height:16px;border-radius:5px;margin-right:6px;vertical-align:-2px}
 #res.brk #rp span{display:inline-block}
+/* what to do next: a card of its own, so that it does not read as one more line of what happened */
+#res.brk #rp .tip{display:block;position:relative;width:max-content;max-width:100%;margin:15px auto 0;padding:9px 13px 6px;border-radius:14px;background:#ffe6ab;color:var(--ink);font-weight:900;line-height:1.35;text-wrap:balance;word-break:keep-all;overflow-wrap:anywhere}
+@media(max-width:379px){#res.brk #rp .tip{padding:9px 7px 6px;font-size:14px}}
+#res.brk #rp .tip::before{content:"つぎは";position:absolute;left:12px;top:-9px;padding:0 8px;border-radius:9px;background:#6b4a3a;color:#fff;font-size:11px;line-height:17px}
 /* 低い画面: 絵と余白を縮めて、紙の上の見出しと×を画面の中に残す */
 /* phone held sideways: both buttons in one row, so the sheet and its x stay on the screen */
 /* low and wide: the gummy shelf fits beside the buttons, so the board keeps its height */
 @media(max-height:430px) and (min-width:540px){#bot.many #tray{flex:1 1 auto;order:0;margin-bottom:0}}
 @media(max-height:430px){#res .cta{display:flex;flex-direction:row;gap:12px;width:min(460px,100%)}#res .cta .b3{flex:1;white-space:nowrap;margin:0;min-width:0;padding-left:8px;padding-right:8px}}
 @media(max-height:430px){#res:not(.brk) #resS{padding-top:22px;padding-bottom:calc(10px + env(safe-area-inset-bottom))}#res:not(.brk) #stars{height:62px;margin:2px 0 4px}#res:not(.brk) #stars svg{width:50px;height:50px}#res:not(.brk) #stars svg:nth-child(2){width:60px;height:60px;margin-bottom:4px}#res:not(.brk) #rt{font-size:30px;margin:0 0 2px}#res:not(.brk) #rp{margin-bottom:8px;line-height:1.35}#rp .how{margin:0 0 2px;font-size:16px}#rp .why{display:inline-block;margin:0 0 0 8px;padding:2px 10px;vertical-align:middle}}
+@media(max-height:430px){#res.brk #rp .tip{display:inline-block;margin:2px 0 0 1em;padding:3px 11px;vertical-align:middle}#res.brk #rp .tip::before{display:none}}
 @media(max-height:600px){#res.brk #brkC{height:84px;margin:4px auto 6px}#res.brk #rp{font-size:14px;line-height:1.35;margin-bottom:8px}#road{margin-bottom:6px}}
 @media(min-height:601px) and (max-height:700px){#res.brk.road #brkC{height:122px}}
 @media(max-height:430px){#res.brk.road #resS{padding-top:26px;padding-bottom:calc(10px + env(safe-area-inset-bottom))}#res.brk.road #brkC{display:inline-block;vertical-align:middle;width:48%;height:84px}#res.brk.road #road{display:inline-flex;vertical-align:middle;width:50%}
@@ -1714,10 +1719,12 @@ function brkHead(k){if(k.land&&k.why=='pull')return '橋が切れた…';return 
 const oneType=()=>Object.keys(S.stock||S.budget||{}).length<2;
 // a jelly curtain decides the kind here, so "try another kind" would be a dead end: point at what is left in the tray instead
 const kindFixed=k=>!!S.jelly&&k.type&&k.a!=null&&Object.keys(S.stock||S.budget||{}).every(t=>t==k.type||!!jellyBad(S,k.a,k.b,t));
-const pullTip=k=>kindFixed(k)?(Object.keys(stock).some(hasStock)?'のこったグミも、使ってみよう':'橋の組み合わせを、変えてみよう'):oneType()?'この橋を、もっと短くしてみよう':'この橋を短くするか、グミの種類を変えてみよう';
+const pullTip=k=>kindFixed(k)?(canAdd()?'のこったグミも、使ってみよう':'橋の組み合わせを、変えてみよう'):oneType()?'この橋を、もっと短くしてみよう':'この橋を短くするか、グミの種類を変えてみよう';
 // "another way" only when this bridge is not where the answer has it; else the order of the gummies is what is wrong
-const TIP_MELT='とけるグミは、先に わたる所に 使ってみよう';
-function meltTip(k){const X=(a,b)=>Math.min(S.pegs[a][0],S.pegs[b][0]),m=(S.sol||[]).filter(q=>q[2]=='melt');if(k.a>=0&&k.b>=0&&inAns(k)<2&&m.length&&m.every(q=>X(q[0],q[1])<X(k.a,k.b)-20))return TIP_MELT;return tipHere(k,'とける前に渡れるよう、道を変えてみよう')}
+// the short words when the answer uses it on a shorter bridge than this one or the first one: moved to the front as long as it is, it melts even sooner
+const TIP_MELT='とけるグミは、先に わたる所に 使ってみよう',TIP_MELTS='とけるグミは、先に わたる所へ 短く かけよう';
+const pegGap=(a,b)=>Math.hypot(S.pegs[a][0]-S.pegs[b][0],S.pegs[a][1]-S.pegs[b][1]);
+function meltTip(k){const X=(a,b)=>Math.min(S.pegs[a][0],S.pegs[b][0]),m=(S.sol||[]).filter(q=>q[2]=='melt');if(k.a>=0&&k.b>=0&&inAns(k)<2&&m.length&&m.every(q=>X(q[0],q[1])<X(k.a,k.b)-20)){const p=placed.reduce((m,p)=>X(p.a,p.b)<X(m.a,m.b)?p:m,placed[0]||k),L=Math.max(pegGap(p.a,p.b),pegGap(k.a,k.b));return m.every(q=>pegGap(q[0],q[1])<L-8)?TIP_MELTS:TIP_MELT}return tipHere(k,'とける前に渡れるよう、道を変えてみよう')}
 function brkTip(k){return {spike:'トゲに当たらない道に、橋をかけてみよう',heat:oneType()?'光の中の橋を短くするか、道を変えてみよう':'光の中の橋は、グミの種類か道を変えてみよう',melt:meltTip(k),pull:S.fall?'橋の組み合わせを、変えてみよう':pullTip(k)}[k.why]}
 // the board said that this bridge is cut by itself right after GO (selfCut), and it was: the sheet uses the same words, whoever stood on it by then
 function brkSoon(k){try{return k.why=='spike'&&k.fr<=SOON_F&&k.a>=0&&k.b>=0&&!!selfCut(S,k.a,k.b,k.type)}catch(e){return false}}
@@ -1808,7 +1815,9 @@ function losMake(c){const m=losM.get(c)||{},why=failWhy,o={why,big:!!c.big,x:c.x
  if((why=='fall'||why=='heavy'||why=='spike')&&!brkWhy){const k=o.cut=cutOnWay(c,m);if(k&&onlyHit(k)){const q=k.snap.chars[chars(w).indexOf(c)];o.snap=k.snap;o.x=q.x;o.y=q.y;o.tr=null}}
  if(why=='candy')o.cut=scanSays(1);
  // a bridge broke under him, he got onto another one and fell from that: the break is told too, as what came before, not as the reason
- if((why=='fall'||why=='heavy')&&!brkWhy&&!o.cut&&o.r&&m.off)o.aft=brkAll.filter(k=>k.rope!==o.r&&k.by.includes(c)).pop()||null;return o}
+ if((why=='fall'||why=='heavy')&&!brkWhy&&!o.cut&&o.r&&m.off)o.aft=brkAll.filter(k=>k.rope!==o.r&&k.by.includes(c)).pop()||null;
+ // that bridge as it was when it broke: the picture shows both places
+ if(o.aft){const i=w.ropes.indexOf(o.aft.rope);if(i>=0)o.snap.ropes[i]=o.aft.snap.ropes[o.aft.snap.me]}return o}
 // it stopped (did not slide back, fall or pop) within about two gummies of the flag, level with it, and nothing else was left to do: no sweet, no gummy further behind
 function losNear(why,o){if(why!='stuck'&&(why!='steep'||o.up)||w.candies.some(q=>!q.got))return false;const g=S.blocks[S.blocks.length-1].y,at=(x,y)=>w.goal-x>0&&w.goal-x<=60&&Math.abs(y-g)<60;return at(o.x,o.y)&&chars(w).every(q=>q.home||at(q.x,q.y))}
 // lying flat enough that he always gets up it (cycle-079: of 644 bridges of 20-25 degrees none stopped him)
@@ -1834,10 +1843,15 @@ const isPair=(q,a,b)=>q[0]==a&&q[1]==b||q[0]==b&&q[1]==a;
 // k: a loss (k.r) or a broken bridge (k.a, k.b). 2: this very bridge is in the answer, 1: with another kind of gummy, 0: not there
 function inAns(k){let a=k.a,b=k.b,t=k.type;if(a==null&&k.r){const n=k.r.nodes;a=pegAt(n[0]);b=pegAt(n[n.length-1]);t=k.r.type}const q=(S.sol||[]).find(q=>isPair(q,a,b));return q?q[2]==t?2:1:0}
 // the lines that are true for these bridges, the surest first
+// one more bridge that GO would take: something left in the tray, and none of the rules of this stage (numbers, hearts, budget, crossing) is broken by it. f: only such a one
+function canAdd(f){const l=placed.map(p=>[p.a,p.b,p.type]),N=S.pegs.length,ty=Object.keys(S.stock||S.budget||{}).filter(hasStock);
+ for(let a=0;a<N;a++)for(let b=a+1;b<N;b++){if(f&&!f(a,b)||placed.some(p=>isPair([p.a,p.b],a,b))||crossBad(S,a,b,l))continue;for(const t of ty)if(ropeOk(S,a,b,t)){const m=canonRopes(S,[...l,[a,b,t]]);if(budgetOk(S,m)&&numBad(S,m)==null&&!linkBad(S,m))return true}}return false}
+// a bridge from a to b goes on to the right from the red circle
+function goesOn(k,a,b){const x=S.pegs[a][0],y=S.pegs[b][0];return Math.min(x,y)<=k.x+30&&Math.max(x,y)>k.x+20}
 function tipFit(){const s=S.sol||[],L=[],on=q=>placed.find(p=>isPair(q,p.a,p.b)),pegs=new Set(placed.flatMap(p=>[p.a,p.b])),n=placed.length;if(!s.length)return L;
  if(s.every(on)&&n==s.length&&s.some(q=>on(q).type!=q[2]))L.push(TIP.swap);
  // no use in "use what is left" once as many bridges as the answer has were up and it was lost as well
- if(n<s.length&&Object.keys(stock).some(hasStock)&&!(tipMem&&tipMem.S===S&&tipMem.most>=s.length))L.push(TIP.rest);
+ if(n<s.length&&canAdd()&&!(tipMem&&tipMem.S===S&&tipMem.most>=s.length))L.push(TIP.rest);
  if(s.some(q=>[q[0],q[1]].some(i=>S.float.includes(i)&&!pegs.has(i))))L.push(TIP.peg);
  else if(s.every(q=>pegs.has(q[0])&&pegs.has(q[1]))&&!s.every(on))L.push(TIP.link);
  return L}
@@ -1848,8 +1862,11 @@ function tipHere(k,t){const v=inAns(k),L=tipFit();if(L[0]==TIP.swap)return L[0];
 // how steep the answer's steepest way up is: "a gentler way" is only said when there is one
 function gentler(r){const A=(a,b)=>{const [l,h]=a[0]<=b[0]?[a,b]:[b,a];return Math.atan2(l[1]-h[1],h[0]-l[0])},n=r.nodes,me=A([n[0].x,n[0].y],[n[n.length-1].x,n[n.length-1].y]);return !(S.sol||[]).some(q=>A(S.pegs[q[0]],S.pegs[q[1]])>me-.05)}
 // one thing to try next, said only from what was recorded (where it touched, what is left), never which bridge to build
-function losTip(k){if(noStart(k))return TIP_START[0];if(k.cut)return k.why=='candy'?brkTip(k.cut):'橋の組み合わせを、変えてみよう';if(k.cross)return tipHere(k,k.far?'道が あくように、橋を 変えてみよう':'ぶつからないように、橋を 変えてみよう');if(k.near)return '旗まで進める道に、橋を変えてみよう';if(k.steep&&k.r)return tipHere(k,gentler(k.r)?'坂が もっとゆるくなる道に、変えてみよう':tipFit()[0]||'この先へ進める道に、橋を変えてみよう');if(k.why=='steep'||k.why=='stuck'){const t=tipHere(k,tipFit()[0]);if(t)return t}if(k.why=='steep')return k.up?(oneType()?'坂が もっとゆるくなる道に、変えてみよう':'坂をゆるくするか、たるまない橋にしよう'):'この先へ進める道に、橋を変えてみよう';if(k.why=='candy')return '残ったあめを通る道に、橋を変えてみよう';
- if(k.why=='spike')return k.type&&!k.off?(oneType()?'この橋の高さか、かける場所を変えてみよう':'かける場所か、グミの種類を変えてみよう'):(oneType()?'赤い丸を通らない道に、橋を変えてみよう':'赤い丸を通らないように、橋かグミを変えてみよう');if(k.why=='stuck')return 'この先へ進める道に、橋を変えてみよう';return '赤い丸の先にも、足場がつづくようにしよう'}
+const TIP_FOOT='赤い丸の先にも、足場がつづくようにしよう',TIP_AFT='まず、切れた橋の ほうを 見なおしてみよう',TIP_ON='この先へ進める道に、橋を変えてみよう';
+function losTip(k){if(noStart(k))return startTips()[0];if(k.aft&&inAns(k.aft)<2)return TIP_AFT;if(k.cut)return k.why=='candy'?brkTip(k.cut):'橋の組み合わせを、変えてみよう';if(k.cross)return tipHere(k,k.far?'道が あくように、橋を 変えてみよう':'ぶつからないように、橋を 変えてみよう');if(k.near)return '旗まで進める道に、橋を変えてみよう';if(k.steep&&k.r)return tipHere(k,gentler(k.r)?'坂が もっとゆるくなる道に、変えてみよう':tipFit()[0]||'この先へ進める道に、橋を変えてみよう');if(k.why=='steep'||k.why=='stuck'){const t=tipHere(k,tipFit()[0]);if(t)return t}if(k.why=='steep')return k.up?(oneType()?'坂が もっとゆるくなる道に、変えてみよう':'坂をゆるくするか、たるまない橋にしよう'):'この先へ進める道に、橋を変えてみよう';if(k.why=='candy')return '残ったあめを通る道に、橋を変えてみよう';
+ if(k.why=='spike')return k.type&&!k.off?(oneType()?'この橋の高さか、かける場所を変えてみよう':'かける場所か、グミの種類を変えてみよう'):(oneType()?'赤い丸を通らない道に、橋を変えてみよう':'赤い丸を通らないように、橋かグミを変えてみよう');if(k.why=='stuck')return 'この先へ進める道に、橋を変えてみよう';return footTip(k)}
+// "go on from here" only when one more bridge from there is allowed
+function footTip(k){return canAdd((a,b)=>goesOn(k,a,b))?TIP_FOOT:TIP_ON}
 // the bubble spoke of a spike under this bridge, and the run ended on its slope instead: the sheet then says that no spike was touched
 function thornSaid(r){try{const g=walkCut(S,pegAt(r.nodes[0]),pegAt(r.nodes[r.nodes.length-1]),r.type,0);return !!g&&g.gap<=0}catch(e){return false}}
 // ---- the next thing to try: never the same words twice in a row on one stage ----
@@ -1858,7 +1875,10 @@ function thornSaid(r){try{const g=walkCut(S,pegAt(r.nodes[0]),pegAt(r.nodes[r.no
 // None of them names a peg or a bridge. Kept in memory only, and forgotten when the stage is won.
 let tipMem=null;
 // START: Gumin fell before he stood on any bridge, no bridge touches the block he starts on, and the answer of this stage does begin there
-const TIP_START=['まず、グミンが立っている台から 橋をかけよう','グミンの足もとの くぎにも、橋を つなごう'];
+const TIP_START=['まず、グミンが立っている台から 橋をかけよう','グミンの足もとの くぎにも、橋を つなごう'],TIP_WALK='グミンは 歩くだけ。足もとから 橋が いるよ',TIP_MOVE='いまの橋を、足もとへ つなぎかえよう';
+// one more bridge there is not always allowed (nothing left, a number is full): then the one that is up has to move
+function canMove(){const l=placed.map(p=>[p.a,p.b,p.type]);return l.some((q,z)=>{const o=l.filter((_,i)=>i!=z);return S.pegs.some((_,s)=>onStart(s)&&[q[0],q[1]].some(e=>{if(e==s||onStart(e)||o.some(p=>isPair(p,s,e))||!ropeOk(S,s,e,q[2])||crossBad(S,s,e,o))return false;const m=canonRopes(S,[...o,[s,e,q[2]]]);return budgetOk(S,m)&&numBad(S,m)==null&&!linkBad(S,m)}))})}
+function startTips(){const at=(a,b)=>onStart(a)!=onStart(b);return canAdd(at)?[...TIP_START,TIP_WALK]:canMove()?[TIP_MOVE,TIP_WALK]:[TIP_START[0],TIP_WALK,TIP_START[1]]}
 function onStart(i){const q=S.pegs[i],b=S.blocks[0];return !!q&&Math.abs(b.y-q[1])<2&&q[0]>=b.x-1&&q[0]<=b.x+b.w+1}
 function noStart(k){return (k.why=='fall'||k.why=='heavy')&&!k.rode&&(S.sol||[]).some(q=>onStart(q[0])||onStart(q[1]))&&!w.ropes.some(r=>onStart(pegAt(r.nodes[0]))||onStart(pegAt(r.nodes[r.nodes.length-1])))}
 // SPLIT: the bridge was stretched too far, and the answer reaches its other end with two shorter ones over a peg between
@@ -1876,10 +1896,13 @@ function fixNow(){const l=canonRopes(S,placed.map(p=>[p.a,p.b,p.type])),f=fixOf(
 function tipPair(k){if(k.a!=null)return [k.a,k.b];if(!k.r)return null;const n=k.r.nodes;return [pegAt(n[0]),pegAt(n[n.length-1])]}
 // true / false: this line speaks of a change that wins / that does not. null: it is no such line
 function tipTrue(t,k,W){const x=tipPair(k),me=w=>!!x&&w.at.some(q=>isPair(q,x[0],x[1])),any=f=>W.some(f);
+ if(t==TIP_AFT)return !!k.aft&&any(w=>w.at.some(q=>isPair(q,k.aft.a,k.aft.b)));if(t==TIP_FOOT)return any(w=>(w.k=='add'||w.k=='end')&&w.to.some(q=>goesOn(k,q[0],q[1])));
+ if(t==TIP_MELT||t==TIP_MELTS){const X=q=>Math.min(S.pegs[q[0]][0],S.pegs[q[1]][0]);return !!x&&any(w=>w.to.some(q=>q[2]=='melt'&&X(q)<X(x)-20))}
+ if(t.startsWith('赤い丸を通ら'))return x?any(me):null;
  if(t==TIP.swap||t==NEAR.col)return any(w=>w.k=='swap'||w.k=='col');if(t==TIP.kind)return any(w=>(w.k=='swap'||w.k=='col')&&me(w));
  if(t==TIP.other||t==NEAR.other)return !!x&&any(w=>w.k!='add'&&!me(w));if(t==TIP.rest||t==NEAR.add||t.startsWith('この橋の先に'))return any(w=>w.k=='add');
  if(t==TIP.peg)return any(w=>w.np);if(t==TIP.link)return any(w=>w.k=='end'&&!w.np);if(t==NEAR.one)return !x&&any(w=>w.k!='add'&&w.k!='swap');
- if(t==NEAR.here)return any(w=>w.k!='swap'&&me(w));if(!x||/ぎゃくに|組み合わせ|旗まで進める|この先へ進める|道ごと|赤い丸|残ったあめ|先に わたる所|うつっても|数字くぎ|ハートの橋|のばすほど|たるむよ/.test(t))return null;
+ if(t==NEAR.here)return any(w=>w.k!='swap'&&me(w));if(!x||/ぎゃくに|組み合わせ|旗まで進める|この先へ進める|道ごと|赤い丸|残ったあめ|うつっても|数字くぎ|ハートの橋|のばすほど|たるむよ/.test(t))return null;
  return any(w=>w.k!='swap'&&me(w))}
 // the lines for this loss, only those that are not known to be wrong. first: the first loss of its kind, base is kept unless it is wrong
 function tipSure(L,k,base,first){if(noStart(k))return L;const F=fixNow(),W=F.W,on=t=>tipTrue(t,k,W);
@@ -1887,9 +1910,9 @@ function tipSure(L,k,base,first){if(noStart(k))return L;const F=fixNow(),W=F.W,o
  if(first)return L;const s=S.sol||[],off=placed.filter(p=>!s.some(q=>isPair(q,p.a,p.b))).length,sure=t=>t==TIP.swap||t==TIP.rest||t==TIP.peg||t==TIP.link||on(t)==null;
  // one change is not enough (all tried), or not known yet: nothing is said about which bridge
  const Y=L.filter(sure);if(F.done&&off>1)Y.unshift(NEAR.far);if(!Y.includes(TIP_MIX))Y.push(TIP_MIX);return Y}
-function tipList(k,base){if(noStart(k))return TIP_START;const L=[],split=canSplit(k),n=placed.length,I=ideas.get(S)||{},any=Object.keys(stock).some(hasStock);
+function tipList(k,base){if(noStart(k))return [...startTips(),TIP_FLAG];const L=[],split=canSplit(k),n=placed.length,I=ideas.get(S)||{},any=Object.keys(stock).some(hasStock);
  if(I.num&&!placed.some(p=>S.num[p.a]!=null||S.num[p.b]!=null?!w.ropes.some(r=>r.rode&&isPair([p.a,p.b],pegAt(r.nodes[0]),pegAt(r.nodes[r.nodes.length-1]))):false))L.push('数字くぎには、わたらない橋も いるよ');if(I.heart)L.push('ハートの橋は、わたらなくても いいよ');if(I.hop&&!apart())L.push(TIP_HOP);
- L.sort((a,b)=>(tipMem.n[a]||0)-(tipMem.n[b]||0));L.unshift(base);if(split)L.push('長い橋1本より、短い橋2本で つないでみよう','グミは のばすほど、細くて 切れやすいよ');if(any&&canNext(k))L.push('この橋の先に、もう1本 つないでみよう');
+ L.sort((a,b)=>(tipMem.n[a]||0)-(tipMem.n[b]||0));L.unshift(base);if(split)L.push('長い橋1本より、短い橋2本で つないでみよう','グミは のばすほど、細くて 切れやすいよ');if(any&&canNext(k)&&canAdd((a,b)=>goesOn(k,a,b)))L.push('この橋の先に、もう1本 つないでみよう');
  if(k.why=='spike'&&k.on&&k.on.length)L.push('グミンが乗ると、橋は もっと たるむよ');
  for(const t of tipFit())if(t!=TIP.rest||!split)L.push(t);
  if(n>1&&otherOff(k))L.push(TIP.other);
@@ -1903,14 +1926,15 @@ function tipPick(kind,k,base){if(!solo()||!base)return base;try{if(!tipMem||tipM
 const ideas=new Map(),ideaJobs={};
 function askIdea(){if(!solo()||!(S.num||S.link)||!S.sol||ideas.has(S))return;const s=S;ideas.set(s,null);if(!planWk)return;const id=++planId;ideaJobs[id]=s;try{planWk.postMessage({id,S:JSON.parse(JSON.stringify(s)),ropes:[],idea:1})}catch(e){delete ideaJobs[id]}}
 function losSheet(k){$('res').classList.add('brk');const t=losText(k),tip=tipPick(k.cross?'cross':k.near?'near':(k.steep?'steep':k.why)+(k.up?1:0),k,losTip(k));$('rp').innerHTML=`<b>${k.type?`<i style="background:${TYPES[k.type].col}"></i>`:''}${t[0]}</b><span>${t[1]}</span><span>${t[2]}</span>${k.near?'<i style="word-spacing:.8em"> </i>':''}${tip?`<span class="tip">${tip}</span>`:''}`;$('brkC').setAttribute('aria-label',t.join(' '))}
-function losDraw(k){const w0=w.ropes,o=k.snap,me=o.ropes[o.me],near=q=>Math.hypot(q.x-k.x,q.y-k.y)<170,fell=k.why=='fall'||k.why=='heavy',all=k.all||[k],tr=(k.tr||[]).filter(p=>k.why=='candy'?all.some(q=>Math.hypot(p[0]-q.x,p[1]-q.y)<(all.length>1?90:170)):p[1]<Math.min(POOL+10,k.y+95));
- const pad=all.length>1?[34,30]:[60,46],pts=all.flatMap(q=>[{x:q.x-pad[0],y:q.y-pad[1]},{x:q.x+pad[0],y:q.y+pad[1]}]).concat(k.why=='candy'&&k.cut?[S.pegs[k.cut.a],S.pegs[k.cut.b]].filter(Boolean).map(p=>({x:p[0],y:p[1]})):[],k.wall?[{x:k.wall.x+20,y:k.wall.y-12},{x:k.wall.x,y:k.wall.to}]:[],me?k.cross||k.steep?me.nodes:me.nodes.filter(near):[],tr.map(p=>({x:p[0],y:p[1]})));
- try{picDraw(o,pts,i=>!!me&&[me.nodes[0],me.nodes[me.nodes.length-1]].some(n=>Math.hypot(n.x-S.pegs[i][0],n.y-S.pegs[i][1])<1),z=>{if(me&&(k.cross||k.steep)){cx.lineCap='round';cx.lineJoin='round';for(const [s,g] of [['#fff',11],['#ff2d4f',5]]){cx.strokeStyle=s;cx.lineWidth=me.th+g/z;tubePath(me.nodes,0);cx.stroke()}}if(me)drawRope({...me,k0:0});drawWall(k.wall,z)},z=>{
+function losDraw(k){const w0=w.ropes,o=k.snap,me=o.ropes[o.me],near=q=>Math.hypot(q.x-k.x,q.y-k.y)<170,fell=k.why=='fall'||k.why=='heavy',all=k.all||[k],tr=(k.tr||[]).filter(p=>k.why=='candy'?all.some(q=>Math.hypot(p[0]-q.x,p[1]-q.y)<(all.length>1?90:170)):p[1]<Math.min(POOL+10,k.y+(k.aft?55:95)));
+ const pad=all.length>1||k.aft?[34,30]:[60,46],pts=all.flatMap(q=>[{x:q.x-pad[0],y:q.y-pad[1]},{x:q.x+pad[0],y:q.y+pad[1]}]).concat(k.why=='candy'&&k.cut?[S.pegs[k.cut.a],S.pegs[k.cut.b]].filter(Boolean).map(p=>({x:p[0],y:p[1]})):[],k.aft?k.aft.snap.ropes[k.aft.snap.me].nodes:[],k.wall?[{x:k.wall.x+20,y:k.wall.y-12},{x:k.wall.x,y:k.wall.to}]:[],me?k.cross||k.steep?me.nodes:me.nodes.filter(near):[],tr.map(p=>({x:p[0],y:p[1]})));
+ try{picDraw(o,pts,i=>!!me&&[me.nodes[0],me.nodes[me.nodes.length-1]].some(n=>Math.hypot(n.x-S.pegs[i][0],n.y-S.pegs[i][1])<1),z=>{if(me&&(k.cross||k.steep)){cx.lineCap='round';cx.lineJoin='round';for(const [s,g] of [['#fff',11],['#ff2d4f',5]]){cx.strokeStyle=s;cx.lineWidth=me.th+g/z;tubePath(me.nodes,0);cx.stroke()}}if(me)drawRope({...me,k0:0});drawWall(k.wall,z);if(k.aft)brkHalves(k.aft,z)},z=>{
   if(tr.length>1){const e=tr[tr.length-1];cx.save();cx.lineCap='round';cx.lineJoin='round';const go=()=>{cx.beginPath();tr.forEach(([x,y],i)=>i?cx.lineTo(x,y):cx.moveTo(x,y));cx.stroke()};
    if(fell){cx.strokeStyle='#fff';cx.lineWidth=8/z;go();cx.strokeStyle='#ff2d4f';cx.lineWidth=3.5/z;go();
     const b=tr[Math.max(0,tr.length-5)],a=Math.atan2(e[1]-b[1],e[0]-b[0]);cx.translate(e[0],e[1]);cx.rotate(a);cx.scale(1/z,1/z);cx.beginPath();cx.moveTo(9,0);cx.lineTo(-5,-9);cx.lineTo(-5,9);cx.closePath();cx.strokeStyle='#fff';cx.lineWidth=5;cx.stroke();cx.fillStyle='#ff2d4f';cx.fill()}
    else{cx.strokeStyle='#fff';cx.lineWidth=4/z;cx.setLineDash([.1,9/z]);go()}cx.restore()}
   if(k.cut){const q=o.ropes[w0.indexOf(k.cut.rope)],m=q&&offPeg(q.nodes,k.cut.i+.5,22/z);if(m)brkMark(m.x,m.y,.85/z)}
+  if(k.aft){const m=offPeg(k.aft.snap.ropes[k.aft.snap.me].nodes,k.aft.i+.5,22/z);brkMark(m.x,m.y,.85/z)}
   if(k.hit)sightLine(k,(k.big?19:14)+9,k.hit,z);
   const R=k.why=='candy'?17:(k.big?19:14)+7;for(const q of all)for(const [s,g] of [['#fff',7],['#ff2d4f',3.5]]){cx.strokeStyle=s;cx.lineWidth=g/z;cx.beginPath();cx.arc(q.x,q.y,R,0,7);cx.stroke()}})}catch(e){$('res').classList.remove('brk')}}
 // back on the board: a badge where it ended, with words that say what happened. Both stay off the pegs
@@ -2131,8 +2155,8 @@ function ideaScan(S){const R=canonRopes(S,S.sol),w=canonWorld(S,R);if(plan(w).re
  const off=R.filter((_,i)=>!at[i]);return {num:!!S.num&&off.some(q=>S.num[q[0]]!=null||S.num[q[1]]!=null),heart:(S.link||[]).some(l=>off.some(q=>l.includes(q[0])&&l.includes(q[1]))),hop:!seen.has('b'+(S.blocks.length-1))}}
 // ---- one change away from a win? (the advice of the sheet, los8.js) ----
 // How two sets of bridges (canonRopes) differ when it is by one change: k: col (another kind), swap (two kinds changed over), end (one end on another peg),
-// off, add; at: the bridges of l it is about; np: it needs a peg that had no bridge. null = the same, or more than one change
-function oneStep(l,m){const eq=(p,q)=>p[0]==q[0]&&p[1]==q[1],has=(L,q)=>L.some(p=>eq(p,q)&&p[2]==q[2]),A=l.filter(q=>!has(m,q)),B=m.filter(q=>!has(l,q)),used=new Set(l.flatMap(q=>[q[0],q[1]])),r=(k,at)=>({k,at:at.map(q=>[q[0],q[1]]),np:B.some(q=>!used.has(q[0])||!used.has(q[1]))});
+// off, add; at: the bridges of l it is about; to: the bridges it puts there; np: it needs a peg that had no bridge. null = the same, or more than one change
+function oneStep(l,m){const eq=(p,q)=>p[0]==q[0]&&p[1]==q[1],has=(L,q)=>L.some(p=>eq(p,q)&&p[2]==q[2]),A=l.filter(q=>!has(m,q)),B=m.filter(q=>!has(l,q)),used=new Set(l.flatMap(q=>[q[0],q[1]])),r=(k,at)=>({k,at:at.map(q=>[q[0],q[1]]),to:B,np:B.some(q=>!used.has(q[0])||!used.has(q[1]))});
  if(!A.length&&B.length==1)return r('add',[]);if(A.length==1&&!B.length)return r('off',A);
  if(A.length==1&&B.length==1)return eq(A[0],B[0])?r('col',A):[0,1].some(i=>B[0].includes(A[0][i]))&&A[0][2]==B[0][2]?r('end',A):null;
  if(A.length==2&&B.length==2){const z=B.findIndex(q=>eq(q,A[0]));return z>=0&&eq(B[1-z],A[1])&&B[z][2]==A[1][2]&&B[1-z][2]==A[0][2]?r('swap',A):null}return null}

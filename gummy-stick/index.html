@@ -1514,16 +1514,16 @@ const UNDO='<svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d=
 // 見出しは 紙を出す時に分かっている事だけで決め、後から変えない（計算がまだなら「またチャレンジ！」）。
 // 「おしい！」= あと1回くっつけば そろう形で、もどすのも3手まで（負け764回の表: 4手は 面のほぼ半分をやり直す。3色のこりは ほとんどが5手以上もどる）。
 // 「もうすこし！」= あと2回までで もどすのが4手まで、または あと2手あれば解ける時。k=あと何回くっつけば そろうか、n=何手もどせば解けるか（-1=まだ分からない）
-// 8割より多くもどる時は「もういちど」と同じなので、もどすを すすめない
+// 8割より多くもどる時は「おしい」とは言わない（言葉とボタンは 近い時と同じで「もどすと とける」。下のボタンの「あと○回 もどすと とけるよ」と 話を合わせる）
 const farBack=(n,u)=>n>=u*.8;
 function loseWord(more,n,u){const k=Object.values(colCount()).reduce((s,n)=>s+n-1,0);const near=n>0&&!farBack(n,u);return near&&k<=1&&n<=3?'おしい！':more||(near&&k<=2&&n<=4)?'もうすこし！':'またチャレンジ！'}
 // 押している最中に中身が入れかわると click が消えるので、字だけ書きかえる
 function backSay(t){const b=$('bBack');b.setAttribute('aria-label',t);b.lastElementChild.textContent=t}
 function lose(){const g=G,m2=G.extra?null:fit(GB.T,GB.W,GB.H,GB.cur.g,2),more=!!m2;let back=-1,open=false;SFX.lose();vib(40);for(const id in GB.vis)GB.vis[id].no=1.2;
- // 答えが届いたら 下の言葉と「もどす」の字・2つのボタンの色だけ変える（見出しと ボタンの場所は そのまま）。もどすと解ける時は「もどす」が主役
- const tell=()=>{const b=$('bBack');if(G!==g||!b||g.backing)return;const n=back,far=farBack(n,g.used),push=!far&&!(more&&n>4);
-  if(n>0)backSay(n+'手 もどす');
-  $('loseTx').textContent=push?`${n}手 まえなら まだ とけたよ。`:more?`あと ${m2.n}手 あれば とけるよ。`:'はじめから やってみよう。';
+ // 答えが届いたら 下の言葉と「もどす」の字・2つのボタンの色だけ変える（見出しと ボタンの場所は そのまま）。もどすと解ける時は 何手でも「もどす」が主役（下のボタンが 言っていた事と同じ。周117まで 8割以上もどる時は「はじめから」と言っていて 話がちがった）
+ const tell=()=>{const b=$('bBack');if(G!==g||!b||g.backing)return;const n=back,push=n>0,far=n>4||farBack(n,g.used);
+  if(push)backSay(n+'手 もどす');
+  $('loseTx').textContent=!push?'はじめから やってみよう。':more&&far?`あと ${m2.n}手 たりない。${n}手 もどすと とけるよ。`:n===GB.hist.length?`はじめまで ${n}手 もどすと とけるよ。`:`${n}手 まえなら まだ とけたよ。`;
   b.className=push?'btn':'btn2';$('bAgain').className=push?'btn2':'btn'};
  FIT.ask(false,()=>{if(G!==g)return;back=FIT.back();if(open)tell()});
  openSheet(`<div class="ribbon">手数ぎれ</div><h2>${loseWord(more,back,g.used)}</h2><p>まだ くっついて いない グミ</p><div class="left">${chips(Object.fromEntries(Object.entries(colCount()).filter(e=>e[1]>1)))}</div><p><span id="loseTx">さいたんは ${G.L.opt}手だよ。</span></p>

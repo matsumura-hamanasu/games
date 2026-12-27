@@ -1096,9 +1096,11 @@ function miniGum(cv,c){const x=cv.getContext('2d'),C=COL[c];x.clearRect(0,0,52,5
 // ---------- まだ解ける最後の形 ----------
 // 「i手すすめた形が、のこり手数(lim-i)で解けるか」は 手がすすむほど悪くなるだけ。だから境目は1つ: good=解けると分かっている一番あと、bad=解けないと分かっている一番まえ。
 // 手をうつたびに 裏（Worker）で新しい形だけ調べておくので、負けの紙もヒントも待たせない。Worker が無い時は 要る時だけその場で調べる。
-function fit(T,W,H,g0,r){if(solved(g0,W,H))return{n:0,d:-1};const seen=new Set([g0.join('')]);let fr=[[g0,'']];
- for(let n=1;n<=r&&fr.length;n++){const nf=[];for(const[g,p]of fr)for(let d=0;d<4;d++){const m=move(T,W,H,g,d);if(!m.moved)continue;const s=m.g.join('');if(seen.has(s))continue;seen.add(s);const q=p+d;if(solved(m.g,W,H))return{n,d:+q[0],p:q};nf.push([m.g,q])}fr=nf}
+// fitG は 形を1つ広げるたびに yield する（画面を固めずに 少しずつ調べるため）。fit は最後まで一気に
+function*fitG(T,W,H,g0,r){if(solved(g0,W,H))return{n:0,d:-1};const seen=new Set([g0.join('')]);let fr=[[g0,'']];
+ for(let n=1;n<=r&&fr.length;n++){const nf=[];for(const[g,p]of fr){for(let d=0;d<4;d++){const m=move(T,W,H,g,d);if(!m.moved)continue;const s=m.g.join('');if(seen.has(s))continue;seen.add(s);const q=p+d;if(solved(m.g,W,H))return{n,d:+q[0],p:q};nf.push([m.g,q])}yield}fr=nf}
  return null}
+function fit(T,W,H,g0,r){const k=fitG(T,W,H,g0,r);let o;while(!(o=k.next()).done);return o.value}
 // ---------- ヒントの「なぜ」 ----------
 // 解ける道 path（'0'〜'3' の並び）を 本物のルールで走らせ、起きた事だけを言う。言う事は この手の一番だいじな1つだけ。
 // この手で目立つ事がない時は、つぎに目立つ事が起きる手のための 壁・みずあめ、それも無ければ その先の事。
@@ -1161,8 +1163,9 @@ function hintWhy(T,W,H,cur,path){const R=[],K=[];let f=cur;for(const d of path){
  if(j>HFAR){// 近くで 目立つ事が何も無い: この手の まわりの壁・みずあめ、それも無ければ 数だけ言う
   return wall(HFAR,()=>true)||syrup(()=>true)||null}
  return wall(j,touch)||syrup(touch)||HJOIN[k.k]&&big(new Set([...cur.P].filter(([id,p])=>String(R[0].Z.P.get(id))!==String(p)).map(e=>e[0])))||later(k,j)}
-const FIT={w:undefined,q:null,no:0,good:0,bad:1e9,lim:0,g:null,ans:null,wait:[],L:null,act:0,cut:0,cutR:0,cutT:0,cutS:'',cutA:-1,
- worker(){if(this.w===undefined)try{const u=this.url=this.url||URL.createObjectURL(new Blob([`const DIRS=${JSON.stringify(DIRS)},ARW=${JSON.stringify(ARW)};${comps};${move};${solved};${fit};onmessage=e=>{const[id,T,W,H,g,r]=e.data;postMessage([id,fit(T,W,H,g,r)])}`],{type:'text/javascript'}));
+const LATE=800;
+const FIT={w:undefined,q:null,no:0,good:0,bad:1e9,lim:0,g:null,ans:null,wait:[],L:null,act:0,cut:0,cutR:0,cutT:0,cutS:'',cutA:-1,loc:null,
+ worker(){if(this.w===undefined)try{const u=this.url=this.url||URL.createObjectURL(new Blob([`const DIRS=${JSON.stringify(DIRS)},ARW=${JSON.stringify(ARW)};${comps};${move};${solved};${fitG};${fit};onmessage=e=>{const[id,T,W,H,g,r]=e.data;postMessage([id,fit(T,W,H,g,r)])}`],{type:'text/javascript'}));
    const w=this.w=new Worker(u);w.onmessage=e=>{const q=this.q;if(this.w!==w||!q||e.data[0]!==q.id)return;this.q=null;if(q.r>=this.cutR)this.cut=0;this.take(q,e.data[1]);this.pump()};w.onerror=e=>{e.preventDefault&&e.preventDefault();w.terminate();if(this.w!==w)return;this.w=null;this.q=null;this.pump()}}catch(e){this.w=null}return this.w},
  at(i){const h=GB.hist;return(i<h.length?h[i]:GB.anim?GB.anim.F[GB.anim.n]:GB.cur).g},
  sync(){const u=GB.hist.length,l=lim();if(this.g!==G){this.g=G;this.act++;if(this.L!==G.L){this.L=G.L;this.cut=0}this.good=0;this.bad=1e9;this.ans=null;this.wait=[];if(this.q&&this.w){this.w.terminate();this.w=undefined;this.q=null}}
@@ -1180,12 +1183,19 @@ const FIT={w:undefined,q:null,no:0,good:0,bad:1e9,lim:0,g:null,ans:null,wait:[],
  // つぎに調べる形: 分かっていない所の一番あと（のこり手数が少ないほど早くすむ）
  next(){const u=this.sync(),hi=Math.min(this.bad,u+1);if(this.good+1<hi)return hi-1;if(this.good===u&&this.wait.some(w=>w.path)&&!(this.ans&&this.ans.s===this.at(u).join('')))return u;return-1},
  pump(){for(;;){const i=this.next();if(i<0){const w=this.wait;this.wait=[];w.forEach(o=>o.f());return}
+   if(this.wait.length&&(this.q?performance.now()-this.wait[0].t>=LATE:this.cut||!this.worker()))this.near(i);
    if(this.q)return;const a=this.at(i),r=this.lim-i,q={id:++this.no,g:G,i,r,act:this.act,lim:this.lim,s:a.join('')},A=[GB.T,GB.W,GB.H,a,r];
    if(!(this.cut&&this.wait.length)&&!this.rest(q.s,r)&&this.worker()){const w=this.w;this.q=q;w.postMessage([q.id,...A]);setTimeout(()=>{if(this.q!==q||this.w!==w)return;w.terminate();this.w=undefined;this.q=null;// 3秒返事がない: この Worker はすてる（次に要る時に作り直す）。待っている人がいれば その場で調べる
      this.cutR=this.cut?Math.min(this.cutR,r):r;this.cut++;this.cutT=performance.now();this.cutS=q.s;this.cutA=q.act;this.pump()},3000);return}
-   if(!this.wait.length)return;this.take(q,fit(...A))}},
+   return}},
+ // 待っている人がいるのに Worker が使えない・返事が LATE より遅い時: 同じ形を この場でも 少しずつ（1回8ミリ秒まで）調べ、先に分かった方を使う
+ // 1問ずつは3秒の打ち切りより早くても、何問も続くと 答えまで十何秒もかかる（周121）
+ near(i){const a=this.at(i),r=this.lim-i,s=a.join(''),o=this.loc;if(o&&o.g===G&&o.i===i&&o.s===s&&o.lim===this.lim)return;
+  const q=this.loc={g:G,i,r,lim:this.lim,s},k=fitG(GB.T,GB.W,GB.H,a,r),go=()=>{if(this.loc!==q)return;
+   if(q.g!==G||!this.wait.length||this.next()!==i||this.lim!==q.lim||this.at(i).join('')!==s){this.loc=null;this.pump();return}
+   const t=performance.now();let v;do v=k.next();while(!v.done&&performance.now()-t<8);if(!v.done){setTimeout(go);return}this.loc=null;this.take(q,v.value);this.pump()};setTimeout(go)},
  // 何手もどすと 残り手数で解けるか（0=今のまま解ける）。分かったら f()
- ask(path,f){this.sync();this.wait.push({path,f});this.pump()},
+ ask(path,f){this.sync();this.wait.push({path,f,t:performance.now()});setTimeout(()=>{if(this.wait.length)this.pump()},LATE+20);this.pump()},
  back(){return this.sync()-this.good},known(){return this.next()<0}};
 // ---------- 手づまりの知らせ ----------
 // 残り手数では もう解けないと 計算で言い切れた時だけ（FIT.bad）、「もどす」のふちと小さい札で知らせる。どこへ動かすかは言わない。
@@ -1308,7 +1318,7 @@ function press(b){AU.init();const a=b.dataset.a;SFX.tap();
   undo:()=>{if($('scrim').classList.contains('on')||!GB.hist.length||performance.now()<(G.backT||0))return;if(G.over){if(!G.loseT)return;clearTimeout(G.loseT);G.loseT=0;G.over=false}hintAsk(false);flyEnd();if(GB.undo()){G.used=Math.max(0,G.used-1);hud();FIT.poke();tipUndo()}},
   hint:doHint,retry:()=>{closeSheet(true);G.daily?startLevel(0,G.daily):startLevel(G.i)},
   next:()=>{closeSheet(true);if(G.daily){go('home');return}const n=G.i+1;if(n<LV.length)startLevel(n);else go('map')},
-  more:()=>{closeSheet(true);G.extra+=2;G.over=false;G.capped=true;hud();FIT.poke();toast('あと2手 がんばろう！')},
+  more:()=>{closeSheet(true);G.backing=null;G.extra+=2;G.over=false;G.capped=true;hud();FIT.poke();toast('あと2手 がんばろう！')},
   close:()=>closeSheet(),undoLose:undoLose})[a]?.()}
 // ヒント: ★が減る時だけ、1回目は「もういちど おすと ヒント」の吹き出し → 2回目で使う。
 // 2回目が効くのは 吹き出しが見えている間だけ（ask＝見えている。15秒。手をうつ・もどす・ほかの札が出る・面を変えると消える）。消えたら 次の1回は また確認から。
@@ -1519,9 +1529,9 @@ const farBack=(n,u)=>n>=u*.8;
 function loseWord(more,n,u){const k=Object.values(colCount()).reduce((s,n)=>s+n-1,0);const near=n>0&&!farBack(n,u);return near&&k<=1&&n<=3?'おしい！':more||(near&&k<=2&&n<=4)?'もうすこし！':'またチャレンジ！'}
 // 押している最中に中身が入れかわると click が消えるので、字だけ書きかえる
 function backSay(t){const b=$('bBack');b.setAttribute('aria-label',t);b.lastElementChild.textContent=t}
-function lose(){const g=G,m2=G.extra?null:fit(GB.T,GB.W,GB.H,GB.cur.g,2),more=!!m2;let back=-1,open=false;SFX.lose();vib(40);for(const id in GB.vis)GB.vis[id].no=1.2;
+function lose(){const g=G,m2=G.extra?null:fit(GB.T,GB.W,GB.H,GB.cur.g,2),more=!!m2;let back=-1,open=false,mine=null;g.backing=null;SFX.lose();vib(40);for(const id in GB.vis)GB.vis[id].no=1.2;
  // 答えが届いたら 下の言葉と「もどす」の字・2つのボタンの色だけ変える（見出しと ボタンの場所は そのまま）。もどすと解ける時は 何手でも「もどす」が主役（下のボタンが 言っていた事と同じ。周117まで 8割以上もどる時は「はじめから」と言っていて 話がちがった）
- const tell=()=>{const b=$('bBack');if(G!==g||!b||g.backing)return;const n=back,push=n>0,far=n>4||farBack(n,g.used);
+ const tell=()=>{const b=$('bBack');if(G!==g||!b||b!==mine||g.backing)return;const n=back,push=n>0,far=n>4||farBack(n,g.used);
   if(push)backSay(n+'手 もどす');
   $('loseTx').textContent=!push?'はじめから やってみよう。':more&&far?`あと ${m2.n}手 たりない。${n}手 もどすと とけるよ。`:n===GB.hist.length?`はじめまで ${n}手 もどすと とけるよ。`:`${n}手 まえなら まだ とけたよ。`;
   b.className=push?'btn':'btn2';$('bAgain').className=push?'btn2':'btn'};
@@ -1530,11 +1540,16 @@ function lose(){const g=G,m2=G.extra?null:fit(GB.T,GB.W,GB.H,GB.cur.g,2),more=!!
   <div class="row duo"><button class="btn2" data-a="undoLose" id="bBack" aria-label="もどす">${UNDO}<span class="num">もどす</span></button><button class="btn" data-a="retry" id="bAgain" data-nomodal>もういちど</button></div>
   ${more?'<div class="row"><button class="btn2" data-a="more">＋2手で つづける（★1になるよ）</button></div>':''}`);
  $('sheet').querySelectorAll('.cchip canvas').forEach(cv=>miniGum(cv,cv.dataset.g||cv.parentNode.dataset.c));
- open=true;if(back>=0)tell()}
-function undoLose(){const g=G;if(!g.over||g.backing)return;g.backing=true;FIT.ask(false,()=>{g.backing=false;if(G!==g||!g.over||!$('bBack'))return;const n=Math.max(1,FIT.back());closeSheet(true);g.over=false;g.backT=performance.now()+450;// 紙のボタンの2度押しが 下の「もどす」に落ちないように
- if(GB.rewind(n))g.used-=n;hud();if(GB.rw)GB.o.onRewind(n);FIT.poke()});
+ open=true;mine=$('bBack');if(back>=0)tell()}
+// 押してから BACKMS たっても どこまで もどせば解けるか分からない時は、待たせずに もどす: 解けないと言い切れた形の 1つ前まで（少なくとも1手）。解けるとは言わず、何手もどしたかだけ言う。
+// 続きの計算は裏で進み、下の「もどす」が いつもの言葉で受け持つ
+const BACKMS=2200;
+function undoLose(){const g=G;if(!g.over||g.backing)return;const k=g.backing={},b=$('bBack');// k=この1回の押し。紙が変わった・別の道を選んだ後に 古い返事が来ても 何もしない
+ const go=late=>{if(g.backing!==k)return;clearTimeout(k.t);g.backing=null;if(G!==g||!g.over||!b||$('bBack')!==b)return;const n=late?Math.max(1,FIT.sync()-FIT.bad+1):Math.max(1,FIT.back());closeSheet(true);g.over=false;g.backT=performance.now()+(k.t?900:450);// 紙のボタンの2度押しが 下の「もどす」に落ちないように（待った時は その間の連打の分も長く）
+  const w=GB.rewind(n);if(w)g.used-=n;hud();if(GB.rw)GB.o.onRewind(n);FIT.poke();if(k.t&&w)toast(`${n}手 もどしたよ。${late?'ここから ためしてみてね':'ここからなら とけるよ'}`,2600)};
+ FIT.ask(false,()=>go());
  // まだ答えがない: 押せたことを すぐ見せる（待つ間も「もういちど」は押せる）
- if(g.backing){const b=$('bBack');b.className='btn2 wait';b.setAttribute('aria-busy','true');backSay('かんがえちゅう…')}}
+ if(g.backing===k){k.t=setTimeout(()=>go(true),BACKMS);b.className='btn2 wait';b.setAttribute('aria-busy','true');backSay('かんがえちゅう…')}}
 function startDaily(){const d=new Date(),k=Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5))%DAILY.length;startLevel(0,{k,date:today(),label:`${d.getMonth()+1}/${d.getDate()}`})}
 function openSettings(){const row=(k,t)=>`<label class="srow">${t}<input type="checkbox" class="sw" data-k="${k}" ${SV[k]?'checked':''}></label>`;
  openSheet(`<button class="x" data-a="close" aria-label="とじる">${ICON.x}</button><div class="ribbon">せってい</div><div class="set">${row('snd','こうかおん')}${row('bgm','BGM')}${row('vib','しんどう')}</div>

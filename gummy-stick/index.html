@@ -168,8 +168,9 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stro
 #bBack>*{pointer-events:none}
 #bBack.wait{transform:translateY(5px);box-shadow:0 2px 0 #ecc8d7;color:var(--sub);font-size:.9rem}
 #bBack.wait .i{display:none}
+.plus b,.plus small{display:block;line-height:1.35;white-space:nowrap}.plus small{font-size:.8rem;color:var(--sub)}
 @media(max-width:350px){.duo>button{font-size:.95rem}#bBack.wait{font-size:.85rem}}
-@media(max-height:420px){.duo{margin-top:10px}.duo+.row{margin-top:14px}.duo>button{min-height:52px}.duo+.row .btn2{min-height:48px}}
+@media(max-height:420px){.duo{margin-top:10px}.duo+.row{margin-top:10px}.duo>button{min-height:52px}.duo+.row .btn2{min-height:48px}}
 .sq{width:62px;min-height:62px;flex:none;border-radius:31px;background:var(--surf2);box-shadow:0 6px 0 #ecc8d7;display:grid;place-items:center;transition:transform .08s var(--ease),box-shadow .08s var(--ease)}
 .sq:active{transform:translateY(5px);box-shadow:none}
 .demo{width:220px;height:220px;margin:10px auto 0;display:block}
@@ -1519,7 +1520,8 @@ function winWorld(st){const g=G,w=G.L.w,fin=G.i===LV.length-1,nx=WORLDS[(G.i/10|
  p.show=()=>{if(p.open||PT!==p)return;p.open=1;clearTimeout(p.sheetT);openSheet(html);p.shH=sh.offsetHeight;p.dirty=1;
   sh.querySelectorAll('.stars svg').forEach((e,k)=>setTimeout(()=>{if(PT!==p)return;e.classList.add('on');if(k<st){SFX.star(k);vib(12)}},RM?0:250+k*220))};
  p.sheetT=setTimeout(p.show,RM?100:700)}
-// 手数ぎれ: 「もどす」は まだ解ける最後の形まで1回で。何手かを紙に書く（1手だけなら いつもの形）。「＋2手」は あと2手以内でとける時だけ
+// 手数ぎれ: 「もどす」は まだ解ける最後の形まで1回で。何手かを紙に書く（1手だけなら いつもの形）。「＋2手」は あと2手以内でとける時だけ（出るわけ「あと○手で とける！」を ボタンの中に書く。面ごとに1回だけ）
+// 解けるのが はじめの形だけの時（負けの 3〜4割。周125）: そこまで もどすのは「はじめから」と同じか それより損（ヒント・＋2手の★の上限が 残る）なので、「はじめから」を主役にして、左は「1手 もどす」（自分で たどりたい人の道）。ボタンの場所と主役の色は 出た時のまま
 const UNDO='<svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg>';
 // 見出しは 紙を出す時に分かっている事だけで決め、後から変えない（計算がまだなら「またチャレンジ！」）。
 // 「おしい！」= あと1回くっつけば そろう形で、もどすのも3手まで（負け764回の表: 4手は 面のほぼ半分をやり直す。3色のこりは ほとんどが5手以上もどる）。
@@ -1529,26 +1531,28 @@ const farBack=(n,u)=>n>=u*.8;
 function loseWord(more,n,u){const k=Object.values(colCount()).reduce((s,n)=>s+n-1,0);const near=n>0&&!farBack(n,u);return near&&k<=1&&n<=3?'おしい！':more||(near&&k<=2&&n<=4)?'もうすこし！':'またチャレンジ！'}
 // 押している最中に中身が入れかわると click が消えるので、字だけ書きかえる
 function backSay(t){const b=$('bBack');b.setAttribute('aria-label',t);b.lastElementChild.textContent=t}
+// もどす先が はじめの形か
+const toTop=n=>n>1&&n===GB.hist.length;
 function lose(){const g=G,m2=G.extra?null:fit(GB.T,GB.W,GB.H,GB.cur.g,2),more=!!m2;let back=-1,open=false,mine=null;g.backing=null;SFX.lose();vib(40);for(const id in GB.vis)GB.vis[id].no=1.2;
- // 答えが届いたら 下の言葉と「もどす」の字・2つのボタンの色だけ変える（見出しと ボタンの場所は そのまま）。もどすと解ける時は 何手でも「もどす」が主役（下のボタンが 言っていた事と同じ。周117まで 8割以上もどる時は「はじめから」と言っていて 話がちがった）
- const tell=()=>{const b=$('bBack');if(G!==g||!b||b!==mine||g.backing)return;const n=back,push=n>0,far=n>4||farBack(n,g.used);
-  if(push)backSay(n+'手 もどす');
-  $('loseTx').textContent=!push?'はじめから やってみよう。':more&&far?`あと ${m2.n}手 たりない。${n}手 もどすと とけるよ。`:n===GB.hist.length?`はじめまで ${n}手 もどすと とけるよ。`:`${n}手 まえなら まだ とけたよ。`;
+ // 答えが届いたら 下の言葉と「もどす」の字・ボタンの色だけ変える（見出しと ボタンの場所は そのまま）。もどすと解ける時は「もどす」が主役（はじめの形まで もどる時だけは「はじめから」。下のボタンが 言っていた事と同じ。周117まで 8割以上もどる時は「はじめから」と言っていて 話がちがった）
+ const tell=()=>{const b=$('bBack');if(G!==g||!b||b!==mine||g.backing)return;const n=back,top=toTop(n),push=n>0&&!top;
+  if(n>0)backSay((top?1:n)+'手 もどす');
+  $('loseTx').textContent=n<1?'はじめから やってみよう。':top?'はじめからなら とけるよ。':`${n}手 まえなら まだ とけたよ。`;
   b.className=push?'btn':'btn2';$('bAgain').className=push?'btn2':'btn'};
  FIT.ask(false,()=>{if(G!==g)return;back=FIT.back();if(open)tell()});
  openSheet(`<div class="ribbon">手数ぎれ</div><h2>${loseWord(more,back,g.used)}</h2><p>まだ くっついて いない グミ</p><div class="left">${chips(Object.fromEntries(Object.entries(colCount()).filter(e=>e[1]>1)))}</div><p><span id="loseTx">さいたんは ${G.L.opt}手だよ。</span></p>
-  <div class="row duo"><button class="btn2" data-a="undoLose" id="bBack" aria-label="もどす">${UNDO}<span class="num">もどす</span></button><button class="btn" data-a="retry" id="bAgain" data-nomodal>もういちど</button></div>
-  ${more?'<div class="row"><button class="btn2" data-a="more">＋2手で つづける（★1になるよ）</button></div>':''}`);
+  <div class="row duo"><button class="btn2" data-a="undoLose" id="bBack" aria-label="もどす">${UNDO}<span class="num">もどす</span></button><button class="btn" data-a="retry" id="bAgain" data-nomodal>はじめから</button></div>
+  ${more?`<div class="row"><button class="btn2 plus" data-a="more"><b>＋2手で つづける</b><small>あと ${m2.n}手で とける！（★は 1つに なるよ）</small></button></div>`:''}`);
  $('sheet').querySelectorAll('.cchip canvas').forEach(cv=>miniGum(cv,cv.dataset.g||cv.parentNode.dataset.c));
  open=true;mine=$('bBack');if(back>=0)tell()}
 // 押してから BACKMS たっても どこまで もどせば解けるか分からない時は、待たせずに もどす: 解けないと言い切れた形の 1つ前まで（少なくとも1手）。解けるとは言わず、何手もどしたかだけ言う。
 // 続きの計算は裏で進み、下の「もどす」が いつもの言葉で受け持つ
 const BACKMS=2200;
 function undoLose(){const g=G;if(!g.over||g.backing)return;const k=g.backing={},b=$('bBack');// k=この1回の押し。紙が変わった・別の道を選んだ後に 古い返事が来ても 何もしない
- const go=late=>{if(g.backing!==k)return;clearTimeout(k.t);g.backing=null;if(G!==g||!g.over||!b||$('bBack')!==b)return;const n=late?Math.max(1,FIT.sync()-FIT.bad+1):Math.max(1,FIT.back());closeSheet(true);g.over=false;g.backT=performance.now()+(k.t?900:450);// 紙のボタンの2度押しが 下の「もどす」に落ちないように（待った時は その間の連打の分も長く）
+ const go=late=>{if(g.backing!==k)return;clearTimeout(k.t);g.backing=null;if(G!==g||!g.over||!b||$('bBack')!==b)return;const n=late?Math.max(1,FIT.sync()-FIT.bad+1):!k.t&&toTop(FIT.back())?1:Math.max(1,FIT.back());closeSheet(true);g.over=false;g.backT=performance.now()+(k.t?900:450);// 紙のボタンの2度押しが 下の「もどす」に落ちないように（待った時は その間の連打の分も長く）
   const w=GB.rewind(n);if(w)g.used-=n;hud();if(GB.rw)GB.o.onRewind(n);FIT.poke();if(k.t&&w)toast(`${n}手 もどしたよ。${late?'ここから ためしてみてね':'ここからなら とけるよ'}`,2600)};
  FIT.ask(false,()=>go());
- // まだ答えがない: 押せたことを すぐ見せる（待つ間も「もういちど」は押せる）
+ // まだ答えがない: 押せたことを すぐ見せる（待つ間も「はじめから」は押せる）
  if(g.backing===k){k.t=setTimeout(()=>go(true),BACKMS);b.className='btn2 wait';b.setAttribute('aria-busy','true');backSay('かんがえちゅう…')}}
 function startDaily(){const d=new Date(),k=Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5))%DAILY.length;startLevel(0,{k,date:today(),label:`${d.getMonth()+1}/${d.getDate()}`})}
 function openSettings(){const row=(k,t)=>`<label class="srow">${t}<input type="checkbox" class="sw" data-k="${k}" ${SV[k]?'checked':''}></label>`;

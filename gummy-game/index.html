@@ -487,9 +487,9 @@ const ST=[
   b:[[300,260,200,16,'v'],[300,0,14,260,'m'],[340,276,44,40,'c'],[490,276,22,40,'s','f'],[480,0,120,12,'m','f']],e:[[512,12],[548,12],[584,12]]},
  {n:'ボムの配達',hint:'ボムがベルトのはしから落ちると…ドカン！',bag:['tough','kaju','ninja'],
   b:[[330,300,180,16,'v'],[330,0,14,300,'m'],[360,316,34,34,'x'],[496,316,24,56,'s','f']],e:[[526,0],[560,0],[420,0]]},
- {n:'1つだけの 荷物',hint:'敵は 2匹、つるした 荷物は 1つだけ。どの グミも あみは 通れないよ',ld:1,cg:'shige',bag:['tough','gzl','tough'],
+ {n:'1つだけの 荷物',hint:'敵は 2匹、つるした 荷物は 1つだけ。どの グミも あみは 通れないよ',ld:1,cg:'gzl',bag:['tough','gzl','tough'],
   b:[[262,60,274,16,'v'],[262,0,14,60,'m'],[262,76,10,46,'t','','marosh'],[262,122,84,10,'t','','marosh'],[347,76,26,174,'s','f'],[374,122,14,158,'m','f'],[388,122,60,12,'m','f'],[448,122,12,158,'m','f'],[522,76,14,204,'m','f'],[461,236,60,44,'u','',490]],e:[[507,76],[332,76]]},
- {n:'ふかい 穴',hint:'敵は 鉄の 小部屋の 中。グミは あみを 通れないよ',hl:1,pit:[392,42,91,326,102],cg:'shige',bag:['tough','gzl','tough'],
+ {n:'ふかい 穴',hint:'敵は 鉄の 小部屋の 中。グミは あみを 通れないよ',hl:1,pit:[392,42,91,326,102],cg:'gzl',bag:['tough','gzl','tough'],
   b:[[322,153,70,16,'v'],[322,0,14,153,'m','f'],[322,169,10,28,'m','f'],[322,197,42,6,'m','f'],[336,169,28,28,'x'],[364,169,22,136,'s','f'],[386,209,8,97,'m','f'],[365,306,29,10,'m','f'],[395,215,36,72,'u','',465],[324,103,12,50,'m','f'],[324,91,68,12,'m','f'],[384,103,8,50,'t','','marosh'],[382,0,10,91,'m','f'],[434,0,10,91,'m','f'],[434,91,72,12,'m','f'],[434,103,8,46,'t','','marosh'],[434,149,72,12,'m','f'],[494,103,12,46,'m','f'],[434,155,8,74,'m','f']],e:[[348,103],[457,103]]},
  {n:'かごの出口',hint:'かごはマロッシュしか入れない。でもベルトは かごの外へ運んでくれる',bag:['shige','tough','poi'],
   b:[[330,220,230,16,'v'],[330,0,14,220,'m'],[340,236,10,90,'t','','marosh'],[340,326,170,10,'t','','marosh'],[500,236,10,60,'t','','marosh'],[500,296,10,30,'s','f']],e:[[400,236,'h'],[450,236,'d'],[585,0]]},
@@ -1931,10 +1931,10 @@ function result(win){
  $('resNew').classList.toggle('on',!!nk);
  if(nk){const g=GU[nk];$('resNew').querySelector('b').textContent=g.n;$('resNew').querySelector('p').textContent=`能力「${g.sk}」。図鑑で見られます`;icon($('resNew').querySelector('canvas'),nk,112)}
  $('resR').textContent=s.free?s.n:`ステージ ${st+1}`;$('resStars').style.height='';$('resC').textContent='マップ';
- const left=E.filter(e=>!e.dead).length,canCont=!win&&!s.free&&!cont;
+ const left=E.filter(e=>!e.dead).length,noCont=!win&&!s.free&&!cont&&!contAny(),canCont=!win&&!s.free&&!cont&&!noCont;
  $('resT').textContent=win?(one?'ワングミ！':n===3?'パーフェクト！':'クリア！'):left===1&&!/[qwcvta]/.test(ST[st].nk||'')?'おしい！ あと1匹':'グミ切れ…';$('resT').classList.toggle('one',one);$('resT').style.transform='';
  $('resStars').innerHTML=[0,1,2].map(i=>starSvg(i<n)).join('');
- phr($('resP'),win?(s.free?`${shots}発でクリア`:one?'グミ1個で ぜんぶ やっつけた！':`グミ ${nUsed}個で クリア`+(n<3&&!cont?`。${par}個で クリアすると 星3つ`:'')):(canCont?`虫歯菌があと${left}匹。グミを1つ足して つづけられます （星は1つまで）`:`虫歯菌があと${left}匹`)+(win&&cont?'。グミを足さずに クリアすると 星が増えます':''));
+ phr($('resP'),win?(s.free?`${shots}発でクリア`:one?'グミ1個で ぜんぶ やっつけた！':`グミ ${nUsed}個で クリア`+(n<3&&!cont?`。${par}個で クリアすると 星3つ`:'')):(canCont?`虫歯菌があと${left}匹。グミを1つ足して つづけられます （星は1つまで）`:`虫歯菌があと${left}匹`+(noCont?'。いまは グミを足せません （3回目の負けからは 足せます）':''))+(win&&cont?'。グミを足さずに クリアすると 星が増えます':''));
  const miss=!s.free&&n<3;$('resB').textContent=miss?'もう一回':'やり直し';$('resRow').classList.toggle('again',miss&&(win||canCont));let cl=null;try{cl=miss?clueOf(win):null}catch(e){}/* 手がかりで つまずいても 結果は必ず出す */clueShow(cl);
  const nx=win&&st<NSTG;
  $('resA').textContent=nx?'つぎへ':win?'マップ':canCont?'グミ+1で つづける':'もう一回';
@@ -1966,9 +1966,12 @@ function oneGumi(){
  for(let i=0;i<(RM?0:70);i++){const a=Math.random()*Math.PI*2,v=(6+Math.random()*10)*k;ps.push({x:W2/2,y:H2*.33,vx:Math.cos(a)*v,vy:Math.sin(a)*v-4*k,r:Math.random()*6,vr:(Math.random()-.5)*.4,w:(5+Math.random()*5)*k,h:(8+Math.random()*7)*k,c:cols[i%cols.length],g:.3,sw:0})}
  const t0=performance.now();(function f(){const t=performance.now()-t0;x2.clearRect(0,0,W2,H2);for(const p of ps){p.vy+=p.g*k;p.vx*=.985;if(p.g>.1)p.vy*=.985;p.x+=p.vx+Math.sin(t*.004+p.sw)*.8*k;p.y+=p.vy;p.r+=p.vr;x2.save();x2.translate(p.x,p.y);x2.rotate(p.r);x2.scale(1,Math.cos(t*.012+p.r));x2.fillStyle=p.c;x2.fillRect(-p.w/2,-p.h/2,p.w,p.h);x2.restore()}if(t<4200)fxRaf=requestAnimationFrame(f);else x2.clearRect(0,0,W2,H2)})();
 }
+// 76・77面：もらう1個で しかけを使って勝てる形の時だけ「つづける」を出す（76=荷物が まだ つるしてあり、手前の敵は はこばれた後。77=おもりが 穴に落ちた後で、ボムは まだ ベルトの上）
+const lossN={},contAny=()=>{const s=ST[st];if(!s.ld&&!s.hl)return true;lossN[st]=(lossN[st]||0)+1;return lossN[st]>2||contOk()};/* 3回目の負けからは どの形でも出す（先の面へ進めなくなる人を 出さない。しかけで勝てない形なら 前と同じ シゲキックス） */
+const contOk=()=>{const s=ST[st],has=t=>B.some(b=>b.t===t&&!b.dead),r=B.some(b=>b.rope&&!b.dead);return s.ld?r&&!has('s'):s.hl?!r&&has('s')&&has('x'):true};
 // 負けても1回だけ、グミを1つ足して続けられる（惜しい負けから面白い所へすぐ戻す）
 function contStage(){
- if(state!=='result'||cont)return;cont=1;const k={w:'poi',t:'gzl',a:'planet'}[ST[st].nk]||ST[st].ic&&(E[0].dead?'shige':B.some(b=>b.t==='h')?'kororo':'sour')||ST[st].cm&&(E[2].dead?'marosh':'ninja')||ST[st].el&&(B.some(b=>b.t==='s')?'gzl':'sour')||ST[st].cg||bag[cur>=0?cur:0];/* cg：69面は どの負け方からでも 勝てる シゲキックス。水の面は うかぶグミでないと 勝てない */bag.push(k);used.push(0);cur=bag.length-1;
+ if(state!=='result'||cont)return;cont=1;const k={w:'poi',t:'gzl',a:'planet'}[ST[st].nk]||ST[st].ic&&(E[0].dead?'shige':B.some(b=>b.t==='h')?'kororo':'sour')||ST[st].cm&&(E[2].dead?'marosh':'ninja')||ST[st].el&&(B.some(b=>b.t==='s')?'gzl':'sour')||((ST[st].ld||ST[st].hl)&&!contOk()?'shige':ST[st].cg)||bag[cur>=0?cur:0];/* cg：69面は どの負け方からでも 勝てる シゲキックス。水の面は うかぶグミでないと 勝てない */bag.push(k);used.push(0);cur=bag.length-1;
  $('res').classList.remove('on');state='aim';still=0;hpMark=hpSum();E.forEach(e=>{e.laugh=0});
  renderTray();updHud();$('dock').classList.remove('off');hint('グミをもう1つ！ これがラスト',2200);sfx('ability');buzz(12);
  const el=$('tray').lastElementChild;if(el&&!RM)spring({from:.6,to:1,v:8,response:.35,damping:.55,eps:.002,on:v=>el.style.transform=`scale(${v})`});

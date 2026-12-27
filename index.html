@@ -77,6 +77,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{o
 .share p{margin:8px 0 0;font-size:14px;font-weight:800;line-height:1.5}.share p:empty{display:none}
 .share .url{display:block;margin-top:4px;padding:10px 12px;border:2px solid #f0d4e4;border-radius:12px;background:#fff8fb;font-weight:500;word-break:break-all;user-select:all;-webkit-user-select:all;-webkit-touch-callout:default}
 .how ol{margin:0;padding-left:1.3em}.how li{margin:4px 0}
+/* ホーム画面に追加のやり方 */
+.hsl,.hsn{margin:0 0 10px}.hsn{color:var(--sub);font-size:13px;line-height:1.5}.hs+.hs{margin-top:12px}.hs+.hsn{margin:10px 0 0}.hs>.hsn{margin:6px 0}.hs li small{display:block;color:var(--sub);font-size:13px;line-height:1.5}.hsi{width:18px;height:18px;margin:0 2px;vertical-align:-3px;color:#0a6cff}
 footer{color:var(--sub);font-size:13px;text-align:center;margin-top:20px}
 #st{font-weight:800}
 /* ご意見ボタンはヘッダー右上に置き、スクロールでカードに重ならないようにする（ポータルだけ） */
@@ -299,6 +301,21 @@ html.hasday:not(.back) .ggfb-fab{top:calc(env(safe-area-inset-top,0px) + 2px)!im
   <section class="day" id="day" aria-labelledby="dayh" hidden></section>
   <div class="list" id="list"></div>
   <button type="button" class="box xf" id="xfer"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg></span><span><b class="jp">データ引きつぎ</b><small class="jp">Safariと<wbr>ホーム画面のアプリ、<wbr>機種変更の時に<wbr>全ゲームの進み具合を<wbr>まとめて移せます</small></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+  <details class="box how" id="hsbox" hidden>
+    <summary>ホーム画面に追加する<svg class="chev" style="margin-left:auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+    <div class="in jp">
+      <p class="hsl">アイコンから、<wbr>すぐ遊べるようになります。</p>
+      <div class="hs" data-os="ios"><b>iPhone・iPad（Safari）</b><p class="hsn">LINEやChromeなどで<wbr>開いている時は、<wbr>先にSafariで<wbr>開き直してね。</p><ol>
+        <li>「…」をおして、<wbr>「共有」<svg class="hsi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 7.5L12 3.5l4 4M8 10H6v10h12V10h-2"/></svg>をえらぶ<small>「…」がない時は、<wbr><svg class="hsi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 7.5L12 3.5l4 4M8 10H6v10h12V10h-2"/></svg>をおす</small></li>
+        <li>「ホーム画面に追加」を<wbr>えらぶ<small>見えない時は、<wbr>「その他」をおすか、<wbr>上へ動かす</small></li>
+        <li>「追加」をおす</li></ol>
+        <p class="hsn">アプリの進み具合は、<wbr>Safariと別になります。<wbr>先に遊んだ分は、<wbr>上の「データ引きつぎ」で<wbr>移せます。</p></div>
+      <div class="hs" data-os="and"><b>Android（Chrome）</b><p class="hsn">LINEなどの中で<wbr>開いている時は、<wbr>先にChromeで<wbr>開き直してね。</p><ol>
+        <li>画面の右上の<wbr>「︙」をおす</li>
+        <li>「ホーム画面に追加」か<wbr>「アプリをインストール」を<wbr>えらぶ</li>
+        <li>出てきた案内の<wbr>とおりに進む</li></ol></div>
+    </div>
+  </details>
   <details class="box two" id="nmbox">
     <summary><span class="lb">オンラインの名前</span><span class="v" id="nmv"></span><small id="nma"></small><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
     <div class="in">
@@ -515,6 +532,9 @@ const nameShow=()=>{
  nmv.textContent=n||'未設定';nma.textContent=au&&(!ok||ok==='auto')?'自動で付いた名前。対戦などで見えます':'対戦とランキングで 相手に見える名前です';
  /* 書きかけの字は消さない */
  if(nm.value===nmWas)nm.value=nmWas=n};
+/* ホーム画面に追加のやり方: アプリで開いている時とパソコンでは出さない。使っている方の手順だけを見せる（分からない時は両方） */
+{const app=navigator.standalone===true||['standalone','fullscreen'].some(m=>matchMedia(`(display-mode:${m})`).matches),u=navigator.userAgent,ios=/iPhone|iPod|iPad/.test(u)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1,and=/Android/.test(u),box=document.getElementById('hsbox');
+box.hidden=app||!(ios||and);for(const e of box.querySelectorAll('.hs'))e.hidden=e.dataset.os!==(ios?'ios':'and')}
 nameShow();
 /* ゲームから戻った時（bfcache）と、別のタブで名前が変わった時 */
 addEventListener('pageshow',e=>{if(e.persisted)nameShow()});

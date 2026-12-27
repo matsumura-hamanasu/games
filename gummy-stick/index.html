@@ -110,6 +110,13 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stro
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 #toast{position:absolute;top:6px;left:50%;translate:-50% 0;padding:8px 16px;border-radius:20px;background:var(--ink);color:#fff;font-weight:700;font-size:.85rem;white-space:nowrap;z-index:4;pointer-events:none;opacity:0;transition:opacity .2s var(--ease)}
 #toast.on{opacity:1}
+#toast.nar{padding:9px 9px;font-size:.72rem}
+#past{position:absolute;left:50%;translate:-50% 0;display:flex;align-items:center;gap:5px;height:22px;padding:0 10px;border-radius:11px;font-weight:700;font-size:.75rem;line-height:22px;white-space:nowrap;z-index:3;pointer-events:none;visibility:hidden}
+#past.on{visibility:visible;background:#fff8f0;color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+#past i{border:solid transparent;border-width:5px 0 5px 8px;border-left-color:var(--acc)}
+#past.idle{visibility:visible;color:var(--ink);background:rgba(255,255,255,.72)}
+@media(orientation:landscape) and (max-height:500px){#past{height:18px;line-height:18px;font-size:.68rem;padding:0 8px}}
+.goal.past{outline:2px dashed var(--ink);outline-offset:-2px}.goal.past .moves,.goal.past .cchip:not(.ok){background:#fff8f0}
 @media(max-width:340px){#toast{top:0;padding:5px 14px}}
 .acts{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;flex:none;margin-top:6px}
 .act{height:64px;border-radius:22px;background:#fff;box-shadow:0 5px 0 #f0c9d8;display:grid;place-items:center;align-content:center;gap:2px;font-weight:800;font-size:.78rem;position:relative;transition:transform .08s var(--ease),box-shadow .08s var(--ease)}
@@ -218,8 +225,8 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stro
 </section>
 <section class="screen" id="game" hidden>
   <div class="hud"><button class="ic glass" data-a="back" aria-label="もどる"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <div class="goal glass" style="flex:1;margin:0"><div class="info"><div class="lv"><b class="num" id="lvName">1-1</b><span id="wName">はじめて</span></div><div class="cols" id="cols"></div></div><div class="moves num" id="moves"><small>のこり</small><b id="mvN">5</b></div></div></div>
-  <div id="stage"><canvas id="cv"></canvas><div id="toast"></div></div>
+    <div class="goal glass" id="goal" style="flex:1;margin:0"><div class="info"><div class="lv"><b class="num" id="lvName">1-1</b><span id="wName">はじめて</span></div><div class="cols" id="cols"></div></div><div class="moves num" id="moves"><small>のこり</small><b id="mvN">5</b></div></div></div>
+  <div id="stage"><canvas id="cv"></canvas><div id="toast"></div><div id="past"></div></div>
   <div class="acts">
     <button class="act" data-a="undo" id="bUndo"><svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg><span class="lb"><span id="undoL1">もどす</span><span id="undoL2"></span></span><span class="why" id="undoWhy" role="status"></span></button>
     <button class="act" data-a="hint" id="bHint"><svg class="i" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 00-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0012 3z"/></svg>ヒント<span class="bd num" id="hintN">3</span><span class="ask" id="askTx" aria-hidden="true">もういちど おすと ヒント<small>★は 2つまでに なるよ</small></span></button>
@@ -501,7 +508,7 @@ class Board{
  // 1手ごとの区切り。はじめと終わりは ゆっくり、まん中は速い
  rwAt(k){const w=this.rw,u=k/w.n;return w.T*(u<.5?Math.sqrt(u/2):1-Math.sqrt((1-u)/2))}
  // 前の1手を 盤の上で もう一度見せる（絵だけ。盤・手数・履歴は そのまま。指がふれた瞬間・つぎの手・もどすで すぐ終わる）
- replay(A,B){this.rwEnd();if(this.anim)return false;const w=this.steps(A,B);if(!w)return false;const n=w.F.length-1,a=RM?.7:.55,T=RM?.001:.16+.075*n;this.rp={F:w.F,n,t:0,a,T,end:a+T+(RM?.9:.75)};return true}
+ replay(A,B){this.rwEnd();if(this.anim)return false;const w=this.steps(A,B);if(!w)return false;const n=w.F.length-1,a=RM?.9:.8,T=RM?.001:.16+.075*n;this.rp={F:w.F,n,t:0,a,T,end:a+T+(RM?.9:.75)};return true}
  // A から B になった手を 1マスごとに（手の向きは 残していないので 同じ結果になる向きをさがす）
  steps(A,B){const same=(a,b)=>a.every((v,i)=>v===b[i]);for(let d=0;d<4;d++){const r=move(this.T,this.W,this.H,A.g,d,A.ids,true);if(r.moved&&same(r.g,B.g)&&same(r.ids,B.ids))return{d,F:[A,...r.steps.map(s=>frameOf(s.g,s.ids,this.W,this.H))]}}return null}
  rpK(){const w=this.rp;return Math.max(0,Math.min(w.n,(w.t-w.a)/w.T*w.n))}
@@ -900,7 +907,7 @@ class Board{
   x.fillStyle='#fff';x.strokeStyle='#ff4f8b';x.lineWidth=this.s*.1;x.lineJoin='round';x.beginPath();const L=s*1.1;x.moveTo(-L,-s*.22);x.lineTo(L*.2,-s*.22);x.lineTo(L*.2,-s*.55);x.lineTo(L,0);x.lineTo(L*.2,s*.55);x.lineTo(L*.2,s*.22);x.lineTo(-L,s*.22);x.closePath();x.stroke();x.fill();x.restore()}}
 // ---------- ループ ----------
 const boards=new Set();let lastT=0;
-function loop(t){const dt=Math.min(.05,(t-(lastT||t))/1000);lastT=t;for(const b of boards){if(b.cv.isConnected&&b.cv.offsetParent!==null){try{b.update(dt);b.draw()}catch(e){console.error(e);b.anim&&b.settle()}}}updFx(dt);requestAnimationFrame(loop)}
+function loop(t){const dt=Math.min(.05,(t-(lastT||t))/1000);lastT=t;for(const b of boards){if(b.cv.isConnected&&b.cv.offsetParent!==null){try{b.update(dt);b.draw()}catch(e){console.error(e);b.anim&&b.settle()}}}try{pastSync()}catch(e){console.error(e)}updFx(dt);requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 // 全画面の紙ふぶき（クリアの時だけ）
 const fxc=$('fx'),fx=fxc.getContext('2d');let conf=[];
@@ -928,7 +935,7 @@ function closeSheet(now){partyEnd();const sh=$('sheet');if($('scrim').classList.
 $('scrim').onclick=()=>{if(!$('sheet').querySelector('[data-nomodal]'))closeSheet()};
 // 札は盤の上。上に空きがない横画面では 盤の左へ（グミの顔にかけない）
 // 上の空きが 札より せまい時は 細い1行（tight）にして、マスの上のふちだけで おさめる
-function toastPos(){const e=$('toast'),st=$('stage'),m=GB.s*.22,l=st.getBoundingClientRect().left+GB.ox-m-12;e.classList.remove('tight');const side=GB.L&&innerWidth>innerHeight&&GB.oy-m<e.offsetHeight+8&&l>e.offsetWidth+8;
+function toastPos(){const e=$('toast'),st=$('stage'),m=GB.s*.22,l=st.getBoundingClientRect().left+GB.ox-m-12;e.classList.remove('tight','nar');e.classList.toggle('nar',e.offsetWidth>innerWidth-20);const side=GB.L&&innerWidth>innerHeight&&GB.oy-m<e.offsetHeight+8&&l>e.offsetWidth+8;
  e.style.left=side?GB.ox-m-12+'px':'';e.style.translate=side?'-100% 0':'';e.style.top=side?'calc(50% - 18px)':'';if(GB.L&&!side)e.classList.toggle('tight',e.offsetTop+e.offsetHeight>GB.oy-2)}
 let tT;const toastOff=()=>{clearTimeout(tT);$('toast').classList.remove('on')};
 function toast(t,ms=1800){const e=$('toast');hintAsk(false);// 吹き出しは一度に1つだけ。確認が見えなくなったら 待つのも やめる
@@ -1072,15 +1079,16 @@ function startLevel(i,daily){partyEnd();flyEnd();const L=daily?DAILY[daily.k]:LV
  clearTimeout(startT);startT=setTimeout(()=>{if(G!==g||scr!=='game')return;
   const w=daily?-1:L.w;if(w>=0&&!SV.seen[w]&&(i%10===0)){SV.seen[w]=1;save();showIntro(w,i===0?tutorial:null)}else if(!daily&&i===0)tutorial()},RM?10:300)}
 function lim(){return G.L.lim+G.extra}
-function colCount(){const n={};for(const c of GB.cur.list)if(c.col!=='o')n[c.col]=(n[c.col]||0)+1;return n}
+function colCount(F=GB.cur){const n={};for(const c of F.list)if(c.col!=='o')n[c.col]=(n[c.col]||0)+1;return n}
 // 染まった手の後だけ: 増えた・減った数を 札のかどに出す（dy）。なくなった色は「−1」を見せてから 消える
 const chips=(n,pop,dy)=>Object.keys(dy?{...pop,...n}:n).sort().map(c=>{const k=dy?(n[c]|0)-(pop[c]|0):0,b=k?`<em aria-hidden="true">${k>0?'+':'−'}${Math.abs(k)}</em>`:'';if(!n[c])return`<div class="cchip num bye"><canvas width="52" height="52" data-g="${c}"></canvas>×0${b}</div>`;
  return`<div class="cchip num${n[c]===1?' ok':''}${pop&&pop[c]!==n[c]&&(pop[c]||dy)?' pop':''}" data-c="${c}"><canvas width="52" height="52"></canvas>${n[c]===1?'1<svg class="i" viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M5 12l5 5 9-10"/></svg>':'×'+n[c]}${b}</div>`}).join('');
 // 目標の段の高さは 面のはじめの色の数で決めて固定する（色がそろって段が減っても 盤は動かない）。はかり直すのは面のはじめと画面の大きさが変わった時だけ
 function fixHud(){const e=$('cols');if(!G.n0||!e.offsetParent)return false;const h0=e.style.height;e.style.height='';e.classList.remove('two');e.innerHTML=chips(G.n0);if(e.lastChild&&e.lastChild.offsetTop>e.firstChild.offsetTop)e.classList.add('two');const h=e.offsetHeight;hud(true);e.style.height=h+'px';return e.style.height!==h0}
+function chipPut(n,pop,dy){$('cols').innerHTML=chips(n,pop,dy);$('cols').querySelectorAll('canvas').forEach(cv=>miniGum(cv,cv.dataset.g||cv.parentNode.dataset.c))}
 function hud(init){const left=Math.max(0,lim()-G.used),m=$('moves');$('mvN').textContent=left;if(!GB.anim)m.classList.toggle('low',left<=2&&!solved(GB.cur.g,GB.W,GB.H));if(!init){m.classList.remove('tick');void m.offsetWidth;m.classList.add('tick')}
- const n=colCount();$('cols').innerHTML=chips(n,init?null:hud.prev||{},!init&&hud.dy);hud.dy=false;
- hud.prev=n;$('cols').querySelectorAll('canvas').forEach(cv=>miniGum(cv,cv.dataset.g||cv.parentNode.dataset.c));
+ const n=colCount();chipPut(n,init?null:hud.prev||{},!init&&hud.dy);hud.dy=false;pastH='';
+ hud.prev=n;
  $('bUndo').disabled=!GB.hist.length;$('hintN').textContent=G.hint||'+3';stuck()}
 function miniGum(cv,c){const x=cv.getContext('2d'),C=COL[c];x.clearRect(0,0,52,52);x.fillStyle=C.d;x.beginPath();x.roundRect?x.roundRect(5,6,42,42,14):x.rect(5,6,42,42);x.fill();
  const g=x.createLinearGradient(0,4,0,46);g.addColorStop(0,C.l);g.addColorStop(.4,C.c);g.addColorStop(1,C.d);x.fillStyle=g;x.beginPath();x.roundRect?x.roundRect(7,6,38,38,12):x.rect(7,6,38,38);x.fill();
@@ -1209,11 +1217,16 @@ function stuck(late){const b=$('bUndo'),u=FIT.sync(),dead=!G.over&&!GB.rw&&FIT.b
 // 2手より前なら その手だけを盤の上で1回見せる。すぐ前の手は いま自分で見たばかりなので 言葉「さっきの手で」だけ（床の うすい帯は 何の印か伝わらなかったので やめた）。どちらも 盤をタップすると その手を もう一度見せる。
 // 「もう ぜんぶは くっつかない」は した後の形から行ける形を ぜんぶ調べ終えて1つも そろわない時、「遠まわりに。手数が たりない」は 手数を気にしなければ そろう時だけ。調べ終わらなければ「とけなくなった」。
 const WHY={t:null,key:null,url:null,w:null,res:new Map(),
- why(B,f){const k=B.g.join('');if(this.res.has(k))return f(this.res.get(k));this.stop();let end=r=>{end=()=>{};this.stop();f(r)};this.T=setTimeout(()=>end(''),1200);
-  try{this.url=this.url||URL.createObjectURL(new Blob([`const DIRS=${JSON.stringify(DIRS)},ARW=${JSON.stringify(ARW)};${comps};${move};${solved};${solve};onmessage=e=>{const r=solve(...e.data);postMessage(r.n>=0?'few':r.capped?'':'never')}`],{type:'text/javascript'}));
-   const w=this.w=new Worker(this.url);w.onmessage=e=>{if(this.w!==w)return;if(this.res.size>40)this.res.clear();this.res.set(k,e.data);end(e.data)};w.onerror=e=>{e.preventDefault&&e.preventDefault();if(this.w===w)end('')};w.postMessage([GB.T,GB.W,GB.H,B.g,60000])}catch(e){end('')}},
+ // f に わたす物: k='never'（もう そろわない）/'few'（手数を気にしなければ そろう）/''（分からない）。few の時 a=した前に いる手数 b=した後に いる手数（どちらも 最短。調べ終わらなければ 無し＝数は言わない）
+ why(A,B,f){const k=A.g.join('')+B.g.join('');if(this.res.has(k))return f(this.res.get(k));this.stop();let part={k:''},end=r=>{end=()=>{};this.stop();f(r)};this.T=setTimeout(()=>end(part),1200);
+  try{this.url=this.url||URL.createObjectURL(new Blob([`const DIRS=${JSON.stringify(DIRS)},ARW=${JSON.stringify(ARW)};${comps};${move};${solved};${solve};onmessage=e=>{const[T,W,H,A,B,cap]=e.data,b=solve(T,W,H,B,cap);if(b.n<0)return postMessage({k:b.capped?'':'never',end:1});postMessage({k:'few'});const a=solve(T,W,H,A,cap);postMessage(a.n<0?{k:'few',end:1}:{k:'few',a:a.n,b:b.n,end:1})}`],{type:'text/javascript'}));
+   const w=this.w=new Worker(this.url);w.onmessage=e=>{if(this.w!==w)return;part=e.data;if(!part.end)return;if(this.res.size>40)this.res.clear();this.res.set(k,part);end(part)};w.onerror=e=>{e.preventDefault&&e.preventDefault();if(this.w===w)end(part)};w.postMessage([GB.T,GB.W,GB.H,A.g,B.g,60000])}catch(e){end(part)}},
  stop(){clearTimeout(this.T);if(this.w)this.w.terminate();this.w=null},
- say(n,r){return(n>1?`${n}手まえの 手で `:'さっきの 手で ')+(r==='never'?'もう ぜんぶは くっつかない':r==='few'?'遠まわりに。手数が たりない':'とけなくなった')}};
+ // 手数が足りない時は 数で言う。言う数は1つだけ: した後に いる手数 − した後の のこり手数。
+ // 「あと2手」を足した後で、足す前の手が原因の時は「その時の のこり」が画面で見た数とちがうので 数は言わない。つじつまが合わない時も言わない
+ say(n,r){const x=this.nums(n,r),h=n>1?`${n}手まえの 手で `:'さっきの 手で ';if(x)return h.replace(' ','')+`${x.b-x.R}手 たりなくなった`;
+  return h+(r.k==='never'?'もう ぜんぶは くっつかない':r.k==='few'?'遠まわりに。手数が たりない':'とけなくなった')},
+ nums(n,r){const at=GB.hist.length-n+1,R=lim()-at;return r.k==='few'&&r.a>0&&r.a<=R+1&&r.b>R&&!(n>1&&G.extra&&at<=lim()-2)?{a:r.a,b:r.b,R}:null}};
 // はなれている同じ色: 色ごとに かたまりを 近い順にむすぶ（かたまりの数−1本）
 // 盤の印: cols=はなれている色 sets=色ごとの かたまりのマス
 function farMarks(F){const by={};for(const c of F.list)if(c.col!=='o')(by[c.col]=by[c.col]||[]).push(c.cells);const cols=Object.keys(by).filter(c=>by[c].length>1);return{cols,sets:cols.map(c=>by[c])}}
@@ -1222,8 +1235,21 @@ function sadSay(show){if(GB.anim)return;if(!show||!FIT.known()||FIT.back()<1){if
  if(GB.sad&&GB.sad.c===GB.cur)return;const{n,B}=cause();GB.sad={c:GB.cur,n,t0:GB.time,...farMarks(GB.cur)};
  clearTimeout(WHY.t);if(WHY.key!==B)WHY.t=setTimeout(()=>showCause(),450)}// 同じ原因を ひとりでに見せるのは1回だけ
 function showCause(tap){const y=GB.sad,c=GB.cur,ok=()=>GB.sad===y&&y&&y.c===c&&GB.cur===c&&!GB.anim&&!GB.rw&&GB.arrow==null&&scr==='game'&&!G.over&&!$('scrim').classList.contains('on')&&!$('bHint').classList.contains('ask');
- if(!ok())return false;const{n,A,B}=cause();WHY.why(B,r=>{if(!ok()||ptr)return;WHY.key=B;if(n>1||tap)GB.replay(A,B);tip(WHY.say(n,r),3200)});return true}
+ if(!ok())return false;const{n,A,B}=cause();WHY.why(A,B,r=>{if(!ok()||ptr)return;WHY.key=B;if(n>1||tap)GB.replay(A,B);tip(WHY.say(n,r),n>1||tap?4600:3800)});return true}
 GB.o.onPoke=()=>{if(!GB.sad||GB.sad.c!==GB.cur)return false;if(performance.now()-(GB.rpT||-1e9)<450)return true;ptr=null;return showCause(true)};
+// 盤の下の ふちの小さい札（#past）: 前の手を見せている間は「○手まえの 手を 見せています」、手づまりの間は「タップで もう一度 見る」。
+// 上の目標（色ごとの数・のこり手数）も、見せている間は その時の数にして 色をかえる。毎コマ GB.rp から決めるので、振る・もどす・面を出る・画面を回す のどれでも 残らない
+let pastK='',pastH='',pastP='';
+function pastSync(){const e=$('past');if(scr!=='game'||!G||!GB.cur){if(pastK){pastK='';e.className=''}return}
+ const w=GB.rp,y=GB.sad,live=y&&y.c===GB.cur&&!G.over&&!GB.anim&&!GB.rw,idle=!w&&live&&GB.arrow==null&&WHY.key&&!$('bHint').classList.contains('ask')&&WHY.key===cause().B;
+ const k=w?'on '+(y?y.n:1):idle?'idle '+y.n:'';
+ if(k!==pastK){pastK=k;pastP='';if(k)e.innerHTML=w?`<i></i>${y&&y.n>1?y.n+'手まえの':'さっきの'} 手を 見せています`:`<i></i>盤を タップで ${y.n>1?'もう一度':'さっきの手を'} 見る`;e.className=w?'on':idle?'idle':'';$('goal').classList.toggle('past',!!w)}
+ if(k)pastPos();
+ const u=w&&y?GB.hist.length-y.n+(GB.rpK()>0?1:0):-1,F=w?GB.shown():null,h=w?u+' '+F.list.map(c=>c.col).join(''):'';
+ if(h!==pastH){pastH=h;chipPut(colCount(F||GB.cur));$('mvN').textContent=Math.max(0,lim()-(w?u:G.used))}}
+// 場所: 盤の下のふち。下が せまい横画面では 左の言葉の下
+function pastPos(){const e=$('past'),st=$('stage'),m=GB.s*.22,side=!!$('toast').style.left&&innerWidth>innerHeight,k=[side,GB.ox,GB.oy,GB.s,GB.H,st.clientHeight,st.clientWidth].join();if(k===pastP)return;pastP=k;
+ e.style.left=side?GB.ox-m-12+'px':'';e.style.translate=side?'-100% 0':'';e.style.top=side?'calc(50% + 26px)':Math.min(st.clientHeight-e.offsetHeight+(innerWidth>innerHeight?0:3),GB.oy+GB.H*GB.s+m+3)+'px'}
 function undoSay(n){const a=n>0?`あと ${n}回`:'もどす',e=$('undoL1');if(e.textContent===a)return;e.textContent=a;$('undoL2').textContent=n>0?'もどすと とけるよ':'';$('bUndo').classList.toggle('cnt',n>0)}
 GB.o.onRewind=k=>{if(k)$('mvN').textContent=Math.max(0,lim()-G.used-k);else hud()};
 GB.o.canMove=()=>!G.over&&G.used<lim();

@@ -228,6 +228,7 @@ svg{display:block}
 #vsWait small{display:block;font:600 13px var(--body);color:var(--mute);margin-top:6px}
 #sheetBody .dx{box-shadow:none;background:var(--surf2)}
 
+#bRe.dz{background:#ffc23d;color:#5a3200;box-shadow:0 4px 0 #b87a00,0 0 0 4px rgba(255,194,61,.5);animation:dz 1s ease-in-out infinite alternate}@keyframes dz{to{box-shadow:0 4px 0 #b87a00,0 0 0 10px rgba(255,194,61,.3)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition-duration:.01s!important}}
 @media (min-width:700px){#dock,#tabs{max-width:560px;margin:0 auto;left:0;right:0}}
 </style>
@@ -843,7 +844,7 @@ function load(i){
  (s.mv||[]).forEach(([bi,dx,dy,per,ph=0,md=''])=>{const b=B[bi];if(b){const m=b.mv={x0:b.x,y0:b.y,dx,dy:-dy,per,ph,c:md==='c'};b.fix=true;const a=ph*Math.PI*2;b.x=m.x0+Math.sin(a)*dx;b.y=m.y0+(m.c?Math.cos(a):Math.sin(a))*m.dy}});
  E=s.e.map(([x,y,k='n',dx=0],i)=>{const d=EK[k];return{x,y:G-y-d.r,r:d.r,hp:s.ehp||k==='b'&&s.bhp||d.hp,max:s.ehp||/* 137面：曲がって 入った玉なら たおれる体力 */k==='b'&&s.bhp||d.hp,k,vy:0,hit:0,sour:0,ph:Math.random()*6,bl:Math.random()*200,bal:k==='f'?1:0,bx:x,by:G-y-d.r,dx,dir:-1,hop:(i*37)%90,sq:0}});
  B0=B.length+OFF.length;P=[];LV=[];ffK=1;ffA=ffOK=ffC=ffH=0;FX=[];TX=[];LATE=[];trail=[];lastTrail=[];bag=s.free?owned():s.bag.slice();used=bag.map(()=>0);cur=0;shots=0;state='aim';still=0;
- clueNew();$('stTag').textContent=s.free?s.n:`ステージ ${i+1}　${s.n}　★3はグミ${parOf(i)}個`;if(VS)vsTag();$('bRe').classList.toggle('hidden',!!VS);
+ clueNew();$('stTag').textContent=s.free?s.n:`ステージ ${i+1}　${s.n}　★3はグミ${parOf(i)}個`;if(VS)vsTag();$('bRe').classList.toggle('hidden',!!VS);$('bRe').classList.remove('dz');
  showHome(false);$('res').classList.remove('on');
  renderTray();updHud();combo=0;hs=0;slow=0;zp=0;zhold=0;cont=0;won=wonS=0;fxEnd();hpMark=hpSum();
  const nw=Object.keys(firstOf).filter(k=>firstOf[k]===i&&!s.free);
@@ -1778,7 +1779,7 @@ function onBelt(l,r,bot){for(const b of B)if(!b.dead&&b.t==='v'&&r>b.x&&l<b.x+b.
 function sideHit(o,l,r,top,bot){for(const b of B){if(b.dead||b===o||b.t==='t')continue;if(b.y<bot-2&&b.y+b.h>top+2&&r>b.x&&l<b.x+b.w)return 1}return 0}
 function convey(){let m=0;
  for(const e of E){if(e.dead||e.bal||e.vy!==0)continue;const v=onBelt(e.x-e.r*.5,e.x+e.r*.5,e.y+e.r);if(!v)continue;const nx=e.x+v.dir*CV;
-  if(nx<SX+140||nx>W-e.r||sideHit(null,nx-e.r*.8,nx+e.r*.8,e.y-e.r,e.y+e.r))continue;e.x=nx;e.bx=nx;if(e.k!=='w')m=1}
+  if(nx<SX+140||nx>W-e.r||sideHit(null,nx-e.r*.8,nx+e.r*.8,e.y-e.r,e.y+e.r))continue;if(ST[st].ld&&E.some(o=>o!==e&&!o.dead&&(o.x-e.x)*v.dir>0&&(o.x-nx)*v.dir<34&&Math.abs(o.y-e.y)<e.r))continue;/* 76面：奥の敵の となりで 止まる（ぴったり 重なると 1匹に 見える） */e.x=nx;e.bx=nx;if(e.k!=='w')m=1}
  for(const o of B){if(o.dead||o.fix||o.vy!==0)continue;const v=onBelt(o.x,o.x+o.w,o.y+o.h);if(!v)continue;const nx=o.x+v.dir*CV;
   if(o.t==='r'){if(sideHit(o,o.x+v.dir*3,o.x+o.w+v.dir*3,o.y,o.y+o.h)){if((o.vx||0)*v.dir>0)o.vx=0;continue}o.vx=(o.vx||0)+(v.dir*2.4-(o.vx||0))*.1;if(Math.abs(o.vx)<.2)o.vx=v.dir*.2;continue}
   if(nx<SX+100||nx+o.w>W+40||sideHit(o,nx,nx+o.w,o.y,o.y+o.h))continue;
@@ -1916,11 +1917,13 @@ function settle(){
  E.forEach(c=>{if(c.dead||c.k!=='c')return;E.forEach(o=>{if(!o.dead&&o!==c&&o.hp<o.max&&Math.hypot(o.x-c.x,o.y-c.y)<170){o.hp=Math.min(o.max,o.hp+3);FX.push({heal:1,x:o.x,y:o.y-o.r,l:40});callout(o.x,o.y-o.r-20,'+3','#2fb36b')}})});
  toggleRB();
  hpMark=hpSum();state='aim';if(!ST[st].free&&used[cur])cur=used.indexOf(0);
- renderTray();updHud();$('dock').classList.remove('off');
+ renderTray();updHud();$('dock').classList.remove('off');deadCue();
 }
+/* 76・77面：残りの グミ（あみを 通れない物だけ）では もう 勝てない形で 落ち着いたら、やり直しを 光らせて 起きた事を ひとこと。撃つのは 止めない。76=荷物が 落ちて 敵が のこった、77=ボムが なくなって 敵が のこった（計算で 勝ち 0） */
+function deadCue(){const s=ST[st],h=t=>B.some(b=>t(b)&&!b.dead),m=VS?'':s.ld&&!h(b=>b.rope)?'荷物は\u00a0もう\u00a0落ちた。グミは あみを 通れないよ':s.hl&&!h(b=>b.t==='x')?'ボムは\u00a0もう\u00a0ない。グミは あみを 通れないよ':'',c=$('bRe').classList;if(!m||c.contains('dz'))return;c.add('dz');hint(m,4500)}
 const starSvg=on=>`<svg viewBox="0 0 24 24"><use href="#s${on?1:0}"/></svg>`;
 function result(win){
- state='result';cueOff();$('dock').classList.add('off');$('clue').classList.remove('on');$('resRow').classList.remove('again');
+ state='result';cueOff();$('bRe').classList.remove('dz');$('dock').classList.add('off');$('clue').classList.remove('on');$('resRow').classList.remove('again');
  if(VS){if(VS.mode==='coop')coopFinish(win);else vsFinish(win);return}
  const s=ST[st],rest=used.filter(u=>!u).length;
  const nUsed=bag.length-rest,par=s.free?0:parOf(st);

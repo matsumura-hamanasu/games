@@ -168,7 +168,9 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stro
 #bBack>*{pointer-events:none}
 #bBack.wait{transform:translateY(5px);box-shadow:0 2px 0 #ecc8d7;color:var(--sub);font-size:.9rem}
 #bBack.wait .i{display:none}
-.plus b,.plus small{display:block;line-height:1.35;white-space:nowrap}.plus small{font-size:.8rem;color:var(--sub)}
+.plus b,.plus small{display:block;line-height:1.35;white-space:nowrap}.plus small{font-size:.8rem;color:#7a4a3a}
+/* ＋2手: うれしい話なので うすい金。主ボタン（ピンク）より 静かに */
+.btn2.plus{background:#ffeeb5;box-shadow:0 6px 0 #ecc765}.btn2.plus:active{box-shadow:0 1px 0 #ecc765}
 @media(max-width:350px){.duo>button{font-size:.95rem}#bBack.wait{font-size:.85rem}}
 @media(max-height:420px){.duo{margin-top:10px}.duo+.row{margin-top:10px}.duo>button{min-height:52px}.duo+.row .btn2{min-height:48px}}
 .sq{width:62px;min-height:62px;flex:none;border-radius:31px;background:var(--surf2);box-shadow:0 6px 0 #ecc8d7;display:grid;place-items:center;transition:transform .08s var(--ease),box-shadow .08s var(--ease)}
@@ -1235,7 +1237,8 @@ const WHY={t:null,key:null,url:null,w:null,res:new Map(),
  stop(){clearTimeout(this.T);if(this.w)this.w.terminate();this.w=null},
  // 手数が足りない時は 数で言う。言う数は1つだけ: した後に いる手数 − した後の のこり手数。
  // 「あと2手」を足した後で、足す前の手が原因の時は「その時の のこり」が画面で見た数とちがうので 数は言わない。つじつまが合わない時も言わない
- say(n,r){const x=this.nums(n,r),h=n>1?`${n}手まえの 手で `:'さっきの 手で ';if(x)return h.replace(' ','')+`${x.b-x.R}手 たりなくなった`;
+ say(n,r){if(!n)return 'はじめの 1手で '+(r.k==='never'?'ぜんぶは くっつかなくなった':'とけなくなった');// n=0: 面の はじめから見ている時（seeFirst）。数は 今の盤の話に読めるので 言わない
+  const x=this.nums(n,r),h=n>1?`${n}手まえの 手で `:'さっきの 手で '; if(x)return h.replace(' ','')+`${x.b-x.R}手 たりなくなった`;
   return h+(r.k==='never'?'もう ぜんぶは くっつかない':r.k==='few'?'遠まわりに。手数が たりない':'とけなくなった')},
  nums(n,r){const at=GB.hist.length-n+1,R=lim()-at;return r.k==='few'&&r.a>0&&r.a<=R+1&&r.b>R&&!(n>1&&G.extra&&at<=lim()-2)?{a:r.a,b:r.b,R}:null}};
 // はなれている同じ色: 色ごとに かたまりを 近い順にむすぶ（かたまりの数−1本）
@@ -1247,16 +1250,24 @@ function sadSay(show){if(GB.anim)return;if(!show||!FIT.known()||FIT.back()<1){if
  clearTimeout(WHY.t);if(WHY.key!==B)WHY.t=setTimeout(()=>showCause(),450)}// 同じ原因を ひとりでに見せるのは1回だけ
 function showCause(tap){const y=GB.sad,c=GB.cur,ok=()=>GB.sad===y&&y&&y.c===c&&GB.cur===c&&!GB.anim&&!GB.rw&&GB.arrow==null&&scr==='game'&&!G.over&&!$('scrim').classList.contains('on')&&!$('bHint').classList.contains('ask');
  if(!ok())return false;const{n,A,B}=cause();WHY.why(A,B,r=>{if(!ok()||ptr)return;WHY.key=B;if(n>1||tap)GB.replay(A,B);tip(WHY.say(n,r),n>1||tap?4600:3800)});return true}
-GB.o.onPoke=()=>{if(!GB.sad||GB.sad.c!==GB.cur)return false;if(performance.now()-(GB.rpT||-1e9)<450)return true;ptr=null;return showCause(true)};
+// ---------- はじめの 1手を 見る ----------
+// 負けの紙で「はじめの形でしか とけない」と言い切れた時の左のボタン。1手もどしても すぐ また手づまりなので、面を はじめから出し直して（やり直しと同じ）、その盤の上で 自分がうった1手目を1回見せる。
+// 見せている間も 終わった後も ふつうの はじめの盤。振れば そのまま始まる（行き止まりが無い）。1手うつまでは 盤のタップで もう一度見られる。どう動かせばよかったかは言わない
+const again=()=>G.daily?startLevel(0,G.daily):startLevel(G.i);
+const missOk=m=>G.miss===m&&!!m&&!GB.hist.length&&!GB.busy()&&!GB.rw&&GB.arrow==null&&scr==='game'&&!G.over&&!$('scrim').classList.contains('on')&&!$('bHint').classList.contains('ask');
+function seeFirst(){const A=GB.hist[0],B=GB.hist[1]||GB.cur;closeSheet(true);again();const m=G.miss={A,B,say:'',on:false};
+ WHY.why(A,B,r=>{if(G.miss!==m)return;m.say=WHY.say(0,r);if(m.on&&missOk(m))tip(m.say,4600)});setTimeout(()=>showFirst(m),RM?60:450)}
+function showFirst(m){if(!missOk(m))return false;m.on=true;if(ptr)return false;hideHand();if(!GB.replay(m.A,m.B))return false;GB.rp.first=true;if(m.say)tip(m.say,4600);return true}
+GB.o.onPoke=()=>{if(missOk(G.miss)){if(performance.now()-(GB.rpT||-1e9)<450)return true;ptr=null;return showFirst(G.miss)}if(!GB.sad||GB.sad.c!==GB.cur)return false;if(performance.now()-(GB.rpT||-1e9)<450)return true;ptr=null;return showCause(true)};
 // 盤の下の ふちの小さい札（#past）: 前の手を見せている間は「○手まえの 手を 見せています」、手づまりの間は「タップで もう一度 見る」。
 // 上の目標（色ごとの数・のこり手数）も、見せている間は その時の数にして 色をかえる。毎コマ GB.rp から決めるので、振る・もどす・面を出る・画面を回す のどれでも 残らない
 let pastK='',pastH='',pastP='';
 function pastSync(){const e=$('past');if(scr!=='game'||!G||!GB.cur){if(pastK){pastK='';e.className=''}return}
- const w=GB.rp,y=GB.sad,live=y&&y.c===GB.cur&&!G.over&&!GB.anim&&!GB.rw,idle=!w&&live&&GB.arrow==null&&WHY.key&&!$('bHint').classList.contains('ask')&&WHY.key===cause().B;
- const k=w?'on '+(y?y.n:1):idle?'idle '+y.n:'';
- if(k!==pastK){pastK=k;pastP='';if(k)e.innerHTML=w?`<i></i>${y&&y.n>1?y.n+'手まえの':'さっきの'} 手を 見せています`:`<i></i>盤を タップで ${y.n>1?'もう一度':'さっきの手を'} 見る`;e.className=w?'on':idle?'idle':'';$('goal').classList.toggle('past',!!w)}
+ const w=GB.rp,y=GB.sad,live=y&&y.c===GB.cur&&!G.over&&!GB.anim&&!GB.rw,ms=!w&&missOk(G.miss)&&G.miss.on,idle=ms||!w&&live&&GB.arrow==null&&WHY.key&&!$('bHint').classList.contains('ask')&&WHY.key===cause().B;
+ const k=w?'on '+(w.first?0:y?y.n:1):idle?'idle '+(ms?0:y.n):'';
+ if(k!==pastK){pastK=k;pastP='';if(k)e.innerHTML=w?`<i></i>${w.first?'はじめの 1手を':(y&&y.n>1?y.n+'手まえの':'さっきの')+' 手を'} 見せています`:`<i></i>盤を タップで ${ms||y.n>1?'もう一度':'さっきの手を'} 見る`;e.className=w?'on':idle?'idle':'';$('goal').classList.toggle('past',!!w)}
  if(k)pastPos();
- const u=w&&y?GB.hist.length-y.n+(GB.rpK()>0?1:0):-1,F=w?GB.shown():null,h=w?u+' '+F.list.map(c=>c.col).join(''):'';
+ const u=w&&(w.first||y)?(w.first?0:GB.hist.length-y.n)+(GB.rpK()>0?1:0):-1,F=w?GB.shown():null,h=w?u+' '+F.list.map(c=>c.col).join(''):'';
  if(h!==pastH){pastH=h;chipPut(colCount(F||GB.cur));$('mvN').textContent=Math.max(0,lim()-(w?u:G.used))}}
 // 場所: 盤の下のふち。下が せまい横画面では 左の言葉の下
 function pastPos(){const e=$('past'),st=$('stage'),m=GB.s*.22,side=!!$('toast').style.left&&innerWidth>innerHeight,k=[side,GB.ox,GB.oy,GB.s,GB.H,st.clientHeight,st.clientWidth].join();if(k===pastP)return;pastP=k;
@@ -1269,7 +1280,7 @@ const flyEnd=()=>document.querySelectorAll('.fly').forEach(e=>e.remove());
 GB.o.onDye=(i,c)=>{if(RM||document.querySelectorAll('.fly').length>1)return;const t=$('cols').querySelector(`[data-c="${c}"] canvas`)||$('cols'),q=t.getBoundingClientRect(),r=$('cv').getBoundingClientRect(),e=document.createElement('canvas');e.width=e.height=52;e.className='fly';miniGum(e,c);document.body.append(e);
  const x0=r.left+GB.ox+(i%GB.W+.5)*GB.s-13,y0=r.top+GB.oy+((i/GB.W|0)+.5)*GB.s-13,x1=q.left+q.width/2-13,y1=q.top+q.height/2-13,P=(u,k)=>`translate(${x0+(x1-x0)*u*u}px,${y0+(y1-y0)*u}px) scale(${k})`;
  e.animate([{transform:P(0,.5)},{transform:P(.12,1.35),offset:.25},{transform:P(.6,1.15),offset:.65},{transform:P(1,.9)}],{duration:460,fill:'forwards',easing:'cubic-bezier(.4,0,.7,1)'}).onfinish=()=>{if(!e.isConnected)return;e.remove();const d=$('cols').querySelector(`[data-c="${c}"]`);if(d&&scr==='game')d.animate([{transform:'scale(1)'},{transform:'scale(1.22)',offset:.35},{transform:'scale(1)'}],{duration:260})}};
-GB.o.onStart=()=>{flyEnd();G.used++;hideHand();hintAsk(false);tipOff();nogoOff();hud();FIT.moved()};
+GB.o.onStart=()=>{G.miss=null;flyEnd();G.used++;hideHand();hintAsk(false);tipOff();nogoOff();hud();FIT.moved()};
 GB.o.onRefuse=()=>toast(NOGO);
 GB.o.onSettle=a=>{G.setT=performance.now();G.joy=groupsLeft(GB.cur.g,GB.W,GB.H)<groupsLeft(a.F[0].g,GB.W,GB.H)?GB.cur:null;hud.dy=a.F.some(f=>f.ev&&f.ev.some(e=>e.t==='pow'));noteDid(a);hud();if(G.over)return;const g=G;// やりなおし・もどるで面が変わっていたら 前の結果は出さない
  if(solved(GB.cur.g,GB.W,GB.H)){G.over=true;G.first=!(SV.stars[G.i]|0);keepStars();setTimeout(()=>{if(G===g)win()},RM?100:380);cheer(a,!G.daily&&G.i%10===9);return}
@@ -1317,7 +1328,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)
 function press(b){AU.init();const a=b.dataset.a;SFX.tap();
  ({play:()=>startLevel(nextLevel()),map:()=>go('map'),home:()=>go('home'),back:()=>{closeSheet(true);G.daily?go('home'):go('map')},set:openSettings,daily:startDaily,
   undo:()=>{if($('scrim').classList.contains('on')||!GB.hist.length||performance.now()<(G.backT||0))return;if(G.over){if(!G.loseT)return;clearTimeout(G.loseT);G.loseT=0;G.over=false}hintAsk(false);flyEnd();if(GB.undo()){G.used=Math.max(0,G.used-1);hud();FIT.poke();tipUndo()}},
-  hint:doHint,retry:()=>{closeSheet(true);G.daily?startLevel(0,G.daily):startLevel(G.i)},
+  hint:doHint,retry:()=>{closeSheet(true);again()},
   next:()=>{closeSheet(true);if(G.daily){go('home');return}const n=G.i+1;if(n<LV.length)startLevel(n);else go('map')},
   more:()=>{closeSheet(true);G.backing=null;G.extra+=2;G.over=false;G.capped=true;hud();FIT.poke();toast('あと2手 がんばろう！')},
   close:()=>closeSheet(),undoLose:undoLose})[a]?.()}
@@ -1522,6 +1533,7 @@ function winWorld(st){const g=G,w=G.L.w,fin=G.i===LV.length-1,nx=WORLDS[(G.i/10|
  p.sheetT=setTimeout(p.show,RM?100:700)}
 // 手数ぎれ: 「もどす」は まだ解ける最後の形まで1回で。何手かを紙に書く（1手だけなら いつもの形）。「＋2手」は あと2手以内でとける時だけ（出るわけ「あと○手で とける！」を ボタンの中に書く。面ごとに1回だけ）
 // 解けるのが はじめの形だけの時（負けの 3〜4割。周125）: そこまで もどすのは「はじめから」と同じか それより損（ヒント・＋2手の★の上限が 残る）なので、「はじめから」を主役にして、左は「1手 もどす」（自分で たどりたい人の道）。ボタンの場所と主役の色は 出た時のまま
+const EYE='<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>';
 const UNDO='<svg class="i" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg>';
 // 見出しは 紙を出す時に分かっている事だけで決め、後から変えない（計算がまだなら「またチャレンジ！」）。
 // 「おしい！」= あと1回くっつけば そろう形で、もどすのも3手まで（負け764回の表: 4手は 面のほぼ半分をやり直す。3色のこりは ほとんどが5手以上もどる）。
@@ -1531,13 +1543,13 @@ const farBack=(n,u)=>n>=u*.8;
 function loseWord(more,n,u){const k=Object.values(colCount()).reduce((s,n)=>s+n-1,0);const near=n>0&&!farBack(n,u);return near&&k<=1&&n<=3?'おしい！':more||(near&&k<=2&&n<=4)?'もうすこし！':'またチャレンジ！'}
 // 押している最中に中身が入れかわると click が消えるので、字だけ書きかえる
 function backSay(t){const b=$('bBack');b.setAttribute('aria-label',t);b.lastElementChild.textContent=t}
-// もどす先が はじめの形か
+// もどす先が はじめの形か＝1手目をうった形では もう のこり手数で とけない（FIT.good=0・bad=1）
 const toTop=n=>n>1&&n===GB.hist.length;
 function lose(){const g=G,m2=G.extra?null:fit(GB.T,GB.W,GB.H,GB.cur.g,2),more=!!m2;let back=-1,open=false,mine=null;g.backing=null;SFX.lose();vib(40);for(const id in GB.vis)GB.vis[id].no=1.2;
- // 答えが届いたら 下の言葉と「もどす」の字・ボタンの色だけ変える（見出しと ボタンの場所は そのまま）。もどすと解ける時は「もどす」が主役（はじめの形まで もどる時だけは「はじめから」。下のボタンが 言っていた事と同じ。周117まで 8割以上もどる時は「はじめから」と言っていて 話がちがった）
+ // 答えが届いたら 下の言葉と「もどす」の字・ボタンの色だけ変える（見出しと ボタンの場所は そのまま）。もどすと解ける時は「もどす」が主役（はじめの形まで もどる時だけは「はじめから」。左は「その手を 見る」＝seeFirst。周117まで 8割以上もどる時は「はじめから」と言っていて 話がちがった）
  const tell=()=>{const b=$('bBack');if(G!==g||!b||b!==mine||g.backing)return;const n=back,top=toTop(n),push=n>0&&!top;
-  if(n>0)backSay((top?1:n)+'手 もどす');
-  $('loseTx').textContent=n<1?'はじめから やってみよう。':top?'はじめからなら とけるよ。':`${n}手 まえなら まだ とけたよ。`;
+  if(top){b.firstElementChild.innerHTML=EYE;backSay('その手を 見る');b.setAttribute('aria-label','はじめの 1手を 見る')}else if(n>0)backSay(n+'手 もどす');
+  $('loseTx').textContent=n<1?'はじめから やってみよう。':top?'はじめの 1手で とけなくなっていたよ。':`${n}手 まえなら まだ とけたよ。`;
   b.className=push?'btn':'btn2';$('bAgain').className=push?'btn2':'btn'};
  FIT.ask(false,()=>{if(G!==g)return;back=FIT.back();if(open)tell()});
  openSheet(`<div class="ribbon">手数ぎれ</div><h2>${loseWord(more,back,g.used)}</h2><p>まだ くっついて いない グミ</p><div class="left">${chips(Object.fromEntries(Object.entries(colCount()).filter(e=>e[1]>1)))}</div><p><span id="loseTx">さいたんは ${G.L.opt}手だよ。</span></p>
@@ -1549,7 +1561,7 @@ function lose(){const g=G,m2=G.extra?null:fit(GB.T,GB.W,GB.H,GB.cur.g,2),more=!!
 // 続きの計算は裏で進み、下の「もどす」が いつもの言葉で受け持つ
 const BACKMS=2200;
 function undoLose(){const g=G;if(!g.over||g.backing)return;const k=g.backing={},b=$('bBack');// k=この1回の押し。紙が変わった・別の道を選んだ後に 古い返事が来ても 何もしない
- const go=late=>{if(g.backing!==k)return;clearTimeout(k.t);g.backing=null;if(G!==g||!g.over||!b||$('bBack')!==b)return;const n=late?Math.max(1,FIT.sync()-FIT.bad+1):!k.t&&toTop(FIT.back())?1:Math.max(1,FIT.back());closeSheet(true);g.over=false;g.backT=performance.now()+(k.t?900:450);// 紙のボタンの2度押しが 下の「もどす」に落ちないように（待った時は その間の連打の分も長く）
+ const go=late=>{if(g.backing!==k)return;clearTimeout(k.t);g.backing=null;if(G!==g||!g.over||!b||$('bBack')!==b)return;if(!late&&toTop(FIT.back()))return seeFirst();const n=late?Math.max(1,FIT.sync()-FIT.bad+1):Math.max(1,FIT.back());closeSheet(true);g.over=false;g.backT=performance.now()+(k.t?900:450);// 紙のボタンの2度押しが 下の「もどす」に落ちないように（待った時は その間の連打の分も長く）
   const w=GB.rewind(n);if(w)g.used-=n;hud();if(GB.rw)GB.o.onRewind(n);FIT.poke();if(k.t&&w)toast(`${n}手 もどしたよ。${late?'ここから ためしてみてね':'ここからなら とけるよ'}`,2600)};
  FIT.ask(false,()=>go());
  // まだ答えがない: 押せたことを すぐ見せる（待つ間も「はじめから」は押せる）

@@ -4958,46 +4958,61 @@ const _go32=gameOver;gameOver=function(...a){glClr();return _go32(...a);};
 window.__GL={GL,E:GLE};
 /* ================= 33: ショットガンのベアは、撃つ前に「ガシャッ」とふんばる（周124） =================
    「98→66→33→0」は、撃つ間が2〜3秒あって game23 の上限（2秒で45）に1発ずつしか入らず、へらされていなかった。ダメージも上限も変えず、撃つ前の構えを付ける。
-   ・自分をねらうショットガンのベアは、本物の発射の SGB.lead 秒前に構える（ポンプの音・しずんで、撃つ直前に足を止める・だいだい色に光る。画面の外なら その向きのふちに 2つの銃口の印）。構えて SGB.min 秒たつまでは撃たない。次の弾までの間（1.2〜1.9秒）の中で構えるので、撃つ速さは ほぼ前のまま
+   ・自分をねらうショットガンのベアは、本物の発射の SGB.lead 秒前に構える（ポンプの音・しずんで、撃つ直前に足を止める・だいだい色に光る。画面の外なら その向きのふちに こちらを向いたショットガンの印）。構えて SGB.min 秒たつまでは撃たない。次の弾までの間（1.2〜1.9秒）の中で構えるので、撃つ速さは ほぼ前のまま
    ・ねらいは撃つ SGB.lag 秒前の場所で止まる。横へ動いている人は散弾の一部だけ当たる。立つ人・まっすぐ近づく人は今までどおり
+   ・動きを変えた人（周128）: 構えた時の速さのまま進む「影の体」を持ち、人の速さが急に SGB.dv m/秒 以上変わったら（反対へ・歩き出し・止まる・折れて曲がる・加速）または とんだら、影の方をねらう＝構えの後の動きには ついて来ない。変えていない人（立つ・同じ向き・同じ曲がり方で円を回る）には今までどおり。構えた時もう空中の人も今までどおり（とび続けても得をしない）。歩く速さで間に合うよう、構えを .45→.66秒に
    ・見通しが SGB.gone 秒切れたら構えをやめる。続けて2回 撃たずにやめたら しばらく構えない（撃ちもしない）
    ひとりの試合だけ（nwSolo）。チーム・協力・チャレンジ・カートは今までどおり。乱数は使わない */
-const SGB={on:true,lead:.45,min:.4,max:1.2,gone:.2,lag:.09,foot:.15,n:0,off:0,shot:0,rec:null};
+const SGB={on:true,lead:.66,min:.6,max:1.35,gone:.2,lag:.09,foot:.15,n:0,off:0,shot:0,dv:1.2,pel:3,ev:[],hx:0,hz:0,jw:1.3,dq:null,rec:null};
 const sgOff=b=>{b.ai.sg=null;SGB.off++;const m=b.ai.sm||(b.ai.sm={n:0,t:0});if(gameT-m.t>12)m.n=0;m.n++;m.t=gameT;if(SGB.rec)SGB.rec('off',b);};
-const sgClr=()=>{for(const b of BOTS){if(b.ai.sg){b.m.emissive.copy(b.m.color).multiplyScalar(.25);b.inner.scale.set(1,1,1);}b.ai.sg=b.ai.sm=null;}for(const e of SGE)e.style.display='none';};
-function sgStep(b){const ai=b.ai,g=curGun(b),q=ai.sg;
+const sgClr=()=>{SGB.dq=null;SGB.ev.length=0;SGB.hx=SGB.hz=0;for(const b of BOTS){if(b.ai.sg){b.m.emissive.copy(b.m.color).multiplyScalar(.25);b.inner.scale.set(1,1,1);}b.ai.sg=b.ai.sm=null;}for(const e of SGE)e.style.display='none';};
+// 人が動きを急に変えたか: 今の速さと、それを .15秒おくれで追う速さ(hx,hz)の差で見る（反対へ・歩き出し・止まる は大きい。円を回る・ゆるく曲がる は小さい＝変えていない）
+// 小きざみな反転を続けている人（構えの前 SGB.jw 秒に2回以上）は「構えを見て変えた」ではない＝今までどおり今の体をねらう（その場でゆれるだけで弾が来なくなるのを防ぐ）
+function sgTr(dt){const e=SGB.ev,l=e.length?gameT-e[e.length-1]:9;if(l<.14){SGB.hx=P.vx;SGB.hz=P.vz;return;}
+  const k=Math.min(1,dt/.15);SGB.hx+=(P.vx-SGB.hx)*k;SGB.hz+=(P.vz-SGB.hz)*k;if(Math.hypot(P.vx-SGB.hx,P.vz-SGB.hz)>Math.max(SGB.dv,.3*Math.hypot(SGB.hx,SGB.hz))){e.push(gameT);if(e.length>4)e.shift();}}
+const sgJit=()=>SGB.ev.filter(t=>gameT-t<SGB.jw).length>1;
+function sgCh(q,dt){if(q.ch||q.air||q.jt)return;if(P.y>P.gy+.25){q.ch=true;return;}if(gameT-q.t<=.1){q.hx=P.vx;q.hz=P.vz;return;}
+  const k=Math.min(1,dt/.15);q.hx+=(P.vx-q.hx)*k;q.hz+=(P.vz-q.hz)*k;q.ch=Math.hypot(P.vx-q.hx,P.vz-q.hz)>Math.max(SGB.dv,.3*Math.hypot(q.hx,q.hz));}
+function sgStep(b,dt){const ai=b.ai,g=curGun(b),q=ai.sg;
   if(!SGB.on||!g||g.t!='shotgun'||ai.tgt!==P||!ai.vis||b.car||b.kb||b.hop||b.phase!='ground'||P.phase!='ground'||!nwSolo()||!P.alive||g.mag<=0){if(q)sgOff(b);return;}
   const dx=P.x-b.x,dz=P.z-b.z,d=Math.hypot(dx,dz);let e=Math.max(ai.react,ai.fireCd,ai.rel||0,ai.heal||0);if(wsHold(b,d))e=Math.max(e,WNG.hold-gameT);
   if(!q){const m=ai.sm;if(m&&m.n>1&&gameT-m.t<Math.min(4,m.n))return;
     let a=Math.atan2(dx,dz)-b.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));if(e>SGB.lead||Math.abs(a)>.35||d>=WP.shotgun.range||!glSee(b))return;
-    ai.sg={t:gameT,end:Math.max(SGB.min,e),see:gameT,lk:gameT,lx:null,lz:0};SGB.n++;if(SGB.rec)SGB.rec('on',b);
+    ai.sg={t:gameT,end:Math.max(SGB.min,e),see:gameT,lk:gameT,lx:null,lz:0,hx:P.vx,hz:P.vz,air:P.y>P.gy+.25,jt:sgJit(),ch:false,ix:P.vx,iz:P.vz,sh:{x:P.x,y:P.y,z:P.z,cr:P.cr,vx:P.vx,vz:P.vz,isP:true,bump:0,no:false}};SGB.n++;if(SGB.rec)SGB.rec('on',b);
     const k=Math.min(d,6)/(d||1);soundAt('pump',P.x-dx*k,P.z-dz*k,1.3);if(d<14)vib(8);glStay(b);return;}
+  glShad(q,dt||0);sgCh(q,dt||0);
   ai.think=Math.max(ai.think,.09);if(gameT-q.t>=q.end-SGB.foot){ai.path.length=0;ai.gk='';}   // 考えは変えない。足を止めるのは撃つ直前だけ（ずっと止めると 離れなくなり、立つ人に前より強くなった）
   if(q.lx==null&&gameT-q.t>=q.end-SGB.lag){q.lx=P.x;q.lz=P.z;}
   if(gameT-q.lk>.045){q.lk=gameT;if(glSee(b)){q.see=gameT;glStay(b);}}   // 行く先で見通しが切れるなら、その手前で止まる（game32.js）
   if(gameT-q.see>SGB.gone||gameT-q.t>SGB.max||e>SGB.lead+.4)sgOff(b);}
 // game4.js botStep から
 const sgHold=(b,g)=>{if(!SGB.on||g.t!='shotgun'||!nwSolo())return false;const q=b.ai.sg;return !q||gameT-q.t<q.end||q.see<q.lk;};
-const sgAim=b=>{const q=b.ai.sg;return q&&q.lx!=null?[q.lx-P.x,0,q.lz-P.z]:[0,0,0];};
-function sgShot(b){if(b.ai.sg){b.ai.sg=b.ai.sm=null;SGB.shot++;if(SGB.rec)SGB.rec('shot',b);}}
-const _bs33=botStep;botStep=function(b,dt){if(b.ai&&(b.ai.sg||b.cur))sgStep(b);const r=_bs33(b,dt),q=b.ai&&b.ai.sg;
+const sgAim=b=>{const q=b.ai.sg;if(q&&q.ch&&(q.sh.x-b.x)*(P.x-b.x)+(q.sh.z-b.z)*(P.z-b.z)<.5*Math.hypot(q.sh.x-b.x,q.sh.z-b.z)*Math.hypot(P.x-b.x,P.z-b.z))q.ch=false;   // 影と60度をこえてずれたら（すぐ近く・階段）今の体の方へ
+  if(q&&q.ch){const s=q.sh,k=s.no?0:SGB.lag;return[s.x-s.vx*k-P.x,P.y>P.gy+.25?P.gy-P.y:0,s.z-s.vz*k-P.z];}return q&&q.lx!=null?[q.lx-P.x,0,q.lz-P.z]:[0,0,0];};
+function sgShot(b){const q=b.ai.sg;SGB.dq=null;if(q){if(q.ch&&!WNG.w)SGB.dq={b,o:sgAim(b),sh:q.sh};b.ai.sg=b.ai.sm=null;SGB.shot++;if(SGB.rec)SGB.rec('shot',b);}}
+const _bs33=botStep;botStep=function(b,dt){if(b.ai&&(b.ai.sg||b.cur))sgStep(b,dt);const r=_bs33(b,dt),q=b.ai&&b.ai.sg;
   if(q&&b.alive){const u=Math.min(1,(gameT-q.t)/q.end),k=RM?.5:u<.25?u*4:1-.25*(u-.25);b.inner.scale.set(1+.2*k,1-.24*k,1+.2*k);   // すっとしずんで こらえる
     if(b.fl<=0)b.m.emissive.setHex(0xff7a00).multiplyScalar(.35+.55*(RM?.6:u<.2?1:u));}return r;};
-/* --- 画面の外の印: 2つの銃口 --- */
+// よけた: 今の体には1つぶも当たらず、動きを変えなければ（影の体に）SGB.pel つぶ以上 当たっていた時だけ、game32.js の「ひらり！」
+const _f033=fireShot0;fireShot0=function(a,dirs,g){const q=SGB.dq;SGB.dq=null;const ok=q&&q.b===a&&g.t=='shotgun'&&sgDod(a,dirs,q),h=P.hp,r=_f033(a,dirs,g);
+  if(ok&&P.alive&&P.hp>=h){const x=q.sh.x-a.x,z=q.sh.z-a.z,l=Math.hypot(x,z)||1;glDid(a,[x/l,0,z/l]);}return r;};
+function sgDod(a,dirs,q){const s=q.sh;if(s.no||!nwSolo()||P.on||P.pvx||P.pvz||gameT<(P.kbT||0)+.5)return false;const x=a.x,y=eyeY(a),z=a.z,h=hitbox(s);let n=0;
+  for(const d of dirs){const r=hitscan(a,x,y,z,d[0],d[1],d[2],WP.shotgun.range);if(r.a===P)return false;for(const i of[0,4]){const t=raySph(x,y,z,d[0],d[1],d[2],h[i],h[i+1],h[i+2],h[i+3]-.03);if(t>=0&&t<r.t){n++;break;}}}return n>=SGB.pel;}
+/* --- 画面の外の印: 横から見たショットガン。銃口は画面のまん中（自分）の方を向き（立てすぎると銃に見えないので 50度まで）、先に散弾のつぶ。とげとげの赤い札にのせる（周128。丸2つは 目・ボタンに、銃だけの絵は「落ちている銃」に見えた） --- */
 const SGW=document.createElement('div');SGW.id='sgw';SGW.setAttribute('aria-hidden','true');
-SGW.innerHTML='<svg viewBox="-32 -32 64 64"><rect x="-27" y="-16" width="54" height="32" rx="16"/><circle cx="-12" r="9"/><circle cx="12" r="9"/></svg>'.repeat(3);
+SGW.innerHTML='<svg viewBox="-32 -32 64 64"><path class="w" d="M31.0 0.0L22.7 6.1L26.8 15.5L16.6 16.6L15.5 26.8L6.1 22.7L0.0 31.0L-6.1 22.7L-15.5 26.8L-16.6 16.6L-26.8 15.5L-22.7 6.1L-31.0 0.0L-22.7 -6.1L-26.8 -15.5L-16.6 -16.6L-15.5 -26.8L-6.1 -22.7L-0.0 -31.0L6.1 -22.7L15.5 -26.8L16.6 -16.6L26.8 -15.5L22.7 -6.1Z"/><g><path class="b" d="M-32-3-17-8H19V2H-6L-10 11H-16L-14 3-20 2-31 9Z"/><path class="k" d="M-12-3H19M-6 2-5 6H-10"/><rect class="p" x="-1" y="0" width="12" height="6" rx="2"/><path class="m" d="M19-9V3"/><path class="s" d="M26-3h.1M29-11h.1M29 5h.1"/></g></svg>'.repeat(3);
 $('hud').insertBefore(SGW,HBO);const SGE=[...SGW.children];for(const e of SGE)e.style.display='none';
-{const st=document.createElement('style');st.textContent='#sgw,#sgw svg{position:absolute;left:0;top:0;pointer-events:none}#sgw svg{width:64px;height:64px;margin:-32px;overflow:visible}#sgw rect{fill:#f29e00;stroke:#fff;stroke-width:4;filter:drop-shadow(0 0 2px #4a0f2a)}#sgw circle{fill:#3a1020;stroke:#fff;stroke-width:2.5}body.kcm #sgw,body.spec #sgw{display:none}';document.head.appendChild(st);}
+{const st=document.createElement('style');st.textContent='#sgw,#sgw svg{position:absolute;left:0;top:0;pointer-events:none}#sgw svg{width:64px;height:64px;margin:-32px;overflow:visible}#sgw svg{filter:drop-shadow(0 0 1.5px #3a1020) drop-shadow(0 0 1.5px #3a1020)}#sgw .w{fill:#d8102f;stroke:#fff;stroke-width:2.5;stroke-linejoin:round}#sgw .b{fill:#fff}#sgw .k{fill:none;stroke:#3a1020;stroke-width:2}#sgw .p{fill:#3a1020}#sgw .m{stroke:#3a1020;stroke-width:4}#sgw .s{fill:none;stroke:#ffd83a;stroke-width:6;stroke-linecap:round}body.kcm #sgw,body.spec #sgw{display:none}';document.head.appendChild(st);}
 function sgDraw(){let n=0;const on=state=='play'&&P.alive&&P.phase=='ground';
   for(const b of BOTS){const q=b.ai.sg;if(!q)continue;if(!b.alive){b.ai.sg=null;continue;}if(!on||n>2||q.see<q.lk)continue;
     if(!n)cam.updateMatrixWorld();if(tkPos(b.x,b.y+.8,b.z).on)continue;
-    const W=VW(),H=VH(),g=hbAng(b.x,b.z),sx=Math.sin(g),sy=-Math.cos(g),m=34,k=Math.min((W/2-m)/Math.max(1e-6,Math.abs(sx)),(H/2-m)/Math.max(1e-6,Math.abs(sy)));let x=W/2+sx*k,y=H/2+sy*k;const lo=H>W?H*.36:122;if(y<lo&&Math.abs(g)>.3){y=lo;x=sx<0?m:W-m;}   // 前の方の画面の外は、横のふち（上の体力・嵐・地図にのせない）
+    const W=VW(),H=VH(),g=hbAng(b.x,b.z),sx=Math.sin(g),sy=-Math.cos(g),m=44,k=Math.min((W/2-m)/Math.max(1e-6,Math.abs(sx)),(H/2-m)/Math.max(1e-6,Math.abs(sy)));let x=W/2+sx*k,y=H/2+sy*k;const lo=H>W?H*.36:122;if(y<lo&&Math.abs(g)>.3){y=lo;x=sx<0?m:W-m;}   // 前の方の画面の外は、横のふち（上の体力・嵐・地図にのせない）
     if(H>W){const e=$('slots');if(!e.hidden){const r=e.getBoundingClientRect(),t=r.width>1?(ROT.on?innerWidth-r.right:r.top)-40:H;if(y>t)y=t;}}
     for(const o of GL.box)if(Math.abs((o[0]+o[2])/2-x)<56&&Math.abs((o[1]+o[3])/2-y)<56)y=(o[1]+o[3])/2+(y<H/2?58:-58);   // 光や ほかの印と重ねない
     const u=Math.min(1,(gameT-q.t)/q.end),s=RM?1:u<.2?.5+u*3.5:u<.4?1.2-(u-.2):1+(u-.4)*.25,e=SGE[n++];
-    e.style.display='';e.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${s.toFixed(3)})`;GL.box.push([x-30,y-20,x+30,y+20]);}
+    e.style.display='';e.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${s.toFixed(3)})`;const c=W/2-x,w=H/2-y;e.firstChild.setAttribute('transform',`${c<0?'scale(-1 1) ':''}rotate(${Math.max(-50,Math.min(50,Math.atan2(w,Math.abs(c))*57.3)).toFixed(1)}) scale(.7)`);GL.box.push([x-30,y-26,x+30,y+26]);}
   for(;n<3;n++)if(SGE[n].style.display!='none')SGE[n].style.display='none';}
-const _up33=update;update=function(dt){_up33(dt);sgDraw();};
+const _up33=update;update=function(dt){_up33(dt);if(state=='play')sgTr(dt);sgDraw();};
 const _st33=start;start=function(...a){sgClr();return _st33(...a);};
 const _tt33=toTitle;toTitle=function(...a){const r=_tt33(...a);sgClr();return r;};
 const _go33=gameOver;gameOver=function(...a){sgClr();return _go33(...a);};

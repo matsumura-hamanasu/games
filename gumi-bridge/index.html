@@ -230,7 +230,7 @@ body{font-variant-numeric:tabular-nums}
 #roadL{position:absolute;left:0;top:20px;height:8px;border-radius:9px;background:#57b531}
 #roadA,#roadB{position:absolute;top:24px;border-radius:50%;box-sizing:border-box;transform:translate(-50%,-50%)}
 #roadA{width:18px;height:18px;background:#fff;border:4px solid #a08672}
-#roadB{width:20px;height:20px;background:#86e05c;border:3px solid var(--ink)}
+#roadB{width:20px;height:20px;background:#86e05c;border:3px solid var(--ink)}#road.big #roadB{background:#ff9a3c}
 #roadT,#roadP{position:absolute;white-space:nowrap}#roadT{top:0;color:var(--ink)}#road.up #roadT{color:#2f7d14}#roadP{top:35px;font-size:13px}
 #roadG svg{display:block;width:22px;height:22px;margin:0 auto 2px}
 #res.brk #rp{font-size:15px;line-height:1.5;margin-bottom:16px}
@@ -1144,7 +1144,9 @@ function result(ok){const used=placed.length;if(mode=='vs'||mode=='coop')return 
  if(!ok){resFit();if(brkShown())brkDraw(brkShown());else if(lastEnd)losDraw(lastEnd)}}
 // ---- how far it got: this run beside the run before, on a small road from the start to the goal ----
 // A gummy only ever walks to the right, so the farthest place it stood on is how much of the way it covered. The road is left out where that
-// would not be true: a sweet left behind it (it has to come through here again), a dead end at a wall, or another gummy than last time.
+// would not be true: a sweet left behind it (it has to come through here again) or a dead end at a wall.
+// Two gummies: at: where each of them got to ([small, big]), and only the same gummy is put beside itself. The run ends when one of them is lost
+// and the other may still be on its way, so of the one that was not lost only good news is told (roadWho).
 let roadLast=null,roadNow=null;
 // What changed since the run before, from recorded facts only. on: the bridges (pairs of pegs) he stood on, met: every bridge any gummy
 // stood on or slid down, put: the bridges that were up, got: the sweets that were taken
@@ -1153,22 +1155,29 @@ function roadTouch(){for(const c of chars(w)){const r=c.gr?c.gr.r:c.steep?c.stee
 function roadFacts(c){const id=r=>{const n=r.nodes;return [pegAt(n[0]),pegAt(n[n.length-1])].sort((a,b)=>a-b).join('-')},ids=l=>[...new Set(l.map(id))].sort(),m=roadM.get(c);
  return {on:ids(m?[...m.on]:[]),met:ids(chars(w).flatMap(q=>[...(roadM.get(q)||{met:[]}).met])),put:Object.fromEntries(placed.map(p=>[[p.a,p.b].sort((a,b)=>a-b).join('-'),p.type])),got:w.candies.flatMap((k,i)=>k.got?[i]:[])}}
 // the words on the road (11 letters at most: on a phone held sideways the road is 169 px): the good news first. 道 only when he left a bridge of the run before for one that no gummy had met then
-function roadWord(a,b){const d=b.x-a.x,n=b.got.length-a.got.length,same=(p,q)=>p.length==q.length&&p.every(v=>q.includes(v)),A=Object.keys(a.put),B=Object.keys(b.put),kind=k=>a.put[k]==b.put[k];
- if(d>30)return n>0?'もっと先へ！ あめも+'+n:'今回はもっと先へ！';
+function roadWord(a,b,who){const d=b.x-a.x,n=b.got.length-a.got.length,same=(p,q)=>p.length==q.length&&p.every(v=>q.includes(v)),A=Object.keys(a.put),B=Object.keys(b.put),kind=k=>a.put[k]==b.put[k];
+ if(d>30&&!(who&&n>0))return n>0?'もっと先へ！ あめも+'+n:who?who+(who.length>3?'は先へ！':'は もっと先へ！'):'今回はもっと先へ！';
  if(n>0)return '前回より あめ'+n+'つ多い！';
- if(d<-30)return '今回はここまで';
+ if(d<-30)return who?who+(who.length>3?'はここまで':'は ここまで'):'今回はここまで';
  if(n<0)return '前回より あめ'+-n+'つ少ない';
  if(!same(a.got,b.got))return '前回と別の あめを取った';
  if(a.on.some(k=>!b.on.includes(k))&&b.on.some(k=>!a.met.includes(k)))return 'ちがう道で、同じあたり';
  if(same(A,B)&&A.every(kind))return '今回も同じあたり';
+ if(!a.met.length&&!b.met.length)return '今回も橋に乗れていない';
  if(b.on.length&&same(a.on,b.on)&&same(a.met,b.met)&&b.met.every(kind))return '通った橋は、前回と同じ';
  return same(A,B)?'グミを変えて同じあたり':'橋を変えて、同じあたり'}
-function roadAt(c){const m=losM.get(c),x=m&&m.far;if(x==null||!(Math.abs(x)<2000)||failWhy=='candy')return null;const y=m.farY+c.R;
- if(w.candies.some(k=>!k.got&&k.x<x+c.R)||w.blocks.some(b=>b.x>x&&b.x-x<c.R+8&&y>b.y+SM.step))return null;
- return {k:tryKey(),S,big:!!c.big,x,...roadFacts(c),f:Math.max(0,Math.min(1,(x-w.chars[c.big?1:0].x0)/Math.max(1,w.goal-w.chars[c.big?1:0].x0)))}}
-function roadShow(ok){const a=roadLast,b=ok?null:roadNow,el=$('road');roadLast=b;roadNow=null;el.hidden=!(a&&b&&a.S===b.S&&a.k==b.k&&a.big==b.big);$('res').classList.toggle('road',!el.hidden);if(el.hidden)return;
- const t=roadWord(a,b),P=v=>Math.round(v*1000)/10,put=(id,v)=>{const s=$(id).style;s.left=P(v)+'%';s.transform=`translateX(${-P(v)}%)`};
- el.classList.toggle('up',b.x-a.x>30||b.got.length>a.got.length);$('roadT').textContent=t;put('roadT',b.f);put('roadP',a.f);$('roadA').style.left=P(a.f)+'%';el.setAttribute('aria-label',t+'。前回とくらべた、スタートからゴールまでの道');
+function roadAt(c){if(failWhy=='candy')return null;return {k:tryKey(),S,big:c.big?1:0,at:chars(w).map(roadPos),...roadFacts(c)}}
+// the foot of the goal is a dead end too, but with two gummies on the way it is told: they were nearly there
+function roadPos(c){const m=losM.get(c),x=m&&m.far;if(x==null||!(Math.abs(x)<2000))return null;const y=m.farY+c.R;
+ if(w.candies.some(k=>!k.got&&k.x<x+c.R)||w.blocks.some((b,i)=>b.x>x&&b.x-x<c.R+8&&y>b.y+SM.step&&!(S.heavy&&i==w.blocks.length-1)))return null;
+ return {x,f:Math.max(0,Math.min(1,(x-c.x0)/Math.max(1,w.goal-c.x0)))}}
+// whose way is told: the gummy that was lost both times. When it was the other one this time: the one lost last time if it got farther now
+// (and the other did not fall back), else the one lost now if it did not get as far as last time. Anything else is not certain: null
+function roadWho(a,b){const d=i=>a.at[i]&&b.at[i]?b.at[i].x-a.at[i].x:null,p=a.big,q=b.big,P=d(p),Q=d(q);if(p==q)return P==null?null:p;if(P==null||Q==null)return null;return Q<-30?q:P>30?p:null}
+function roadShow(ok){let a=roadLast,b=ok?null:roadNow;const el=$('road'),i=a&&b&&a.S===b.S&&a.k==b.k?roadWho(a,b):null;roadLast=b;roadNow=null;el.hidden=i==null;$('res').classList.toggle('road',!el.hidden);if(el.hidden)return;
+ a={...a,...a.at[i]};b={...b,...b.at[i]};
+ const t=roadWord(a,b,S.heavy?i?'大きなグミン':'グミン':''),P=v=>Math.round(v*1000)/10,put=(id,v)=>{const s=$(id).style;s.left=P(v)+'%';s.transform=`translateX(${-P(v)}%)`};
+ el.classList.toggle('big',i==1);el.classList.toggle('up',b.x-a.x>30||b.got.length>a.got.length);$('roadT').textContent=t;put('roadT',b.f);put('roadP',a.f);$('roadA').style.left=P(a.f)+'%';el.setAttribute('aria-label',t+'。前回とくらべた、スタートからゴールまでの道');
  const at=v=>{$('roadB').style.left=P(v)+'%';$('roadL').style.width=P(v)+'%'},sp=Spring(a.f,at);at(a.f);setTimeout(()=>go(sp,b.f,1,.45),RM?0:260)}
 // closing the sheet of a lost run = 橋をなおす (same button, so daily, vs and co-op do their own thing). The way out is the back button of the board
 $('rx').onclick=()=>{if(state=='fail')return $('rb1').onclick();closeOv('res');if((mode=='vs'||mode=='coop')&&mp){view='mp';openMp()}else setTab(mode=='daily'?'daily':'map')};

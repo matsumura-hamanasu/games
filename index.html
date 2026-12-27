@@ -177,6 +177,12 @@ html.hasday:not(.back) .ggfb-fab{top:calc(env(safe-area-inset-top,0px) + 2px)!im
 /* 1枚目は主役のまま少し低く。絵は上下を少しだけ切り、3つの顔は全部残す */
 .fst .g.rec .pic{aspect-ratio:16/5}.fst .g.rec .pic img{object-position:50% 60%}
 .fst .g.rec .tx{padding:9px 14px 11px}}}
+/* 縦のスマホの低いカードだけ、だれが・何を目ざすかが枠に入るように撮った小さい絵（thumb-f.webp、400×344）を使う。
+   枠の比は .87〜1.45。せまい枠で左右が切れるので、残す側を --x で決める。絵を変えたらここも見直す。出す幅は下の <source> と同じ */
+.g .pic picture{display:contents}
+@media (max-width:479px) and (orientation:portrait){
+#list.fst .g.s .pic picture img{top:0;height:100%;object-position:var(--x,50%) 50%}
+.g[data-game=gumi-bridge] picture{--x:95%}.g[data-game=gummy-stick] picture{--x:77%}}
 @media (max-width:389px){.fst .g.s h2{font-size:16px}.fst .g.rec .tags span:nth-child(n+2){display:none}}
 @media (max-width:359px){.fst .g.s h2{font-size:15px}}
 /* 2列の時: 前回のゲームの右に、低いカードを2枚重ねる。低いカードが1枚だけ（.solo）なら、ふつうの形で横に並べる */
@@ -359,9 +365,9 @@ html.hasday:not(.back) .ggfb-fab{top:calc(env(safe-area-inset-top,0px) + 2px)!im
    ステージ数(t と all)は各ゲームの定義の数: ショット=ST(練習場 free を除く) / ファイト=CHS / 橋=STAGES / くっつき=DATA.levels / 脱出=LEVELS。ゲーム側でふやしたらここも直す */
 const G=[
  {p:'gummy-game',n:'グミ・ショット',d:'実在グミの能力で|飛ばして、|ブロックと|おじゃまグミを|くずす。',o:'グミを飛ばして、|ブロックをくずす',t:['192ステージ','部屋で同時対戦'],c:'#ff5f6d',all:192,alt:'紫のグミをパチンコで飛ばす画面'},
- {p:'gummy-fps',n:'グミファイト サバイバル',d:'グミ島に降りて|武器をひろい、|最後の1体まで|生きのこる|FPS。',o:'ねらって撃って|生きのこる',t:['サバイバル','お題つき32面'],c:'#3d7bff',all:0,alt:'3Dの島で赤・青・黄のグミのベアが撃ち合う画面'},
+ {p:'gummy-fps',n:'グミファイト サバイバル',d:'グミ島に降りて|武器をひろい、|最後の1体まで|生きのこる|FPS。',o:'ねらって撃って|生きのこる',t:['サバイバル','お題つき32面'],c:'#3d7bff',all:0,alt:'3Dの島でグミのベアが撃ち合う画面'},
  {p:'gumi-bridge',n:'グミのびーる橋',d:'グミを伸ばして|橋をかけ、|グミンを|ゴールへ。',o:'グミを伸ばして|橋をかける',t:['168ステージ','早解き対戦','今日の問題ランキング'],c:'#ffb81c',all:168,alt:'がけの間にグミの橋をかけた画面'},
- {p:'gummy-stick',n:'くっつきグミ',d:'スワイプで|全部のグミが|すべる。|同じ色を|くっつけて|ひとかたまりに。',o:'すべらせて|同じ色をつなぐ',t:['200ステージ','今日の問題'],c:'#8a5cff',all:200,alt:'盤面のグミとチョコ'},
+ {p:'gummy-stick',n:'くっつきグミ',d:'スワイプで|全部のグミが|すべる。|同じ色を|くっつけて|ひとかたまりに。',o:'すべらせて|同じ色をつなぐ',t:['200ステージ','今日の問題'],c:'#8a5cff',all:200,alt:'盤面にならんだ色ちがいのグミ'},
  {p:'gummy-escape',n:'ぷるぷる脱出',d:'グミになって|つぶれて|伸びて、|お菓子工場から脱出。',o:'つぶれて|伸びて|工場から脱出',t:['88ステージ','順位表','自分と競走'],c:'#1fb3c9',all:88,alt:'工場の床ではねる赤いグミ'}];
 /* どのゲームも記録がない人にだけ出すおすすめ。1回押すだけで始まり、指1本で引っぱって離すだけ、縦持ちのまま遊べる */
 const FIRST='gummy-game';
@@ -452,14 +458,17 @@ function render(){
   const tags=g.t.slice();
   if(n>0)tags[0]=g.all?`${n}/${g.all} クリア`:`${n}回プレイ`;
   return `<a class="g${rec||(swap?k===cont:prev)?' rec':''}${lo[i]||first&&!rec&&!WIDE.matches?' s':''}${i===wide?' w':i===up?' up':''}" href="./${g.p}/${played&&!done&&GO.has(g.p)?'?go=1':''}" data-game="${g.p}" data-state="${played?'cont':'new'}">`+
-   `<div class="pic"><img src="./${g.p}/thumb.webp" alt="${esc(g.alt)}" width="640" height="240" ${i>(cls.nx?2:1)?'loading="lazy" ':''}decoding="async">`+
+   `<div class="pic">${first&&!rec?`<picture><source media="(max-width:479px) and (orientation:portrait)" srcset="./${g.p}/thumb-f.webp">`:''}<img src="./${g.p}/thumb.webp" alt="${esc(g.alt)}" width="640" height="240" ${i>(cls.nx?2:1)?'loading="lazy" ':''}decoding="async">${first&&!rec?'</picture>':''}`+
    (prev?'<span class="mark rec">前回のゲーム</span>':done?'<span class="mark cont">ぜんぶクリア</span>':played?`<span class="mark cont">${PLAY}つづきから</span>`:rec?'<span class="mark rec">まずはこれ</span>':nx?'<span class="mark cont">次はこれ</span>':'')+`</div>`+
    `<div class="tx"><h2 class="jp">${wb(g.n)}</h2>${first?`<p class="o jp">${wb(g.o)}</p>`:nx?`<p class="why jp">${esc(next[1])}</p>`:''}<p class="d1 jp">${wb(g.d)}</p>`+
    `<div class="tags">${tags.map((x,j)=>`<span${n>0&&j===0?' class="pr"':''}>${esc(x)}</span>`).join('')}</div>`+
    `<span class="go${main?'':' q'}" aria-hidden="true">${PLAY}${played&&!done?'つづき':'あそぶ'}</span></div></a>`}).join('');
- /* 絵が読めない時はゲームの色とクマに戻す */
- document.querySelectorAll('#list .pic img').forEach((im,i)=>im.addEventListener('error',()=>{const pic=im.parentNode;const c=G[O[i]].c;pic.style.background=c+'22';pic.style.display='grid';pic.style.placeItems='center';im.remove();pic.insertAdjacentHTML('afterbegin',bear(c).replace('<svg ','<svg style="width:72px;height:84px" '))},{once:true}));
+ /* 絵が読めない時は、小さい絵ならふつうの絵に、それもだめならゲームの色とクマに戻す */
+ document.querySelectorAll('#list .pic img').forEach((im,i)=>im.addEventListener('error',function bad(){const q=im.closest('picture'),pic=im.closest('.pic');if(q&&/thumb-f/.test(im.currentSrc)){q.replaceWith(im);return}im.removeEventListener('error',bad);const c=G[O[i]].c;pic.style.background=c+'22';pic.style.display='grid';pic.style.placeItems='center';im.remove();pic.insertAdjacentHTML('afterbegin',bear(c).replace('<svg ','<svg style="width:72px;height:84px" '))}));
 }
+/* 横から縦に回した時は、小さい絵が読めなくても error が来ないので、先に読んで確かめる */
+const TALL=matchMedia('(max-width:479px) and (orientation:portrait)');
+TALL.addEventListener&&TALL.addEventListener('change',()=>TALL.matches&&document.querySelectorAll('#list .pic picture').forEach(q=>{const t=new Image();t.onerror=()=>q.isConnected&&q.replaceWith(q.querySelector('img'));t.src=q.querySelector('source').srcset}));
 /* 遊んで戻ると並びが変わるので、前のスクロール位置を残さず一番上を見せる。開いただけで戻った時は元の位置のまま */
 const lastKey=()=>{const l=LAST();return l?l.g+l.t:''};
 let seen=null;try{seen=sessionStorage.getItem('gg_portal_last')}catch(e){}

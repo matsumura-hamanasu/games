@@ -90,7 +90,7 @@ input[type=range]{width:55%;accent-color:var(--pink);height:32px}
 #hp{background:linear-gradient(#7dffb5,#2fd37a);box-shadow:inset 0 -4px 0 rgba(0,0,0,.12)}
 #hpn{position:absolute;inset:0;display:grid;place-items:center;font-size:12px;text-shadow:0 1px 2px rgba(0,0,0,.5);font-variant-numeric:tabular-nums}
 #tl.hurt{animation:hurtk .3s}
-@keyframes hurtk{20%{transform:translateX(-5px)}45%{transform:translateX(4px)}70%{transform:translateX(-2px)}}
+@keyframes hurtk{20%{transform:translateX(calc(var(--hk,1)*-5px))}45%{transform:translateX(calc(var(--hk,1)*4px))}70%{transform:translateX(calc(var(--hk,1)*-2px))}}
 #top{position:absolute;top:calc(var(--st) + 10px);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px}
 .pills{display:flex;gap:6px}
 .pill{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px 0 9px;border-radius:999px;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -854,7 +854,8 @@ function sfx(k,p=1,vol=1,pan=0){
   case 'squish':tone(220*p*j,520*p,.12,'sine',.2*V,0,pan);tone(520*p,240*p,.1,'triangle',.08*V,.08,pan);break;
   case 'wall':nz(.05,1800*j,2,.12*V,'bandpass',0,null,pan);tone(700*j,300,.04,'square',.03*V,0,pan);break;
   case 'whiz':nz(.12,2600*j,6,.14*V,'bandpass',0,900,pan);break;
-  case 'hurt':tone(320,90,.22,'sawtooth',.16*V);nz(.1,800,1,.25*V,'lowpass');tone(80,40,.2,'sine',.35*V);break;
+  case 'hurt':{const h=p<1?Math.max(0,p-.45)/.55:1+(p-1)*.8;if(h>0){tone(320,90,.22,'sawtooth',.16*V*h);nz(.1,800,1,.25*V*Math.min(1,h),'lowpass');tone(80,40,.2+.08*Math.max(0,p-1),'sine',.35*V*h);}if(p<1)tone(300*j,170,.09,'sine',.2*V*(1-h));break;}   // p=へった量の強さ（1=ライフルの胴22）。軽い弾は みじかく丸い「ぷに」だけ、重いほど ざらっとした音と低い音が足される
+  case 'crk':tone(1900,900,.07,'triangle',.13*V);tone(2700,1500,.1,'sine',.08*V,.03);nz(.09,3200,2,.16*V,'bandpass',.01,1200);tone(420,150,.16,'sine',.16*V,.05);break;   // 守りの まくが われる
   case 'step':nz(.05,260*j,1,.12*V,'lowpass');tone(110*j,70,.05,'sine',.06*V);break;
   case 'land':nz(.12,300*j,1,.3*V,'lowpass',0,90);tone(150,55,.14,'sine',.3*V);break;
   case 'jump':tone(190*j,560,.19,'sine',.17*V);tone(380*j,1120,.15,'triangle',.06*V,.02);nz(.14,800,2,.08*V,'bandpass',0,2600);break;
@@ -2022,14 +2023,19 @@ function onPlayerKill(t,head){
 const hm=$('hm'),hmI=[...hm.children];
 hmI.forEach((el,i)=>{el.style.transform=`rotate(${45+i*90}deg) translateY(-18px)`;});
 let hmT=0;function hmShow(c){hm.className=c;hmT=.22;K.hmk.set(1.5);K.hmk.to(1,{damp:.6,resp:.2,keep:1});}
+const HF={t:-9,s:null,q:0,p:1};
 function hurtFx(amt,src){
-  sfx('hurt');vib(amt>40?60:30);shake=Math.max(shake,Math.min(.25,amt/150));
-  const f=$('fl');f.style.transition='none';f.style.opacity=Math.min(.75,.25+amt/80);requestAnimationFrame(()=>{f.style.transition='opacity .4s';f.style.opacity=0;});
-  const tl=$('tl');tl.classList.remove('hurt');void tl.offsetWidth;tl.classList.add('hurt');
+  // 強さは へった量に合わせる（周112）。q=同じ瞬間の合計（散弾は粒の足し算）、p=22（ライフルの胴）を1とした強さ。嵐など相手のいない減りは前のまま
+  let op=Math.min(.75,.25+amt/80);HF.p=1;
+  if(!src){sfx('hurt');vib(30);shake=Math.max(shake,Math.min(.25,amt/150));}
+  else{const q=HF.q=HF.t===gameT&&HF.s===src?HF.q+amt:amt,p=HF.p=P.hp<=0?Math.max(1,q/22):Math.min(2.2,q/22);HF.t=gameT;HF.s=src;
+    sfx('hurt',p,Math.min(1.3,.22+.036*(P.hp<=0?Math.max(22,amt):amt)));vib(p>1.4?60:p>=.5?35:12);shake=Math.max(shake,Math.min(.25,.15*p*p));op=Math.min(.75,.07+.46*p);}
+  const f=$('fl');f.style.transition='none';f.style.opacity=op;requestAnimationFrame(()=>{f.style.transition='opacity .4s';f.style.opacity=0;});
+  const tl=$('tl');tl.classList.remove('hurt');void tl.offsetWidth;tl.style.setProperty('--hk',Math.min(1.6,HF.p).toFixed(2));tl.classList.add('hurt');
   if(src){const dx=src.x-P.x,dz=src.z-P.z,fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);const ang=Math.atan2(dx*(-fz)-dz*(-fx),dx*fx+dz*fz);
     const el=document.createElement('div');el.className='dir';el.style.transform=`rotate(${ang}rad)`;$('dirs').appendChild(el);
     requestAnimationFrame(()=>requestAnimationFrame(()=>el.style.opacity=0));setTimeout(()=>el.remove(),1400);}
-  K.roll.kick((Math.random()-.5)*.6);
+  K.roll.kick((Math.random()-.5)*.6*Math.min(1.4,HF.p));
 }
 const dmgEl=$('dmg'),dnums=[];const pv=new THREE.Vector3();
 function dnum(x,y,z,txt,h){
@@ -4189,17 +4195,25 @@ const _st22=start;start=function(...a){hlRel=hlQ=null;hlShow(false);hlB.classLis
    最初の2.5秒はベアの弾の被害を3割にし、その間は体力1をのこす（体力が少ない時の1発目で、気づく前に終わらない）。動く・大きく向きを変える・撃つ、の どれもない間は 0.7秒で終わり、被害もへらさない・合図だけ（立つだけの人が得をしない）。
    物かげ（周042）: 物かげへ寄った人は「止まっていて、反応の前の1発目」で終わっていた。この1分に4m以上歩いて 物かげに体をよせている時は、反応の前でも最初の1秒だけ守る。その間に反応すれば 2.5秒まで続く
    自分から先に撃った・当てた相手の弾、着地の猶予の間、嵐・パンチ・カート・協力・チーム・チャレンジは今までどおり */
-const NW={gap:6,len:2.5,still:.7,k:.3,ks:1,mvT:-99,px:0,pz:0,pt:-99,mine:8,f0:-99,l0:-99,on:false,re:false,x:0,z:0,yaw:0,src:null,pre:false,hs:1,nf:false,ff:false,sf:2,ft:60,walk:4,near:1.3,keep:60,cap:45,ck:.2,cw:2,act:1.5,tk:[],wk:[],hit:new Map(),arc:new Map()};
+const NW={gap:6,len:2.5,still:.7,k:.3,ks:1,mvT:-99,px:0,pz:0,pt:-99,mine:8,f0:-99,l0:-99,on:false,re:false,x:0,z:0,yaw:0,src:null,pre:false,hs:1,nf:false,ff:false,sf:2,ft:60,walk:4,near:1.3,keep:60,cap:45,ck:.2,cw:2,act:1.5,st:2.2,sw:3,sf0:6,vl:new Map(),sh:false,tk:[],wk:[],hit:new Map(),arc:new Map()};
 const nwSolo=()=>state=='play'&&!CH&&!TEAM&&!CO.live&&!P.car;
-const nwClr=()=>{NW.f0=NW.l0=NW.mvT=NW.pt=-99;NW.on=NW.re=NW.pre=NW.nf=NW.ff=false;NW.wk.length=NW.tk.length=0;NW.src=null;NW.hit.clear();for(const o of NW.arc.values())o.el.remove();NW.arc.clear();};
+const nwClr=()=>{NW.f0=NW.l0=NW.mvT=NW.pt=-99;NW.on=NW.re=NW.pre=NW.nf=NW.ff=false;NW.wk.length=NW.tk.length=0;NW.src=null;NW.vl.clear();nwShell(0);NW.hit.clear();for(const o of NW.arc.values())o.el.remove();NW.arc.clear();};
 const nwReact=()=>{if(!NW.re&&NW.on&&(Math.hypot(P.x-NW.x,P.z-NW.z)>.4||Math.abs(Math.atan2(Math.sin(P.yaw-NW.yaw),Math.cos(P.yaw-NW.yaw)))>.45||LN.shot>NW.f0))NW.re=true;return NW.re;};
 const nwLive=()=>NW.on&&gameT-NW.f0<(nwReact()?NW.len:NW.nf?NW.sf:NW.pre?NW.hs:NW.still);
 const nwNear=()=>{const ci=cellI(P.x),cj=cellI(P.z);for(let i=ci-1;i<=ci+1;i++)for(let j=cj-1;j<=cj+1;j++)if(i>=0&&j>=0&&i<GN&&j<GN)for(const p of cgrid[j*GN+i])if((p.x-P.x)**2+(p.z-P.z)**2<NW.near**2)return true;return false;};
 const nwHid=()=>{let d=0;for(const w of NW.wk)if(gameT-w[0]<NW.keep)d+=w[1];return d>=NW.walk&&nwNear();};   // 自分で歩いて来て、物かげに体をよせている
 /* 2秒の受け止め（周108）: 守りの2.5秒が切れた後の連射と、自分が撃った相手の弾で、体力が一気に消えていた。直前の2秒に受けたベアの弾の被害が 45 をこえたら、こえた分だけ2割にする（1発が大きい時も同じ）。
-   いつまでも続く守りではなく「速さの上限」。1.5秒以内に動くか撃った人と、守り2.5秒の中で反応ずみの人だけ（立つだけの人は今までどおり） */
+   いつまでも続く守りではなく「速さの上限」。1.5秒以内に動くか撃った人と、守り2.5秒の中で反応ずみの人だけ（立つだけの人は今までどおり）。歩いて来て物かげで止まっている人にも効く（周112。ここだけ効かず、87→0 が1.3秒で起きていた） */
 const nwAct=()=>gameT-NW.mvT<NW.act||gameT-LN.shot<NW.act||NW.on&&NW.re&&gameT-NW.f0<NW.len;
-const nwCap=amt=>{while(NW.tk.length&&gameT-NW.tk[0][0]>=NW.cw)NW.tk.shift();if(!nwAct())return amt;let d=0;for(const q of NW.tk)d+=q[1];const r=Math.max(0,NW.cap-d);return amt<=r?amt:r+(amt-r)*NW.ck;};
+const nwCap=amt=>{while(NW.tk.length&&gameT-NW.tk[0][0]>=NW.cw)NW.tk.shift();if(!nwAct()&&!nwHid())return amt;let d=0;for(const q of NW.tk)d+=q[1];const r=Math.max(0,NW.cap-d);return amt<=r?amt:r+(amt-r)*NW.ck;};
+/* だんだん重く（周112）: 守り・上限で へらした弾の次に、同じ相手の同じ銃が急に3倍になり、軽いと思って出た人が一気に減っていた。
+   へらした弾から3秒以内の次の弾は、前の弾の2.2倍まで（6.5→14→22）。散弾は1回の引き金の合計で見る。歩いて来て物かげで止まっている人にも効き、立つだけの人には効かない */
+const nwStep=(src,raw,amt)=>{const k=(curGun(src)||{}).t;let v=NW.vl.get(src);
+  if(!v||v.k!==k||gameT-v.t>NW.sw)v={k,t:gameT,r:0,q:0,lim:1e9};else if(v.t!==gameT)v={k,t:gameT,r:0,q:0,lim:v.q<v.r*.95?Math.max(NW.sf0,v.q*NW.st):1e9};
+  if(NW.st&&(nwAct()||nwHid()))amt=Math.min(amt,Math.max(0,v.lim-v.q));v.r+=raw;v.q+=amt;NW.vl.set(src,v);return amt;};
+/* 守りの まく（周112）: 守りで弾をへらしている間だけ、体力の帯を水色のまくで包む。切れる時に われて広がり、音も鳴る＝ここから重い。新しい札や文字は足さない */
+function nwShell(m){if(!m&&!NW.sh)return;const e=$('hpw');NW.sh=m==1;e.classList.toggle('gd',m==1);e.classList.remove('gx');if(m==2){void e.offsetWidth;e.classList.add('gx');sfx('crk',1,.8);}}
+{const st=document.createElement('style');st.textContent='#hpw.gd{border-color:#19c3ff;box-shadow:0 0 0 2px #fff,0 0 0 5px #19c3ff,0 0 12px 6px rgba(25,195,255,.8)}#hpw.gx{animation:nwgx .45s ease-out}@keyframes nwgx{0%{border-color:#19c3ff;box-shadow:0 0 0 5px #19c3ff}35%{border-color:#ff1f4f}100%{box-shadow:0 0 0 20px rgba(25,195,255,0)}}#hbd .dir.nw.lt{border-width:11px}#hbd .dir.nw.lt::after{top:-36px}';document.head.appendChild(st);}
 const nwMine=b=>gameT-(NW.hit.has(b)?NW.hit.get(b):-99)<NW.mine;   // 自分がさきに当てた・ねらって撃った相手（気づく時間の間の撃ち返しは数えない。撃ち返すと守りが消えるため）
 // 弾だけを見分ける（パンチとカートは fireShot を通らない）。自分が撃った時は、ねらいの近く（約10度）にいたベアを「自分からしかけた相手」にする
 let nwShot=null;
@@ -4211,9 +4225,9 @@ const _dm23=damage;damage=function(t,amt,src,...r){
   if(src===P&&t&&t!==P&&!nwLive())NW.hit.set(t,gameT);
   if(t!==P||!src||src!==nwShot||!P.alive||!nwSolo())return _dm23(t,amt,src,...r);
   if(gameT-NW.l0>NW.gap){NW.on=!graceNow()&&!nwMine(src);NW.f0=gameT;NW.re=NW.on&&(gameT-NW.mvT<.5||wsRe());NW.pre=NW.on&&nwHid();NW.nf=NW.on&&!NW.ff&&STAGE===''&&!BIG&&gameT-(P.t0||0)<NW.ft&&!P.guns.some(g=>g);if(NW.on)NW.ff=true;NW.x=P.x;NW.z=P.z;NW.yaw=P.yaw;}
-  NW.l0=gameT;
-  if(nwLive()&&!nwMine(src)){amt=nwReact()||NW.pre?Math.min(amt*NW.k,Math.max(0,P.hp-1)):amt*(NW.nf?NW.k:NW.ks);NW.src=src;}
-  amt=nwCap(amt);const h0=P.hp;
+  NW.l0=gameT;const raw=amt;
+  if(nwLive()&&!nwMine(src)){amt=nwReact()||NW.pre?Math.min(amt*NW.k,Math.max(0,P.hp-1)):amt*(NW.nf?NW.k:NW.ks);NW.src=src;if(amt<raw)nwShell(1);}
+  amt=nwStep(src,raw,nwCap(amt));const h0=P.hp;
   try{return _dm23(t,amt,src,...r);}finally{NW.src=null;if(P.hp<h0)NW.tk.push([gameT,h0-P.hp]);}};
 // 合図: いつもの赤い弧を、気づく時間の間は 太く・消さずに残す。ふり向くと弧も回り、相手（当てられた時の場所）が正面に来ると真上に来る。1体に1本
 const _hf23=hurtFx;hurtFx=function(amt,src,...r){const x=_hf23(amt,src,...r);
@@ -4228,7 +4242,7 @@ function nwArc(){const live=P.alive&&state=='play';
     const dx=o.x-P.x,dz=o.z-P.z,fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);o.el.style.transform=`rotate(${Math.atan2(dz*fx-dx*fz,dx*fx+dz*fz)}rad)`;}}
 const _up23=update;update=function(dt){_up23(dt);if(gameT-NW.pt>=.25){if(gameT-NW.pt<.5&&P.phase=='ground'&&Math.hypot(P.x-NW.px,P.z-NW.pz)>.4)NW.mvT=gameT;if(gameT-NW.pt<.5&&P.phase=='ground'){const d=Math.hypot(P.x-NW.px,P.z-NW.pz);if(d>.1&&!P.car)NW.wk.push([gameT,d]);while(NW.wk.length&&gameT-NW.wk[0][0]>NW.keep)NW.wk.shift();}NW.pt=gameT;NW.px=P.x;NW.pz=P.z;}   // 今 歩いているか
   if(P.phase=='ground'&&Math.hypot(P.vx||0,P.vz||0)>2)NW.mvT=gameT;   // 歩き出した所・壁ぞいにすべっている時も「歩いている」
-  if(NW.on&&!NW.re)nwReact();if(NW.arc.size)nwArc();};
+  if(NW.on&&!NW.re)nwReact();if(NW.arc.size)nwArc();if(NW.sh&&(!P.alive||state!='play'&&state!='pause'||!nwLive()))nwShell(P.alive&&state=='play'?2:0);};
 const _st23=start;start=function(...a){nwClr();return _st23(...a);};
 window.__NW={NW,live:()=>nwLive()};
 /* ================= はじめての人への説明を1つずつ（周045） ================= */
@@ -4483,7 +4497,7 @@ const HBW=['まえ','みぎ','うしろ','ひだり'];
 function hbTxt(g){const h=$('hint');if(h.hidden)return;const s=h.textContent,m=/^(まえ|みぎ|うしろ|ひだり)から (足音|ベア！|ベアが)/.exec(s);if(!m)return;
   const e=g-HBW.indexOf(m[1])*Math.PI/2,k=Math.abs(Math.atan2(Math.sin(e),Math.cos(e)))<Math.PI/4+.15?m[1]:HBW[(Math.round(g/(Math.PI/2))+4)%4];
   const t=(k+s.slice(m[1].length)).replace(/から (?:足音|ベア)！ \d+m/,'から ベア！ '+Math.round(Math.hypot(HB.x-P.x,HB.z-P.z))+'m');if(t!=s)h.textContent=t;}
-const _hf26=hurtFx;hurtFx=function(amt,src,...r){const x=_hf26(amt,src,...r);if(amt>0)hbHit(src);return x;};
+const _hf26=hurtFx;hurtFx=function(amt,src,...r){const x=_hf26(amt,src,...r);if(amt>0)hbHit(src);if(HB.a===src&&src)hbArc.classList.toggle('lt',HF.p<.5);return x;};   // 軽い弾の間は 矢印の帯も細い（周112）
 
 /* ---------- 着地の目線（周062）: 降りる時は下を見ている。カサが開いたら前へもどす ----------
    自分で見回した人は そのまま。地面の近く（7m）まで来て .35秒 さわっていなければもどす。着地の後も 1秒まで続け、上下を動かす・見回す指を置く・撃つ・ねらう で終わり */

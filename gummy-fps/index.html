@@ -839,6 +839,7 @@ function sfx(k,p=1,vol=1,pan=0){
   const V=vol;
   switch(k){
   case 'gln':tone(2350,2350,.42,'sine',.17*V,0,pan);tone(3520,3520,.5,'sine',.13*V,.055,pan);tone(7040,7040,.12,'sine',.04*V,.055,pan);break;   // スコープの光: 澄んだ2音（game32.js）
+  case 'dodge':nz(.2,900*j,3.5,.3*V,'bandpass',0,4800,pan);tone(1175,1175,.09,'sine',.09*V,.1,pan*.5);tone(1760,1760,.2,'sine',.1*V,.16,pan*.5);break;   // よけた: ひゅっと横を抜け、小さく2音上がる（game32.js）
   case 'pis':nz(.09,3800*j,.7,.5*V,'bandpass',0,900,pan);tone(260*j,70,.12,'square',.16*V,0,pan);tone(1400*j,500,.04,'triangle',.1*V,0,pan);nz(.25,900,.5,.12*V,'lowpass',.02,200,pan);break;
   case 'rif':nz(.07,3000*j,.8,.42*V,'bandpass',0,1100,pan);tone(180*j,60,.09,'square',.15*V,0,pan);tone(2000*j,900,.03,'triangle',.07*V,0,pan);nz(.18,700,.5,.1*V,'lowpass',.015,180,pan);break;
   case 'sg':nz(.22,1800*j,.5,.7*V,'lowpass',0,300,pan);tone(120*j,40,.25,'sine',.4*V,0,pan);tone(90,35,.3,'square',.12*V,0,pan);nz(.5,500,.3,.15*V,'lowpass',.05,120,pan);break;
@@ -4875,32 +4876,63 @@ window.__DL=DL;
    ・撃てる見通し（ベアの目→自分）がある時だけ。切れたら光はすぐ消え、GL.gone 秒もどらなければ ねらい直し＝もう一度光ってから
    ・ねらいは光った時の動き（場所＋速さ＋曲がり方）の先読みで固定。GL.tol m 以内のずれは今の体をねらう（立つ人・同じ向きに歩く人には今までどおり）。光った後に曲がる・走り出す・止まる・ジャンプした人の、元の動きの先へ飛ぶ。光った時もう空中の人は、今の体をねらう（とび続けても得をしない）
    ひとりの試合だけ（nwSolo。どのステージも）。チーム・協力・チャレンジ・カートは今までどおり: 協力のゲストのベアは絵だけで、撃つ予定が送られて来ない。乱数は使わない。
-   光っている間は引っこまず かまえて撃つので少し当たりやすくなる。その分だけ GL.spr 倍ちらして、立つ人への当たりを前とそろえる */
-const GL={lead:.78,min:.62,max:1.35,gone:.2,tol:.45,spr:1.12,on:true,vx:0,vz:0,w:0,px:0,pz:0,box:[],n:0,off:0,shot:0,bare:0,rec:null};
+   光っている間は引っこまず かまえて撃つので少し当たりやすくなる。その分だけ GL.spr 倍ちらして、立つ人への当たりを前とそろえる
+   ・光っている間に、歩いて行く先（GL.ahead m まで）で自分が見えなくなるベアは、その手前で止まる（周120。消えた光の6割は、ベアが自分で物かげへ入ったため＝おどしだけ）。人が隠れて消えるのは今までどおり
+   ・よけた（周120）: 光った弾が、元の動きのままなら当たっていて（光った時の速さのまま歩く「影の体」を毎コマ進め、同じ弾の線がその体に当たるかで決める。印の判定だけで、ねらい・当たりには使わない。影が物に当たった・段をこえた・先読みと GL.sdif m 以上ずれた時は、疑わしいので出さない）、よけたから当たらなかった時だけ、弾の線が明るく残り、短い音と小さい「ひらり！」。光った後に動きを変えていない人（同じ向きに歩いていただけ・かべに当たって止まった）・警告の弾・ちらばりで外れた弾・ほかの物やベアに当たった弾・はね飛ばされた時・乗り物の上では出さない */
+const GL={lead:.78,min:.62,max:1.35,gone:.2,tol:.45,spr:1.12,ahead:1.1,sdif:.6,dq:null,dt:-99,dn:0,on:true,vx:0,vz:0,w:0,px:0,pz:0,box:[],n:0,off:0,shot:0,bare:0,rec:null};
 const glOff=b=>{if(b.ai.gl){b.ai.gl=null;GL.off++;const m=b.ai.gm||(b.ai.gm={n:0,t:0});if(gameT-m.t>12)m.n=0;m.n++;m.t=gameT;if(GL.rec)GL.rec('off',b);}};
-const glClr=()=>{for(const b of BOTS)b.ai.gl=b.ai.gm=null;GL.box.length=0;GL.vx=GL.vz=GL.w=0;GL.px=P.x;GL.pz=P.z;for(const e of GLE)e.w.style.display='none';};
-const glSee=b=>{const h=hitbox(P),y=eyeY(b);return los(b.x,y,b.z,h[0],h[1],h[2])||los(b.x,y,b.z,h[4],h[5],h[6]);};
-function glStep(b){const ai=b.ai,g=curGun(b),q=ai.gl;
+const glClr=()=>{for(const b of BOTS)b.ai.gl=b.ai.gm=null;GL.box.length=0;GL.dq=null;GL.dt=-99;GD.style.display='none';GL.vx=GL.vz=GL.w=0;GL.px=P.x;GL.pz=P.z;for(const e of GLE)e.w.style.display='none';};
+const glSee=(b,x=b.x,z=b.z)=>{const h=hitbox(P),y=eyeY(b);return los(x,y,z,h[0],h[1],h[2])||los(x,y,z,h[4],h[5],h[6]);};
+// 光っている間: 行く先で見通しが切れるなら止まる（道は消すだけ。考えが動き出せば また作る）
+function glStay(b){const ai=b.ai,w=ai.path[0];if(!w)return;const dx=w.x-b.x,dz=w.z-b.z,d=Math.hypot(dx,dz)||1;
+  for(const k of[.4,.75,GL.ahead]){const m=Math.min(k,d);if(!glSee(b,b.x+dx/d*m,b.z+dz/d*m)){ai.path.length=0;ai.gk='';return;}if(m==d)return;}}
+// 影の体: 光って.1秒は今の体と同じ（走り出しの途中で光っても、出したい速さにそろう）。その後は その速さのまま。sh.no=分からなくなった
+function glShad(q,dt){const s=q.sh;if(s.no)return;if(gameT-q.t<=.1){s.x=P.x;s.y=P.y;s.z=P.z;s.cr=P.cr;q.ix=s.vx=P.vx;q.iz=s.vz=P.vz;if(P.y>P.gy+.05||P.car||P.on)s.no=true;return;}
+  s.x+=s.vx*dt;s.z+=s.vz*dt;s.bump=0;collideXZ(s,.4);const g=groundAt(s.x,s.z,s.y);if(s.bump||Math.abs(g-s.y)>.5){s.no=true;return;}s.y=g;
+  for(const o of A)if(o!==P&&o.alive&&o.phase=='ground'&&Math.abs(o.y-s.y)<1.2&&Math.hypot(o.x-s.x,o.z-s.z)<.8){s.no=true;return;}}
+function glStep(b,dt){const ai=b.ai,g=curGun(b),q=ai.gl;
   if(!GL.on||!g||g.t!='sniper'||ai.tgt!==P||!ai.vis||b.car||b.kb||b.hop||b.phase!='ground'||P.phase!='ground'||!nwSolo()||!P.alive||g.mag<=0&&!ai.rel){if(q)glOff(b);return;}
   const dx=P.x-b.x,dz=P.z-b.z,d=Math.hypot(dx,dz);let e=Math.max(ai.react,ai.fireCd,ai.rel||0,ai.heal||0);if(wsHold(b,d))e=Math.max(e,WNG.hold-gameT);
   if(!q){const m=ai.gm;if(m&&m.n>1&&gameT-m.t<Math.min(6,m.n*1.5))return;   // 続けて2回 撃たずに消えたら、しばらく光らない（おどしだけが続かない）
     let a=Math.atan2(dx,dz)-b.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));if(ai.ph=='hide'&&ai.cov&&b.cr<.9||e>GL.lead||Math.abs(a)>.35||d>=WP.sniper.range||!glSee(b))return;
     const l=GL.w*.13,c=Math.cos(l),n=Math.sin(l);   // ならした速さは向きが少しおくれるので、その分まわす
-    ai.gl={t:gameT,end:Math.max(GL.min,e),see:gameT,lk:gameT,x:P.x,z:P.z,vx:GL.vx*c-GL.vz*n,vz:GL.vx*n+GL.vz*c,w:GL.w,air:P.y>P.gy+.25};GL.n++;if(GL.rec)GL.rec('on',b);
-    soundAt('gln',P.x+dx/(d||1)*-5,P.z+dz/(d||1)*-5,1.1);vib(10);return;}
+    ai.gl={t:gameT,end:Math.max(GL.min,e),see:gameT,lk:gameT,x:P.x,z:P.z,vx:GL.vx*c-GL.vz*n,vz:GL.vx*n+GL.vz*c,w:GL.w,air:P.y>P.gy+.25,ix:P.vx,iz:P.vz,ch:false,sh:{x:P.x,y:P.y,z:P.z,cr:P.cr,vx:P.vx,vz:P.vz,isP:true,bump:0,no:false}};GL.n++;if(GL.rec)GL.rec('on',b);
+    soundAt('gln',P.x+dx/(d||1)*-5,P.z+dz/(d||1)*-5,1.1);vib(10);glStay(b);return;}
+  glShad(q,dt||0);
+  if(Math.hypot(P.vx-q.ix,P.vz-q.iz)>1.5||!q.air&&P.y>P.gy+.25)q.ch=true;   // 光った後に、人が 走り出した・止まった・曲がった・とんだ
   ai.think=Math.max(ai.think,.09);   // 光っている間（1秒足らず）は 考えを変えない＝かまえたまま引っこまない。見通しは下で見る
-  if(gameT-q.lk>.045){q.lk=gameT;if(glSee(b))q.see=gameT;}
+  if(gameT-q.lk>.045){q.lk=gameT;if(glSee(b)){q.see=gameT;glStay(b);}}
   if(gameT-q.see>GL.gone||gameT-q.t>GL.max||e>GL.lead+.4)glOff(b);}
 // game4.js botStep から: まだ撃ってはいけないか・ねらう所のずらし・撃った
 const glHold=(b,g)=>{if(!GL.on||g.t!='sniper'||!nwSolo())return false;const q=b.ai.gl;return !q||gameT-q.t<GL.min||q.see<q.lk;};
 function glAim(b){const q=b.ai.gl;if(!q)return[0,0,0];const a=gameT-q.t,w=q.w*a,s=Math.abs(w)>.02?Math.sin(w)/w:1,c=Math.abs(w)>.02?(1-Math.cos(w))/w:0,x=q.x+(q.vx*s-q.vz*c)*a-P.x,z=q.z+(q.vz*s+q.vx*c)*a-P.z,k=Math.hypot(x,z)>GL.tol;return[k?x:0,!q.air&&P.y>P.gy+.25?P.gy-P.y:0,k?z:0];}
-function glShot(b,t){if(t!==P||curGun(b).t!='sniper')return;b.ai.gm=null;if(b.ai.gl)GL.shot++;else GL.bare++;if(GL.rec)GL.rec('shot',b);b.ai.gl=null;}
-const _bs32=botStep;botStep=function(b,dt){if(b.ai&&(b.ai.gl||b.cur))glStep(b);return _bs32(b,dt);};
+function glShot(b,t){if(t!==P||curGun(b).t!='sniper')return;b.ai.gm=null;GL.dq=b.ai.gl&&b.ai.gl.ch&&!WNG.w?{b,o:glAim(b),sh:b.ai.gl.sh}:null;if(b.ai.gl)GL.shot++;else GL.bare++;if(GL.rec)GL.rec('shot',b);b.ai.gl=null;}
+const _bs32=botStep;botStep=function(b,dt){if(b.ai&&(b.ai.gl||b.cur))glStep(b,dt);return _bs32(b,dt);};
+/* --- よけた --- */
+const _f032=fireShot0;fireShot0=function(a,dirs,g){const q=GL.dq;GL.dq=null;const ok=q&&q.b===a&&glDod(a,dirs[0],g,q.o,q.sh),r=_f032(a,dirs,g);if(ok&&P.alive)glDid(a,dirs[0]);return r;};
+// ほんとうに よけたか: 今の体には当たらず、元の動きのまま歩いた影の体 s には、同じ弾が ほかの物より先に当たる
+function glDod(a,d,g,o,s){if(s.no||Math.hypot(s.x-P.x-o[0],s.z-P.z-o[2])>GL.sdif||!o[0]&&!o[1]&&!o[2]||!nwSolo()||P.on||P.pvx||P.pvz||gameT<(P.kbT||0)+.5)return false;
+  const x=a.x,y=eyeY(a),z=a.z,r=hitscan(a,x,y,z,d[0],d[1],d[2],WP[g.t].range);if(r.a===P)return false;const h=hitbox(s);
+  for(const i of[0,4]){const t=raySph(x,y,z,d[0],d[1],d[2],h[i],h[i+1],h[i+2],h[i+3]-.03);if(t>=0&&t<r.t)return true;}return false;}
+const GD=document.createElement('div');GD.id='gld';GD.setAttribute('aria-hidden','true');GD.textContent='ひらり！';GD.style.display='none';
+function glDid(a,d){GL.dn++;if(GL.rec)GL.rec('dodge',a);
+  const o=tracers[(trI-1+tracers.length)%tracers.length];if(o.t>0){o.t=.3;o.m.material.color.setHex(0xb8fff0);o.m.scale.x=o.m.scale.y=.07;}
+  const l=gameT-GL.dt;if(l>=0&&l<1.2)return;   // 続けてよけた時は 線だけ（音と字は重ねない）
+  const c=(P.x-a.x)*d[0]+(P.z-a.z)*d[2],x=a.x+d[0]*c-P.x,z=a.z+d[2]*c-P.z,s=x*Math.cos(P.yaw)-z*Math.sin(P.yaw);   // 弾が通ったのは 自分の右(+)か左(-)か
+  GL.dt=gameT;GL.ds=s<0?-1:1;sfx('dodge',1,l>=0&&l<6?.6:1,GL.ds*.6);if(!(l>=0&&l<6))vib(12);
+  // 置き場: 照準のすぐ下（危険の弧・武器の輪の内がわ）。ほかの印や札と重なる時は 上・横へ
+  const W=VW(),H=VH(),B=GL.box.slice();if(HB.on){if(HB.bx)B.push(HB.bx);B.push([HB.cx-HB.w/2,HB.cy-HB.h/2,HB.cx+HB.w/2,HB.cy+HB.h/2]);}
+  for(const i of['hint','kpop','tk','wal','wat','slots','hitm']){const e=$(i);if(!e||e.hidden)continue;const r=e.getBoundingClientRect();if(r.width>1)B.push(ROT.on?[r.top,innerWidth-r.right,r.bottom,innerWidth-r.left]:[r.left,r.top,r.right,r.bottom]);}
+  let m=1e9;for(const[u,v]of[[0,50],[0,-50],[GL.ds*62,24],[-GL.ds*62,24],[0,76],[0,-76]]){const X=W/2+u,Y=H/2+v;let k=0;for(const q of B){const e=Math.min(X+34,q[2])-Math.max(X-34,q[0]),f=Math.min(Y+12,q[3])-Math.max(Y-12,q[1]);if(e>0&&f>0)k+=e*f;}if(k<m){m=k;GL.dx=X;GL.dy=Y;}}
+  GL.dv=m;}
+function glDodDraw(){const a=gameT-GL.dt;if(a<0||a>.75||state!='play'||!P.alive||P.phase!='ground'){if(GD.style.display!='none')GD.style.display='none';return;}
+  const s=RM?1:a<.08?.9+a*3.1:a<.18?1.15-(a-.08)*1.5:1,x=RM?0:-GL.ds*8*(1-Math.pow(1-Math.min(1,a/.3),3));   // 弾と反対の方へ すっと動く
+  GD.style.display='';GD.style.opacity=Math.min(1,(.75-a)/.25).toFixed(2);GD.style.transform=`translate(${(GL.dx+x).toFixed(1)}px,${GL.dy.toFixed(1)}px) translate(-50%,-50%) scale(${s.toFixed(3)})`;}
 /* --- 絵 --- */
 const GLW=document.createElement('div');GLW.id='glw';GLW.setAttribute('aria-hidden','true');
 GLW.innerHTML='<div class="gl"><i></i><svg viewBox="-50 -50 100 100"><circle r="30"/><circle r="30"/><g><path d="M0-15 4-4 15 0 4 4 0 15-4 4-15 0-4-4Z" transform="rotate(45)"/><path d="M0-31 5-5 31 0 5 5 0 31-5 5-31 0-5-5Z"/></g></svg></div>'.repeat(3);
-$('hud').insertBefore(GLW,HBO);const GLE=[...GLW.children].map(w=>{w.style.display='none';return{w,b:w.children[0],s:w.children[1],c:[...w.querySelectorAll('circle')],g:w.querySelector('g')};});
-{const st=document.createElement('style');st.textContent='#glw,.gl,.gl i,.gl svg{position:absolute;left:0;top:0;pointer-events:none}.gl svg{width:100px;height:100px;margin:-50px;overflow:visible}.gl path{fill:#fff;stroke:#7a22e8;stroke-width:6;stroke-linejoin:round;paint-order:stroke}.gl circle{fill:none;stroke:#7a22e8;stroke-width:6}.gl circle+circle{stroke:#fff;stroke-width:2.5}.gl i{width:170px;height:170px;margin:-85px;border-radius:50%;background:radial-gradient(#fff 0,rgba(214,170,255,.85) 22%,rgba(122,34,232,.5) 45%,transparent 70%)}body.kcm #glw,body.spec #glw{display:none}';document.head.appendChild(st);}
+$('hud').insertBefore(GLW,HBO);$('hud').insertBefore(GD,HBO);const GLE=[...GLW.children].map(w=>{w.style.display='none';return{w,b:w.children[0],s:w.children[1],c:[...w.querySelectorAll('circle')],g:w.querySelector('g')};});
+{const st=document.createElement('style');st.textContent='#gld{position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;font-size:16px;font-weight:800;line-height:20px;color:#b8fff0;-webkit-text-stroke:5px #04292b;paint-order:stroke}body.kcm #gld,body.spec #gld{display:none!important}#glw,.gl,.gl i,.gl svg{position:absolute;left:0;top:0;pointer-events:none}.gl svg{width:100px;height:100px;margin:-50px;overflow:visible}.gl path{fill:#fff;stroke:#7a22e8;stroke-width:6;stroke-linejoin:round;paint-order:stroke}.gl circle{fill:none;stroke:#7a22e8;stroke-width:6}.gl circle+circle{stroke:#fff;stroke-width:2.5}.gl i{width:170px;height:170px;margin:-85px;border-radius:50%;background:radial-gradient(#fff 0,rgba(214,170,255,.85) 22%,rgba(122,34,232,.5) 45%,transparent 70%)}body.kcm #glw,body.spec #glw{display:none}';document.head.appendChild(st);}
 function glDraw(){GL.box.length=0;let n=0;
   for(const b of BOTS)if(!b.alive&&b.ai.gl)b.ai.gl=null;
   if(state=='play'&&P.alive&&P.phase=='ground'){let L=null;for(const b of BOTS)if(b.alive&&b.ai.gl&&b.ai.gl.see>=b.ai.gl.lk)(L=L||[]).push(b);
@@ -4918,7 +4950,7 @@ function glDraw(){GL.box.length=0;let n=0;
 const _up32=update;update=function(dt){_up32(dt);
   if(state=='play'&&dt>0){const k=Math.min(1,dt*9),vx=(P.x-GL.px)/dt,vz=(P.z-GL.pz)/dt;GL.px=P.x;GL.pz=P.z;if(vx*vx+vz*vz<400){const o=Math.atan2(GL.vz,GL.vx);GL.vx+=(vx-GL.vx)*k;GL.vz+=(vz-GL.vz)*k;
     let r=Math.atan2(GL.vz,GL.vx)-o;r=Math.atan2(Math.sin(r),Math.cos(r))/dt;if(GL.vx*GL.vx+GL.vz*GL.vz<4)r=0;GL.w+=(Math.max(-2.5,Math.min(2.5,r))-GL.w)*Math.min(1,dt*6);}}   // 曲がり続けている人（円を回る）は、その曲がり方のまま先読みする
-  glDraw();};
+  glDraw();glDodDraw();};
 const _st32=start;start=function(...a){glClr();return _st32(...a);};
 const _tt32=toTitle;toTitle=function(...a){const r=_tt32(...a);glClr();return r;};
 const _go32=gameOver;gameOver=function(...a){glClr();return _go32(...a);};

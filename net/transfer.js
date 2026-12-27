@@ -388,7 +388,8 @@
   function renderSend() {
     clear();
     var d = snapshot();
-    body.appendChild(el('p', 'ggx-lead', 'この' + where() + 'に入っている全ゲームの進み具合を、' + other() + 'や別のスマホへ移します。'));
+    body.appendChild(el('p', 'ggx-lead', hasGameData(d) ? 'この' + where() + 'に入っている全ゲームの進み具合を、' + other() + 'や別のスマホへ移します。'
+      : 'この' + where() + 'には、まだ送るデータがありません。ゲームを1回遊ぶと送れます。もらう時は、上の「ここに受け取る」へ。'));
     body.appendChild(listRows(d));
     var go = btn('ggx-btn', ICO.send, '引きつぎ番号を出す', function () { snd('tap'); renderNumber(); });
     if (!hasGameData(d)) go.disabled = true;

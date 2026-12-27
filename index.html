@@ -519,7 +519,7 @@ nameShow();
 /* ゲームから戻った時（bfcache）と、別のタブで名前が変わった時 */
 addEventListener('pageshow',e=>{if(e.persisted)nameShow()});
 addEventListener('storage',nameShow);
-document.getElementById('me').addEventListener('submit',e=>{e.preventDefault();const v=nm.value.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,12);if(!v)return;let ok=true;try{localStorage.setItem('gg_name',v);localStorage.setItem('gg_name_ok','1')}catch(e){ok=false}if(ok){nm.value=nmWas=v;nameShow()}st.textContent=ok?' 保存しました':' 保存できませんでした';setTimeout(()=>st.textContent='',2000)});
+let nmT;document.getElementById('me').addEventListener('submit',e=>{e.preventDefault();const v=nm.value.replace(/[\u0000-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g,'').trim().slice(0,12);clearTimeout(nmT);if(!v){st.textContent=' 名前を入れてから、保存してね';nm.focus();nmT=setTimeout(()=>st.textContent='',4000);return}let ok=true;try{localStorage.setItem('gg_name',v);localStorage.setItem('gg_name_ok','1')}catch(e){ok=false}if(ok){nm.value=nmWas=v;nameShow()}st.textContent=ok?' 保存しました':' 保存できませんでした';nmT=setTimeout(()=>st.textContent='',2000)});
 }
 </script>
 </body>

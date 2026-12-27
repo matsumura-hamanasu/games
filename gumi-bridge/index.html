@@ -1091,7 +1091,7 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;time+=dt;
  stepSprings(dt);setCheck();if(hitstop>0){hitstop-=dt;acc=0}else{TS+=((state=='run'?RUN_TS:state=='fail'&&tFail<.5?.45:1)-TS)*Math.min(1,dt*8);acc+=dt*TS;while(acc>=DT){acc-=DT;if(!planWait){step(w);if(state=='build')keepIn()}tick()}}camStep(dt);draw();requestAnimationFrame(loop)}
 function tick(){const c=w.ch;for(const q of chars(w)){q.rot+=q.vx*DT/q.R;q.sq*=.86;feel(q)}if(flashRope){flashRope[2]-=DT*1.5;if(flashRope[2]<=0)flashRope=null}for(const j of S.jelly||[])if(j.fl)j.fl=Math.max(0,j.fl-DT*1.5);shake*=.85;if(tutT>=0)tutT+=DT;
  if(state=='title'&&c.gr&&Math.random()<.008){c.vy=-230;c.sq=1}
- if(state=='run'&&!planWait){runF++;brkRode();losTrack();pushTrack();const c0=chars(w)[0];if(c0&&(!runPath.length||Math.hypot(c0.x-runPath[runPath.length-1][0],c0.y-runPath[runPath.length-1][1])>9))runPath.push([c0.x,c0.y]);for(const r of w.ropes)if(r.type=='melt'&&!r.broken&&Math.random()<r.melt*.25){const n=r.nodes[1+Math.floor(Math.random()*(r.nodes.length-2))];parts.push({x:n.x,y:n.y+r.th/2,vx:0,vy:20,l:.9,c:TYPES.melt.col,r:1.5+Math.random()*2})}
+ if(state=='run'&&!planWait){runF++;brkRode();roadTouch();losTrack();pushTrack();const c0=chars(w)[0];if(c0&&(!runPath.length||Math.hypot(c0.x-runPath[runPath.length-1][0],c0.y-runPath[runPath.length-1][1])>9))runPath.push([c0.x,c0.y]);for(const r of w.ropes)if(r.type=='melt'&&!r.broken&&Math.random()<r.melt*.25){const n=r.nodes[1+Math.floor(Math.random()*(r.nodes.length-2))];parts.push({x:n.x,y:n.y+r.th/2,vx:0,vy:20,l:.9,c:TYPES.melt.col,r:1.5+Math.random()*2})}
   for(const r of w.ropes)if(w.heatZ&&!r.broken&&r.mt>0&&r.type!='melt'&&Math.random()<.12){const n=r.nodes[1+Math.floor(Math.random()*(r.nodes.length-2))];if(inHeat({nodes:[n]},w))parts.push({x:n.x,y:n.y+r.th/2,vx:0,vy:20,l:.8,c:TYPES[r.type].col,r:1.5+Math.random()*2})}
   const CS=chars(w),o=outcome(w),fell=CS.find(q=>q.y>595);
   const sq=CS.find(q=>q.slipT>SM.slip)||(loseNow('steep')&&[CS[runRes.lose.i]].find(q=>q.slipT>0&&(losM.get(q)||{}).sr)||null);if(o<1&&sq){state='fail';tFail=0;sfx.fail();vib([30,40,30]);failWhy='steep';losEnd(sq);if(solo())lost(sq);else{steepFail(sq);failMem=losMemo(sq)}}
@@ -1146,12 +1146,29 @@ function result(ok){const used=placed.length;if(mode=='vs'||mode=='coop')return 
 // A gummy only ever walks to the right, so the farthest place it stood on is how much of the way it covered. The road is left out where that
 // would not be true: a sweet left behind it (it has to come through here again), a dead end at a wall, or another gummy than last time.
 let roadLast=null,roadNow=null;
+// What changed since the run before, from recorded facts only. on: the bridges (pairs of pegs) he stood on, met: every bridge any gummy
+// stood on or slid down, put: the bridges that were up, got: the sweets that were taken
+let roadM=new WeakMap();
+function roadTouch(){for(const c of chars(w)){const r=c.gr?c.gr.r:c.steep?c.steepR:null;if(!r)continue;let m=roadM.get(c);if(!m)roadM.set(c,m={on:new Set(),met:new Set()});m.met.add(r);if(c.gr)m.on.add(r)}}
+function roadFacts(c){const id=r=>{const n=r.nodes;return [pegAt(n[0]),pegAt(n[n.length-1])].sort((a,b)=>a-b).join('-')},ids=l=>[...new Set(l.map(id))].sort(),m=roadM.get(c);
+ return {on:ids(m?[...m.on]:[]),met:ids(chars(w).flatMap(q=>[...(roadM.get(q)||{met:[]}).met])),put:Object.fromEntries(placed.map(p=>[[p.a,p.b].sort((a,b)=>a-b).join('-'),p.type])),got:w.candies.flatMap((k,i)=>k.got?[i]:[])}}
+// the words on the road (11 letters at most: on a phone held sideways the road is 169 px): the good news first. 道 only when he left a bridge of the run before for one that no gummy had met then
+function roadWord(a,b){const d=b.x-a.x,n=b.got.length-a.got.length,same=(p,q)=>p.length==q.length&&p.every(v=>q.includes(v)),A=Object.keys(a.put),B=Object.keys(b.put),kind=k=>a.put[k]==b.put[k];
+ if(d>30)return n>0?'もっと先へ！ あめも+'+n:'今回はもっと先へ！';
+ if(n>0)return '前回より あめ'+n+'つ多い！';
+ if(d<-30)return '今回はここまで';
+ if(n<0)return '前回より あめ'+-n+'つ少ない';
+ if(!same(a.got,b.got))return '前回と別の あめを取った';
+ if(a.on.some(k=>!b.on.includes(k))&&b.on.some(k=>!a.met.includes(k)))return 'ちがう道で、同じあたり';
+ if(same(A,B)&&A.every(kind))return '今回も同じあたり';
+ if(b.on.length&&same(a.on,b.on)&&same(a.met,b.met)&&b.met.every(kind))return '通った橋は、前回と同じ';
+ return same(A,B)?'グミを変えて同じあたり':'橋を変えて、同じあたり'}
 function roadAt(c){const m=losM.get(c),x=m&&m.far;if(x==null||!(Math.abs(x)<2000)||failWhy=='candy')return null;const y=m.farY+c.R;
  if(w.candies.some(k=>!k.got&&k.x<x+c.R)||w.blocks.some(b=>b.x>x&&b.x-x<c.R+8&&y>b.y+SM.step))return null;
- return {k:tryKey(),S,big:!!c.big,x,f:Math.max(0,Math.min(1,(x-w.chars[c.big?1:0].x0)/Math.max(1,w.goal-w.chars[c.big?1:0].x0)))}}
+ return {k:tryKey(),S,big:!!c.big,x,...roadFacts(c),f:Math.max(0,Math.min(1,(x-w.chars[c.big?1:0].x0)/Math.max(1,w.goal-w.chars[c.big?1:0].x0)))}}
 function roadShow(ok){const a=roadLast,b=ok?null:roadNow,el=$('road');roadLast=b;roadNow=null;el.hidden=!(a&&b&&a.S===b.S&&a.k==b.k&&a.big==b.big);$('res').classList.toggle('road',!el.hidden);if(el.hidden)return;
- const d=b.x-a.x,t=d>30?'今回はもっと先へ！':d<-30?'今回はここまで':'今回も同じあたり',P=v=>Math.round(v*1000)/10,put=(id,v)=>{const s=$(id).style;s.left=P(v)+'%';s.transform=`translateX(${-P(v)}%)`};
- el.classList.toggle('up',d>30);$('roadT').textContent=t;put('roadT',b.f);put('roadP',a.f);$('roadA').style.left=P(a.f)+'%';el.setAttribute('aria-label',t+'。前回とくらべた、スタートからゴールまでの道');
+ const t=roadWord(a,b),P=v=>Math.round(v*1000)/10,put=(id,v)=>{const s=$(id).style;s.left=P(v)+'%';s.transform=`translateX(${-P(v)}%)`};
+ el.classList.toggle('up',b.x-a.x>30||b.got.length>a.got.length);$('roadT').textContent=t;put('roadT',b.f);put('roadP',a.f);$('roadA').style.left=P(a.f)+'%';el.setAttribute('aria-label',t+'。前回とくらべた、スタートからゴールまでの道');
  const at=v=>{$('roadB').style.left=P(v)+'%';$('roadL').style.width=P(v)+'%'},sp=Spring(a.f,at);at(a.f);setTimeout(()=>go(sp,b.f,1,.45),RM?0:260)}
 // closing the sheet of a lost run = 橋をなおす (same button, so daily, vs and co-op do their own thing). The way out is the back button of the board
 $('rx').onclick=()=>{if(state=='fail')return $('rb1').onclick();closeOv('res');if((mode=='vs'||mode=='coop')&&mp){view='mp';openMp()}else setTab(mode=='daily'?'daily':'map')};

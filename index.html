@@ -281,6 +281,15 @@ html.hasday:not(.back) .ggfb-fab{top:calc(env(safe-area-inset-top,0px) + 2px)!im
 @container (min-aspect-ratio:2.95){#list .g:is(:not(.s),.solo>*):not(.w)[data-game=gummy-stick] img{position:absolute;inset:-2.76cqh auto auto calc(50% - 147.5cqh);width:295cqh;height:110.6cqh;-webkit-mask-image:linear-gradient(90deg,#0000,#000 6%,#000 94%,#0000);mask-image:linear-gradient(90deg,#0000,#000 6%,#000 94%,#0000)}}
 /* 低い小カードも、黄が半分だけ左に出る形（比 1.35 以上）では、少し小さくして黄から緑までを全部入れる */
 @container (min-aspect-ratio:1.35){#list:not(.solo) .g.s:not(.up):not(.w)[data-game=gummy-stick] img{--f:.581;--h:max(64px,100cqh - 24px);height:var(--h);top:0;object-position:clamp(100cqw - var(--w),50cqw - var(--f)*var(--w),0px) 0}}}
+/* 初めての人の1枚目だけの絵: 引っぱったグミ→ねらいの点→相手が1枚に入る。thumb-f1.webp（960×360）、横にした小さいスマホは枠が四角に近いので、地面と空を多く入れた thumb-f2.webp（760×505）。
+   絵の左上はグミ、右上のかどは空だけなので、札は右上のかどに付ける。上の顔のすぐ上（絵の上から17%）から下は切らない。それより低い枠（比 3.42 以上）は、上のショットの決まり（上から70%）のまま。絵を変えたらここも見直す */
+#list.fst .g.rec[data-game=gummy-game] .mark.mark.mark{inset:0 0 auto auto;height:24px;padding:0 9px 0 10px;border-radius:0 0 0 12px;font-size:12px;box-shadow:none}
+#list.fst .g.g.rec[data-game=gummy-game] picture img{object-position:50% 100%}
+@media (max-width:359px){#list.fst .g.rec[data-game=gummy-game] .mark.mark.mark{padding:0 6px}}
+@media (orientation:landscape) and (max-height:500px) and (min-width:480px){
+@container (min-aspect-ratio:13/4) and (max-aspect-ratio:3.42){#list.fst .g.g.rec[data-game=gummy-game] picture img{height:100%}}
+@container (min-aspect-ratio:3.42){#list.fst .g.g.rec[data-game=gummy-game] picture img{object-position:50% 70%}}}
+@media (orientation:landscape) and (max-height:500px) and (max-width:699px){#list.fst .g.g.rec[data-game=gummy-game] picture img{object-position:59% 0}}
 /* 押したあと、次の画面が出るまで（.op）。すぐ沈んだまま保ち、字と点は少し待ってから出す（速い回線でちらつかせない）。
    字は絵の下の帯・ボタンの中に重ねるだけで、並びも大きさも動かさない */
 .g.op{transform:scale(.97);box-shadow:0 1px 0 var(--line)}
@@ -373,6 +382,8 @@ const G=[
 const FIRST='gummy-game';
 /* CSS で2列や横画面の形にする幅。ここでは、初めての人のカードは低くしない */
 const WIDE=matchMedia('(min-width:700px),(orientation:landscape) and (max-height:500px) and (min-width:480px)');
+/* 初めての人にだけ出す絵の切りかえ。TALL=縦のスマホの低いカード（thumb-f）、LOW=横にした小さいスマホの1枚目（thumb-f2。ほかの幅は thumb-f1） */
+const TALL=matchMedia('(max-width:479px) and (orientation:portrait)'),LOW=matchMedia('(orientation:landscape) and (max-height:500px) and (max-width:699px)');
 /* 「次はこれ」: 1作でも遊んだ人に、まだ遊んでいない1作だけ。左=遊んだゲーム、右=すすめる順（遊んだ作はとばす）と理由。
    理由は2作の本当の共通点・ちがいだけを書く。幅320でも1行に入るよう17字まで */
 const NEXT={
@@ -458,7 +469,7 @@ function render(){
   const tags=g.t.slice();
   if(n>0)tags[0]=g.all?`${n}/${g.all} クリア`:`${n}回プレイ`;
   return `<a class="g${rec||(swap?k===cont:prev)?' rec':''}${lo[i]||first&&!rec&&!WIDE.matches?' s':''}${i===wide?' w':i===up?' up':''}" href="./${g.p}/${played&&!done&&GO.has(g.p)?'?go=1':''}" data-game="${g.p}" data-state="${played?'cont':'new'}">`+
-   `<div class="pic">${first&&!rec?`<picture><source media="(max-width:479px) and (orientation:portrait)" srcset="./${g.p}/thumb-f.webp">`:''}<img src="./${g.p}/thumb.webp" alt="${esc(g.alt)}" width="640" height="240" ${i>(cls.nx?2:1)?'loading="lazy" ':''}decoding="async">${first&&!rec?'</picture>':''}`+
+   `<div class="pic">${first?`<picture>${rec?`<source media="${LOW.media}" srcset="./${g.p}/thumb-f2.webp"><source srcset="./${g.p}/thumb-f1.webp">`:`<source media="${TALL.media}" srcset="./${g.p}/thumb-f.webp">`}`:''}<img src="./${g.p}/thumb.webp" alt="${esc(g.alt)}" width="640" height="240" ${i>(cls.nx?2:1)?'loading="lazy" ':''}decoding="async">${first?'</picture>':''}`+
    (prev?'<span class="mark rec">前回のゲーム</span>':done?'<span class="mark cont">ぜんぶクリア</span>':played?`<span class="mark cont">${PLAY}つづきから</span>`:rec?'<span class="mark rec">まずはこれ</span>':nx?'<span class="mark cont">次はこれ</span>':'')+`</div>`+
    `<div class="tx"><h2 class="jp">${wb(g.n)}</h2>${first?`<p class="o jp">${wb(g.o)}</p>`:nx?`<p class="why jp">${esc(next[1])}</p>`:''}<p class="d1 jp">${wb(g.d)}</p>`+
    `<div class="tags">${tags.map((x,j)=>`<span${n>0&&j===0?' class="pr"':''}>${esc(x)}</span>`).join('')}</div>`+
@@ -466,9 +477,8 @@ function render(){
  /* 絵が読めない時は、小さい絵ならふつうの絵に、それもだめならゲームの色とクマに戻す */
  document.querySelectorAll('#list .pic img').forEach((im,i)=>im.addEventListener('error',function bad(){const q=im.closest('picture'),pic=im.closest('.pic');if(q&&/thumb-f/.test(im.currentSrc)){q.replaceWith(im);return}im.removeEventListener('error',bad);const c=G[O[i]].c;pic.style.background=c+'22';pic.style.display='grid';pic.style.placeItems='center';im.remove();pic.insertAdjacentHTML('afterbegin',bear(c).replace('<svg ','<svg style="width:72px;height:84px" '))}));
 }
-/* 横から縦に回した時は、小さい絵が読めなくても error が来ないので、先に読んで確かめる */
-const TALL=matchMedia('(max-width:479px) and (orientation:portrait)');
-TALL.addEventListener&&TALL.addEventListener('change',()=>TALL.matches&&document.querySelectorAll('#list .pic picture').forEach(q=>{const t=new Image();t.onerror=()=>q.isConnected&&q.replaceWith(q.querySelector('img'));t.src=q.querySelector('source').srcset}));
+/* 回して絵が切りかわった時は、読めなくても error が来ないので、先に読んで確かめる */
+[TALL,LOW].forEach(m=>m.addEventListener&&m.addEventListener('change',()=>document.querySelectorAll('#list .pic picture').forEach(q=>{const c=[...q.querySelectorAll('source')].find(c=>!c.media||matchMedia(c.media).matches);if(!c)return;const t=new Image();t.onerror=()=>q.isConnected&&q.replaceWith(q.querySelector('img'));t.src=c.srcset})));
 /* 遊んで戻ると並びが変わるので、前のスクロール位置を残さず一番上を見せる。開いただけで戻った時は元の位置のまま */
 const lastKey=()=>{const l=LAST();return l?l.g+l.t:''};
 let seen=null;try{seen=sessionStorage.getItem('gg_portal_last')}catch(e){}

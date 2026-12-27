@@ -230,7 +230,7 @@ body{font-variant-numeric:tabular-nums}
 #roadL{position:absolute;left:0;top:20px;height:8px;border-radius:9px;background:#57b531}
 #roadA,#roadB{position:absolute;top:24px;border-radius:50%;box-sizing:border-box;transform:translate(-50%,-50%)}
 #roadA{width:18px;height:18px;background:#fff;border:4px solid #a08672}
-#roadB{width:20px;height:20px;background:#86e05c;border:3px solid var(--ink)}#road.big #roadB{background:#ff9a3c}
+#roadB{width:20px;height:20px;background:#86e05c;border:3px solid var(--ink)}#road.big #roadB{background:#ff9a3c}#road.two #roadB{background:linear-gradient(90deg,#86e05c 50%,#ff9a3c 50%)}
 #roadT,#roadP{position:absolute;white-space:nowrap}#roadT{top:0;color:var(--ink)}#road.up #roadT{color:#2f7d14}#roadP{top:35px;font-size:13px}
 #roadG svg{display:block;width:22px;height:22px;margin:0 auto 2px}
 #res.brk #rp{font-size:15px;line-height:1.5;margin-bottom:16px}
@@ -250,6 +250,8 @@ body{font-variant-numeric:tabular-nums}
 @media(max-height:430px){#res.brk #rp .tip{display:inline-block;margin:2px 0 0 1em;padding:3px 11px;vertical-align:middle}#res.brk #rp .tip::before{display:none}}
 @media(max-height:600px){#res.brk #brkC{height:84px;margin:4px auto 6px}#res.brk #rp{font-size:14px;line-height:1.35;margin-bottom:8px}#road{margin-bottom:6px}}
 @media(min-height:601px) and (max-height:700px){#res.brk.road #brkC{height:122px}}
+@media(max-width:339px){#res.brk #rt{font-size:29px}}
+#res.brk.tight #resS{padding-top:25px}#res.brk.tight #rt{font-size:28px;line-height:1.2;margin:0 0 2px}#res.brk.tight #brkC{margin:2px auto 4px}#res.brk.tight #road{margin-bottom:3px}#res.brk.tight #rp{margin-bottom:7px}#res.brk.tight #rp .tip{margin-top:11px;padding-top:8px;padding-bottom:4px;line-height:1.25}
 @media(max-height:430px){#res.brk.road #resS{padding-top:26px;padding-bottom:calc(10px + env(safe-area-inset-bottom))}#res.brk.road #brkC{display:inline-block;vertical-align:middle;width:48%;height:84px}#res.brk.road #road{display:inline-flex;vertical-align:middle;width:50%}
 #res.brk #rt{font-size:30px;line-height:1.25;margin:0 0 2px}#res.brk #resS{padding-top:26px;padding-bottom:calc(10px + env(safe-area-inset-bottom))}#res.brk .cta .b3{height:56px;font-size:18px}
 #res.brk.hb .cta{display:inline-flex;vertical-align:middle;width:calc(70% - 6px);margin:0 6px 0 0}#res.brk.hb #rh{display:inline-block;vertical-align:middle;width:calc(30% - 6px);height:56px;margin:0 0 0 6px;padding:0 6px;font-size:14px;line-height:1.3;word-break:keep-all}}
@@ -1091,7 +1093,8 @@ function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;time+=dt;
  stepSprings(dt);setCheck();if(hitstop>0){hitstop-=dt;acc=0}else{TS+=((state=='run'?RUN_TS:state=='fail'&&tFail<.5?.45:1)-TS)*Math.min(1,dt*8);acc+=dt*TS;while(acc>=DT){acc-=DT;if(!planWait){step(w);if(state=='build')keepIn()}tick()}}camStep(dt);draw();requestAnimationFrame(loop)}
 function tick(){const c=w.ch;for(const q of chars(w)){q.rot+=q.vx*DT/q.R;q.sq*=.86;feel(q)}if(flashRope){flashRope[2]-=DT*1.5;if(flashRope[2]<=0)flashRope=null}for(const j of S.jelly||[])if(j.fl)j.fl=Math.max(0,j.fl-DT*1.5);shake*=.85;if(tutT>=0)tutT+=DT;
  if(state=='title'&&c.gr&&Math.random()<.008){c.vy=-230;c.sq=1}
- if(state=='run'&&!planWait){runF++;brkRode();roadTouch();losTrack();pushTrack();const c0=chars(w)[0];if(c0&&(!runPath.length||Math.hypot(c0.x-runPath[runPath.length-1][0],c0.y-runPath[runPath.length-1][1])>9))runPath.push([c0.x,c0.y]);for(const r of w.ropes)if(r.type=='melt'&&!r.broken&&Math.random()<r.melt*.25){const n=r.nodes[1+Math.floor(Math.random()*(r.nodes.length-2))];parts.push({x:n.x,y:n.y+r.th/2,vx:0,vy:20,l:.9,c:TYPES.melt.col,r:1.5+Math.random()*2})}
+ if(state=='fail')roadRunOn();
+ if(state=='run'&&!planWait){runF++;brkRode();roadTouch();losTrack();roadRunOn();pushTrack();const c0=chars(w)[0];if(c0&&(!runPath.length||Math.hypot(c0.x-runPath[runPath.length-1][0],c0.y-runPath[runPath.length-1][1])>9))runPath.push([c0.x,c0.y]);for(const r of w.ropes)if(r.type=='melt'&&!r.broken&&Math.random()<r.melt*.25){const n=r.nodes[1+Math.floor(Math.random()*(r.nodes.length-2))];parts.push({x:n.x,y:n.y+r.th/2,vx:0,vy:20,l:.9,c:TYPES.melt.col,r:1.5+Math.random()*2})}
   for(const r of w.ropes)if(w.heatZ&&!r.broken&&r.mt>0&&r.type!='melt'&&Math.random()<.12){const n=r.nodes[1+Math.floor(Math.random()*(r.nodes.length-2))];if(inHeat({nodes:[n]},w))parts.push({x:n.x,y:n.y+r.th/2,vx:0,vy:20,l:.8,c:TYPES[r.type].col,r:1.5+Math.random()*2})}
   const CS=chars(w),o=outcome(w),fell=CS.find(q=>q.y>595);
   const sq=CS.find(q=>q.slipT>SM.slip)||(loseNow('steep')&&[CS[runRes.lose.i]].find(q=>q.slipT>0&&(losM.get(q)||{}).sr)||null);if(o<1&&sq){state='fail';tFail=0;sfx.fail();vib([30,40,30]);failWhy='steep';losEnd(sq);if(solo())lost(sq);else{steepFail(sq);failMem=losMemo(sq)}}
@@ -1118,8 +1121,11 @@ function goalJoy(){for(const c of chars(w)){c.vx*=.9;if(!c.gr)continue;if(!c.joy
 function splash(x){burst(x,POOL,'#c9f6ff',26,380);ring(x,POOL,'#c9f6ff',1.6)}
 function celebrate(){const gb=S.blocks[S.blocks.length-1],x=gb.x+Math.min(gb.w-12,46),y=gb.y-70;ring(x,y,'#fff3c4',2);sparkle(x,y,10);if(RM)return;const cols=['#ff4f6d','#ffb81c','#36c5f0','#86e05c','#fff'];for(let i=0;i<46;i++){const a=-Math.PI/2+(Math.random()-.5)*2.2,v=260+Math.random()*320;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1.6+Math.random()*.6,c:cols[i%5],r:3,cf:1,a:Math.random()*6,va:(Math.random()-.5)*14,dr:1})}}
 const STAR='<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17l-5.9 3.3 1.3-6.5L2.5 9.3l6.6-.8z" fill="FILL" stroke="#2b1710" stroke-width="1.4" stroke-linejoin="round"/></svg>';
-// the ribbon of a lost run must stay on the screen: when the words need the room, the picture gives it (never under 52 px)
-function resFit(){const c=$('brkC');c.style.height='';if(!c.offsetHeight)return;const o=$('resS').offsetHeight+28-$('res').clientHeight;if(o>0)c.style.height=Math.max(52,c.offsetHeight-o)+'px'}
+// the ribbon of a lost run must stay on the screen: when the words need the room, the picture gives it (never under 52 px). Where that is
+// not enough (a small phone with the road and the hint button) the gaps and the title give the rest (.tight): the words and the buttons stay
+function resFit(){const c=$('brkC'),R=$('res');R.classList.remove('tight');const fit=m=>{c.style.height='';if(!c.offsetHeight)return 0;const o=$('resS').offsetHeight+28-R.clientHeight,h=Math.max(m,c.offsetHeight-o);if(o>0)c.style.height=h+'px';return $('resS').offsetHeight+28-R.clientHeight};if(fit(52)>1){R.classList.add('tight');fit(36)}}
+// turned or resized while the sheet is up, or the letters came late: measured again
+addEventListener('resize',()=>requestAnimationFrame(resFit));if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',resFit);
 // GO with nothing hung at all: there is no bridge to mend yet, so the same button says to hang one (a friend's bridge in co-op counts)
 function fixWord(){return placed.length||w.ropes.length?'橋をなおす':'橋をかける'}
 function result(ok){const used=placed.length;if(mode=='vs'||mode=='coop')return resultMp(ok,ropeStars(used));const daily=mode=='daily',tr=tryRec(),rs=ropeStars(used),st=Math.min(rs,skillCap());
@@ -1148,6 +1154,12 @@ function result(ok){const used=placed.length;if(mode=='vs'||mode=='coop')return 
 // Two gummies: at: where each of them got to ([small, big]), and only the same gummy is put beside itself. The run ends when one of them is lost
 // and the other may still be on its way, so of the one that was not lost only good news is told (roadWho).
 let roadLast=null,roadNow=null;
+// The farthest place each gummy stood on since this stage was opened (the end of a run that is already lost counts too; the flag = no farther place)
+// and the most sweets: もっと先へ！ is said only when that is beaten, not for coming back to where it had been three runs ago
+let roadTop=null,roadRun=null;
+function roadRunOn(){if(!roadRun||roadRun.w!==w){roadSave();roadRun={w,S,k:tryKey(),at:chars(w).map(()=>-1e9),got:0}}
+ chars(w).forEach((c,i)=>{if(c.home)roadRun.at[i]=1e9;else if(!c.dead&&(c.gr||c.steep)&&c.x>roadRun.at[i])roadRun.at[i]=c.x});roadRun.got=Math.max(roadRun.got,w.candies.filter(k=>k.got).length)}
+function roadSave(){const r=roadRun,t=roadTop;if(r)roadTop=t&&t.S===r.S&&t.k==r.k?{...t,at:t.at.map((x,i)=>Math.max(x,r.at[i])),got:Math.max(t.got,r.got)}:{S:r.S,k:r.k,at:r.at.slice(),got:r.got}}
 // What changed since the run before, from recorded facts only. on: the bridges (pairs of pegs) he stood on, met: every bridge any gummy
 // stood on or slid down, put: the bridges that were up, got: the sweets that were taken
 let roadM=new WeakMap();
@@ -1155,10 +1167,11 @@ function roadTouch(){for(const c of chars(w)){const r=c.gr?c.gr.r:c.steep?c.stee
 function roadFacts(c){const id=r=>{const n=r.nodes;return [pegAt(n[0]),pegAt(n[n.length-1])].sort((a,b)=>a-b).join('-')},ids=l=>[...new Set(l.map(id))].sort(),m=roadM.get(c);
  return {on:ids(m?[...m.on]:[]),met:ids(chars(w).flatMap(q=>[...(roadM.get(q)||{met:[]}).met])),put:Object.fromEntries(placed.map(p=>[[p.a,p.b].sort((a,b)=>a-b).join('-'),p.type])),got:w.candies.flatMap((k,i)=>k.got?[i]:[])}}
 // the words on the road (11 letters at most: on a phone held sideways the road is 169 px): the good news first. 道 only when he left a bridge of the run before for one that no gummy had met then
-function roadWord(a,b,who){const d=b.x-a.x,n=b.got.length-a.got.length,same=(p,q)=>p.length==q.length&&p.every(v=>q.includes(v)),A=Object.keys(a.put),B=Object.keys(b.put),kind=k=>a.put[k]==b.put[k];
- if(d>30&&!(who&&n>0))return n>0?'もっと先へ！ あめも+'+n:who?who+(who.length>3?'は先へ！':'は もっと先へ！'):'今回はもっと先へ！';
- if(n>0)return '前回より あめ'+n+'つ多い！';
- if(d<-30)return who?who+(who.length>3?'はここまで':'は ここまで'):'今回はここまで';
+// far / more: farther (more sweets) than in any run on this stage, and never on a stage that is cleared already. Only these two get a ！ (and the green); better than the last run alone is told as it is
+function roadWord(a,b,who,far,more){const d=b.x-a.x,n=b.got.length-a.got.length,same=(p,q)=>p.length==q.length&&p.every(v=>q.includes(v)),A=Object.keys(a.put),B=Object.keys(b.put),wa=who&&who[0]=='2'?' ':'は ',kind=k=>a.put[k]==b.put[k];
+ if(d>30&&!(who&&n>0&&(more||!far)))return far?n>0&&more?'もっと先へ！ あめも+'+n:who?who+(who.length>5?'は先へ！':wa+'もっと先へ！'):'今回はもっと先へ！':n>0?'前回より先へ'+(more?'！':'')+' あめも+'+n:who?who+(who.length>5?' 前回より先':wa+'前回より先へ'):'前回より先へ行けた';
+ if(n>0)return '前回より あめ'+n+'つ多い'+(more?'！':'');
+ if(d<-30)return who?who+(who.length>5?'はここまで':wa+'ここまで'):'今回はここまで';
  if(n<0)return '前回より あめ'+-n+'つ少ない';
  if(!same(a.got,b.got))return '前回と別の あめを取った';
  if(a.on.some(k=>!b.on.includes(k))&&b.on.some(k=>!a.met.includes(k)))return 'ちがう道で、同じあたり';
@@ -1174,14 +1187,18 @@ function roadPos(c){const m=losM.get(c),x=m&&m.far;if(x==null||!(Math.abs(x)<200
 // whose way is told: the gummy that was lost both times. When it was the other one this time: the one lost last time if it got farther now
 // (and the other did not fall back), else the one lost now if it did not get as far as last time. Anything else is not certain: null
 function roadWho(a,b){const d=i=>a.at[i]&&b.at[i]?b.at[i].x-a.at[i].x:null,p=a.big,q=b.big,P=d(p),Q=d(q);if(p==q)return P==null?null:p;if(P==null||Q==null)return null;return Q<-30?q:P>30?p:null}
-function roadShow(ok){let a=roadLast,b=ok?null:roadNow;const el=$('road'),i=a&&b&&a.S===b.S&&a.k==b.k?roadWho(a,b):null;roadLast=b;roadNow=null;el.hidden=i==null;$('res').classList.toggle('road',!el.hidden);if(el.hidden)return;
+// 2匹とも: only when it is true of each of them. Farther: past every place it was seen on in the run before. Not as far: both runs are over (lost, or in the pool)
+function roadBoth(a,b){if(!S.heavy||!a.at.every(Boolean)||!b.at.every(Boolean))return 0;if(b.at.every((q,i)=>q.x-Math.max(a.at[i].x,a.end[i])>30))return 1;
+ return chars(w).every(c=>c===lostC||c.dead||c.y>595)&&a.at.every((q,i)=>Math.max(b.at[i].x,b.end[i])-q.x<-30)?-1:0}
+function roadShow(ok){let a=roadLast,b=ok?null:roadNow;const el=$('road'),i=a&&b&&a.S===b.S&&a.k==b.k?roadWho(a,b):null,top=roadTop;if(b)b.end=roadRun.at.slice();roadSave();roadLast=b;roadNow=null;el.hidden=i==null;$('res').classList.toggle('road',!el.hidden);if(el.hidden)return;
+ const two=roadBoth(a,b),known=top&&top.S===b.S&&top.k==b.k&&!(mode=='daily'?(best.dd||{})[today()]:best[cur]),past=j=>known&&b.at[j].x-top.at[j]>30,far=two>0?past(0)&&past(1):past(i),more=known&&b.got.length>top.got;
  a={...a,...a.at[i]};b={...b,...b.at[i]};
- const t=roadWord(a,b,S.heavy?i?'大きなグミン':'グミン':''),P=v=>Math.round(v*1000)/10,put=(id,v)=>{const s=$(id).style;s.left=P(v)+'%';s.transform=`translateX(${-P(v)}%)`};
- el.classList.toggle('big',i==1);el.classList.toggle('up',b.x-a.x>30||b.got.length>a.got.length);$('roadT').textContent=t;put('roadT',b.f);put('roadP',a.f);$('roadA').style.left=P(a.f)+'%';el.setAttribute('aria-label',t+'。前回とくらべた、スタートからゴールまでの道');
+ const t=roadWord(a,b,S.heavy?two?'2匹とも':i?'大きなグミン':'グミン':'',far,more),P=v=>Math.round(v*1000)/10,put=(id,v)=>{const s=$(id).style;s.left=P(v)+'%';s.transform=`translateX(${-P(v)}%)`};
+ el.classList.toggle('two',t.startsWith('2'));el.classList.toggle('big',i==1);el.classList.toggle('up',t.includes('！'));$('roadT').textContent=t;put('roadT',b.f);put('roadP',a.f);$('roadA').style.left=P(a.f)+'%';el.setAttribute('aria-label',t+'。前回とくらべた、スタートからゴールまでの道');
  const at=v=>{$('roadB').style.left=P(v)+'%';$('roadL').style.width=P(v)+'%'},sp=Spring(a.f,at);at(a.f);setTimeout(()=>go(sp,b.f,1,.45),RM?0:260)}
 // closing the sheet of a lost run = 橋をなおす (same button, so daily, vs and co-op do their own thing). The way out is the back button of the board
 $('rx').onclick=()=>{if(state=='fail')return $('rb1').onclick();closeOv('res');if((mode=='vs'||mode=='coop')&&mp){view='mp';openMp()}else setTab(mode=='daily'?'daily':'map')};
-function resultMp(ok,st){brkSheet(null);const vs=mode=='vs';$('rr').textContent=vs?'対戦':'協力';$('rh').hidden=true;$('road').hidden=true;$('res').classList.remove('road','hb');$('mpRank').innerHTML='';
+function resultMp(ok,st){brkSheet(null);const vs=mode=='vs';$('rr').textContent=vs?'対戦':'協力';$('rh').hidden=true;$('road').hidden=true;$('res').classList.remove('road','hb','tight');$('mpRank').innerHTML='';
  if(ok){const ms=Date.now()-mp.startAt;if(vs)mp.r.presence({st:'win',ms,n:placed.length}).catch(()=>{});
   $('stars').innerHTML=[0,1,2].map(i=>STAR.replace('FILL',i<st?'#ffb81c':'#e6d5c2')).join('');[...$('stars').children].forEach((el,i)=>{el.style.opacity=1;el.style.transform=''});
   $('rt').textContent=vs?'ゴール！':'みんなでクリア！';$('rp').textContent=vs?(ms/1000).toFixed(1)+'秒・グミ'+placed.length+'本':'力を合わせて渡れたよ';

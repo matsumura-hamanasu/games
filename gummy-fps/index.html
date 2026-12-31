@@ -4961,9 +4961,10 @@ window.__GL={GL,E:GLE};
    ・自分をねらうショットガンのベアは、本物の発射の SGB.lead 秒前に構える（ポンプの音・しずんで、撃つ直前に足を止める・だいだい色に光る。画面の外なら その向きのふちに こちらを向いたショットガンの印）。構えて SGB.min 秒たつまでは撃たない。次の弾までの間（1.2〜1.9秒）の中で構えるので、撃つ速さは ほぼ前のまま
    ・ねらいは撃つ SGB.lag 秒前の場所で止まる。横へ動いている人は散弾の一部だけ当たる。立つ人・まっすぐ近づく人は今までどおり
    ・動きを変えた人（周128）: 構えた時の速さのまま進む「影の体」を持ち、人の速さが急に SGB.dv m/秒 以上変わったら（反対へ・歩き出し・止まる・折れて曲がる・加速）または とんだら、影の方をねらう＝構えの後の動きには ついて来ない。変えていない人（立つ・同じ向き・同じ曲がり方で円を回る）には今までどおり。構えた時もう空中の人も今までどおり（とび続けても得をしない）。歩く速さで間に合うよう、構えを .45→.66秒に
+   ・とんだ人（周132）: 横は影の先のまま、高さだけ 撃つ SGB.lagy 秒前の体の高さを ねらう（見てすぐとぶだけでは よけきれない。撃つ直前にとべば よけられる）
    ・見通しが SGB.gone 秒切れたら構えをやめる。続けて2回 撃たずにやめたら しばらく構えない（撃ちもしない）
    ひとりの試合だけ（nwSolo）。チーム・協力・チャレンジ・カートは今までどおり。乱数は使わない */
-const SGB={on:true,lead:.66,min:.6,max:1.35,gone:.2,lag:.09,foot:.15,n:0,off:0,shot:0,dv:1.2,pel:3,ev:[],hx:0,hz:0,jw:1.3,dq:null,rec:null};
+const SGB={on:true,lead:.66,min:.6,max:1.35,gone:.2,lag:.09,lagy:.15,foot:.15,n:0,off:0,shot:0,dv:1.2,pel:3,ev:[],hx:0,hz:0,jw:1.3,dq:null,rec:null};
 const sgOff=b=>{b.ai.sg=null;SGB.off++;const m=b.ai.sm||(b.ai.sm={n:0,t:0});if(gameT-m.t>12)m.n=0;m.n++;m.t=gameT;if(SGB.rec)SGB.rec('off',b);};
 const sgClr=()=>{SGB.dq=null;SGB.ev.length=0;SGB.hx=SGB.hz=0;for(const b of BOTS){if(b.ai.sg){b.m.emissive.copy(b.m.color).multiplyScalar(.25);b.inner.scale.set(1,1,1);}b.ai.sg=b.ai.sm=null;}for(const e of SGE)e.style.display='none';};
 // 人が動きを急に変えたか: 今の速さと、それを .15秒おくれで追う速さ(hx,hz)の差で見る（反対へ・歩き出し・止まる は大きい。円を回る・ゆるく曲がる は小さい＝変えていない）
@@ -4978,18 +4979,20 @@ function sgStep(b,dt){const ai=b.ai,g=curGun(b),q=ai.sg;
   const dx=P.x-b.x,dz=P.z-b.z,d=Math.hypot(dx,dz);let e=Math.max(ai.react,ai.fireCd,ai.rel||0,ai.heal||0);if(wsHold(b,d))e=Math.max(e,WNG.hold-gameT);
   if(!q){const m=ai.sm;if(m&&m.n>1&&gameT-m.t<Math.min(4,m.n))return;
     let a=Math.atan2(dx,dz)-b.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));if(e>SGB.lead||Math.abs(a)>.35||d>=WP.shotgun.range||!glSee(b))return;
-    ai.sg={t:gameT,end:Math.max(SGB.min,e),see:gameT,lk:gameT,lx:null,lz:0,hx:P.vx,hz:P.vz,air:P.y>P.gy+.25,jt:sgJit(),ch:false,ix:P.vx,iz:P.vz,sh:{x:P.x,y:P.y,z:P.z,cr:P.cr,vx:P.vx,vz:P.vz,isP:true,bump:0,no:false}};SGB.n++;if(SGB.rec)SGB.rec('on',b);
+    ai.sg={t:gameT,end:Math.max(SGB.min,e),see:gameT,lk:gameT,lx:null,lz:0,hx:P.vx,hz:P.vz,air:P.y>P.gy+.25,jt:sgJit(),ch:false,ix:P.vx,iz:P.vz,ys:[],sh:{x:P.x,y:P.y,z:P.z,cr:P.cr,vx:P.vx,vz:P.vz,isP:true,bump:0,no:false}};SGB.n++;if(SGB.rec)SGB.rec('on',b);
     const k=Math.min(d,6)/(d||1);soundAt('pump',P.x-dx*k,P.z-dz*k,1.3);if(d<14)vib(8);glStay(b);return;}
-  glShad(q,dt||0);sgCh(q,dt||0);
+  glShad(q,dt||0);sgCh(q,dt||0);q.ys.push(gameT,P.y);
   ai.think=Math.max(ai.think,.09);if(gameT-q.t>=q.end-SGB.foot){ai.path.length=0;ai.gk='';}   // 考えは変えない。足を止めるのは撃つ直前だけ（ずっと止めると 離れなくなり、立つ人に前より強くなった）
   if(q.lx==null&&gameT-q.t>=q.end-SGB.lag){q.lx=P.x;q.lz=P.z;}
   if(gameT-q.lk>.045){q.lk=gameT;if(glSee(b)){q.see=gameT;glStay(b);}}   // 行く先で見通しが切れるなら、その手前で止まる（game32.js）
   if(gameT-q.see>SGB.gone||gameT-q.t>SGB.max||e>SGB.lead+.4)sgOff(b);}
+// とんだ人の高さ: 銃口は SGB.lagy 秒おくれて追う（早くとんでも 弾がついて来る。撃つ直前にとべば よけられる）。コマの速さによらず同じになるよう、間はおぎなう
+function sgY(q){const a=q.ys,t=gameT-SGB.lagy;if(!a.length)return P.gy;let i=a.length-2;while(i>0&&a[i]>t)i-=2;if(a[i]>=t||i+2>=a.length)return a[i+1];return a[i+1]+(a[i+3]-a[i+1])*(t-a[i])/(a[i+2]-a[i]);}
 // game4.js botStep から
 const sgHold=(b,g)=>{if(!SGB.on||g.t!='shotgun'||!nwSolo())return false;const q=b.ai.sg;return !q||gameT-q.t<q.end||q.see<q.lk;};
 const sgAim=b=>{const q=b.ai.sg;if(q&&q.ch&&(q.sh.x-b.x)*(P.x-b.x)+(q.sh.z-b.z)*(P.z-b.z)<.5*Math.hypot(q.sh.x-b.x,q.sh.z-b.z)*Math.hypot(P.x-b.x,P.z-b.z))q.ch=false;   // 影と60度をこえてずれたら（すぐ近く・階段）今の体の方へ
-  if(q&&q.ch){const s=q.sh,k=s.no?0:SGB.lag;return[s.x-s.vx*k-P.x,P.y>P.gy+.25?P.gy-P.y:0,s.z-s.vz*k-P.z];}return q&&q.lx!=null?[q.lx-P.x,0,q.lz-P.z]:[0,0,0];};
-function sgShot(b){const q=b.ai.sg;SGB.dq=null;if(q){if(q.ch&&!WNG.w)SGB.dq={b,o:sgAim(b),sh:q.sh};b.ai.sg=b.ai.sm=null;SGB.shot++;if(SGB.rec)SGB.rec('shot',b);}}
+  if(q&&q.ch){const s=q.sh,k=s.no?0:SGB.lag;return[s.x-s.vx*k-P.x,P.y>P.gy+.25?Math.min(0,Math.max(P.gy,sgY(q))-P.y):0,s.z-s.vz*k-P.z];}return q&&q.lx!=null?[q.lx-P.x,0,q.lz-P.z]:[0,0,0];};
+function sgShot(b){const q=b.ai.sg;SGB.dq=null;if(q){if(q.ch&&!WNG.w){const o=sgAim(b);SGB.dq={b,o,sh:q.sh,up:P.y>P.gy+.25?o[1]-(P.gy-P.y):0};}b.ai.sg=b.ai.sm=null;SGB.shot++;if(SGB.rec)SGB.rec('shot',b);}}
 const _bs33=botStep;botStep=function(b,dt){if(b.ai&&(b.ai.sg||b.cur))sgStep(b,dt);const r=_bs33(b,dt),q=b.ai&&b.ai.sg;
   if(q&&b.alive){const u=Math.min(1,(gameT-q.t)/q.end),k=RM?.5:u<.25?u*4:1-.25*(u-.25);b.inner.scale.set(1+.2*k,1-.24*k,1+.2*k);   // すっとしずんで こらえる
     if(b.fl<=0)b.m.emissive.setHex(0xff7a00).multiplyScalar(.35+.55*(RM?.6:u<.2?1:u));}return r;};
@@ -4997,7 +5000,9 @@ const _bs33=botStep;botStep=function(b,dt){if(b.ai&&(b.ai.sg||b.cur))sgStep(b,dt
 const _f033=fireShot0;fireShot0=function(a,dirs,g){const q=SGB.dq;SGB.dq=null;const ok=q&&q.b===a&&g.t=='shotgun'&&sgDod(a,dirs,q),h=P.hp,r=_f033(a,dirs,g);
   if(ok&&P.alive&&P.hp>=h){const x=q.sh.x-a.x,z=q.sh.z-a.z,l=Math.hypot(x,z)||1;glDid(a,[x/l,0,z/l]);}return r;};
 function sgDod(a,dirs,q){const s=q.sh;if(s.no||!nwSolo()||P.on||P.pvx||P.pvz||gameT<(P.kbT||0)+.5)return false;const x=a.x,y=eyeY(a),z=a.z,h=hitbox(s);let n=0;
-  for(const d of dirs){const r=hitscan(a,x,y,z,d[0],d[1],d[2],WP.shotgun.range);if(r.a===P)return false;for(const i of[0,4]){const t=raySph(x,y,z,d[0],d[1],d[2],h[i],h[i+1],h[i+2],h[i+3]-.03);if(t>=0&&t<r.t){n++;break;}}}return n>=SGB.pel;}
+  // 影の判定には、とんだ分だけ上げた銃口を もどした線を使う（とばなければ当たっていたか）
+  let v=[0,0,0];if(q.up){const p=hitbox(P),j=a.ai.aimHead?0:4,u=[p[j]+q.o[0]-x,p[j+1]+q.o[1]-y,p[j+2]+q.o[2]-z],w=[u[0],u[1]-q.up,u[2]],m=Math.hypot(...u),k=Math.hypot(...w);v=[w[0]/k-u[0]/m,w[1]/k-u[1]/m,w[2]/k-u[2]/m];}
+  for(const d of dirs){const r=hitscan(a,x,y,z,d[0],d[1],d[2],WP.shotgun.range);if(r.a===P)return false;let c=d[0]+v[0],e=d[1]+v[1],f=d[2]+v[2];const l=Math.hypot(c,e,f);c/=l;e/=l;f/=l;for(const i of[0,4]){const t=raySph(x,y,z,c,e,f,h[i],h[i+1],h[i+2],h[i+3]-.03);if(t>=0&&t<r.t){n++;break;}}}return n>=SGB.pel;}
 /* --- 画面の外の印: 横から見たショットガン。銃口は画面のまん中（自分）の方を向き（立てすぎると銃に見えないので 50度まで）、先に散弾のつぶ。とげとげの赤い札にのせる（周128。丸2つは 目・ボタンに、銃だけの絵は「落ちている銃」に見えた） --- */
 const SGW=document.createElement('div');SGW.id='sgw';SGW.setAttribute('aria-hidden','true');
 SGW.innerHTML='<svg viewBox="-32 -32 64 64"><path class="w" d="M31.0 0.0L22.7 6.1L26.8 15.5L16.6 16.6L15.5 26.8L6.1 22.7L0.0 31.0L-6.1 22.7L-15.5 26.8L-16.6 16.6L-26.8 15.5L-22.7 6.1L-31.0 0.0L-22.7 -6.1L-26.8 -15.5L-16.6 -16.6L-15.5 -26.8L-6.1 -22.7L-0.0 -31.0L6.1 -22.7L15.5 -26.8L16.6 -16.6L26.8 -15.5L22.7 -6.1Z"/><g><path class="b" d="M-32-3-17-8H19V2H-6L-10 11H-16L-14 3-20 2-31 9Z"/><path class="k" d="M-12-3H19M-6 2-5 6H-10"/><rect class="p" x="-1" y="0" width="12" height="6" rx="2"/><path class="m" d="M19-9V3"/><path class="s" d="M26-3h.1M29-11h.1M29 5h.1"/></g></svg>'.repeat(3);
